@@ -669,3 +669,9 @@ $('#resetBtn').onclick=()=>{if(confirm(t('تصفير كل تقدمك والرج�
 const lang=S.lang;localStorage.removeItem(KEY);S=load();S.lang=lang;save();route='home';render()}};}
 function render(){if(!C)return;document.body.dataset.route=route;renderNav();if(!S.regDone||!S.name.trim()){registration();app.classList.remove('page-enter');void app.offsetWidth;app.classList.add('page-enter');window.scrollTo(0,0);return}({home,lessons,review,translator,assistant,certs,progress}[route]||home)();app.classList.remove('page-enter');void app.offsetWidth;app.classList.add('page-enter');window.scrollTo(0,0)}
 fetch('content.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>Promise.all(Array.from({length:16},(_,i)=>fetch('content-part-'+String(i).padStart(2,'0')+'.txt').then(r=>r.text()))).then(p=>JSON.parse(p.join('')))).then(c=>{C=c;render()}).catch(()=>{app.innerHTML='<div class="card">تعذر تحميل المحتوى. حدّث الصفحة.</div>'});
+
+/* Anonymous visit counter: no name, no photo, no progress. Once per browser session. */
+(function(){try{if(sessionStorage.getItem('ak_visit_ping'))return;sessionStorage.setItem('ak_visit_ping','1');
+const dev=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'mobile':'desktop';
+fetch('https://abacus.jasoncameron.dev/hit/ak-language-f28465e507cb/'+dev).catch(()=>{});
+}catch(e){}})();
