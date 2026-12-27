@@ -16,6 +16,80 @@ function learn(n=1){S.answers+=n;S.days[today()]=(S.days[today()]||0)+n;save()}
 function streak(){let d=new Date(today()+'T12:00:00'),n=0;if(!S.days[today()])d.setDate(d.getDate()-1);while(S.days[d.toLocaleDateString('en-CA')]){n++;d.setDate(d.getDate()-1)}return n}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function speak(text){try{const u=new SpeechSynthesisUtterance(String(text).replace(/Speaker (one|two)\.?/gi,''));u.lang='en-US';u.rate=.92;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+
+// ---- Answer explanations: why the correct answer is right, why the chosen one is wrong ----
+function cleanOpt(x){return String(x??'').replace(/^[A-D]\)\s*/,'').trim()}
+function lookupWord(text){if(!C||text==null)return null;const v=cleanOpt(text).toLowerCase();
+return (C.words||[]).find(w=>w.word.toLowerCase()===v)||(C.expressions||[]).find(w=>(w.expr||'').toLowerCase()===v)||(C.irregular||[]).find(w=>(w.base||'').toLowerCase()===v)||null}
+function lookupByMeaning(text){if(!C||text==null)return null;const v=cleanOpt(text);
+return (C.words||[]).find(w=>w.meaning===v)||(C.expressions||[]).find(w=>w.meaning===v)||null}
+function dictEntry(text){if(!C||text==null)return null;const v=cleanOpt(text).toLowerCase();
+return (C.dictionary||[]).find(d=>(d.en||'').toLowerCase()===v)||null}
+const FORM_NOTES={am:'am بتتقال مع I بس',is:'is بتتقال مع he/she/it أو اسم مفرد',are:'are بتتقال مع you/we/they أو جمع',was:'was ماضي مع I/he/she/it',were:'were ماضي مع you/we/they أو جمع',be:'be هي الصورة الأساسية، ومش بتقف لوحدها بعد فاعل في المضارع',a:'a قبل اسم مفرد بيبدأ بصوت ساكن',an:'an قبل اسم مفرد بيبدأ بصوت متحرك',the:'the للتعريف، لما الحاجة معروفة أو مذكورة قبل كده',in:'in غالبًا للمكان الواسع أو الشهور والسنين',on:'on غالبًا للسطح أو الأيام والتواريخ',at:'at غالبًا لنقطة أو وقت محدد',to:'to للاتجاه أو قبل فعل في المصدر',for:'for للمدة أو الغرض أو المستفيد',since:'since لنقطة بداية في الماضي',ago:'ago لزمن فات وبييجي بعد المدة'};
+function evidenceSentence(text,correct,explain){
+ const src=String(text||'');if(!src)return'';
+ const quoted=String(explain||'').match(/[«"“]([^»"”]{12,})[»"”]/);
+ if(quoted&&src.toLowerCase().includes(quoted[1].trim().toLowerCase().replace(/[.!?]+$/,'')))return quoted[1].trim();
+ const sents=(src.match(/[^.!?\n]+[.!?]+/g)||[]).map(x=>x.trim()).filter(x=>x.length>8);
+ if(!sents.length)return'';
+ const stop=new Set('the a an is are was were to of in on at for and or he she it they we you i his her their this that with from'.split(' '));
+ const keys=cleanOpt(correct).toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>2&&!stop.has(w));
+ let best='',bestScore=0;
+ for(const sent of sents){const low=sent.toLowerCase();const score=keys.filter(k=>low.includes(k)).length;
+  if(score>bestScore){bestScore=score;best=sent}}
+ return bestScore?best:''}
+function whyChosenWrong(chosen,correct,meta){
+ meta=meta||{};
+ if(chosen==null||chosen==='')return t('ما اخترتش إجابة، فالسؤال اتحسب غلط. ركّز على الدليل أو القاعدة اللي فوق عشان تختار الصح المرة الجاية.','You did not choose an answer, so it counts as wrong. Use the evidence or rule above next time.');
+ const ch=cleanOpt(chosen),co=cleanOpt(correct);
+ if(meta.generated==='sentence')return t(`الجملة اللي اخترتها مش موجودة في ${meta.section==='listening'?'التسجيل':'النص'} ده، حتى لو شكلها قريب. الصح هي الجملة اللي ظهرت فعلًا في الدليل.`,'The sentence you chose does not appear in this text/recording, even if it looks similar. The correct one is the sentence that actually appears in the evidence.');
+ const byMeaning=lookupByMeaning(ch);
+ if(byMeaning&&meta.word&&byMeaning.word!==meta.word)return t(`المعنى اللي اخترته «${ch}» ده معنى كلمة ${byMeaning.word}، مش معنى ${meta.word}. عشان كده ما ينفعش هنا.` ,`The meaning you chose is the meaning of ${byMeaning.word}, not ${meta.word}.`);
+ const chosenWord=lookupWord(ch),correctWord=lookupWord(co);
+ if(chosenWord&&correctWord&&chosenWord!==correctWord)return t(`اختيارك ${ch} معناه «${chosenWord.meaning}»، أما المطلوب هنا فهو ${co} ومعناه «${correctWord.meaning}». الكلمتين مختلفتين في المعنى.` ,`Your choice means “${chosenWord.meaning}”, while the needed word means “${correctWord.meaning}”.`);
+ if(chosenWord&&meta.meaning)return t(`اختيارك ${ch} معناه «${chosenWord.meaning}»، لكن المعنى المطلوب هو «${meta.meaning}».` ,`Your choice means “${chosenWord.meaning}”, but the required meaning is “${meta.meaning}”.`);
+ const d=dictEntry(ch);
+ if(d&&ch.toLowerCase()!==co.toLowerCase())return t(`اختيارك ${ch} معناه «${String(d.ar||'').replace(/★/g,'').trim()}»، وده مش المعنى أو التركيب المطلوب في الجملة دي.` ,`Your choice has a different meaning from what this sentence needs.`);
+ const form=FORM_NOTES[ch.toLowerCase()],formCorrect=FORM_NOTES[co.toLowerCase()];
+ if(form&&formCorrect)return t(`اختيارك ${ch} غلط هنا لأن ${form}. أما ${co} فصح لأن ${formCorrect}.` ,`Your choice does not fit here; the correct form fits the subject/context.`);
+ if(form)return t(`اختيارك ${ch} ما يناسبش السياق هنا لأن ${form}.` ,`Your choice does not fit this context.`);
+ if(meta.section==='reading'||meta.context)return t(`اختيارك «${ch}» مش مدعوم بجملة من النص، أو بيقول معلومة مختلفة عن الدليل اللي فوق. في القراءة لازم الإجابة تكون موجودة في النص نفسه.`,'Your choice is not supported by a sentence in the passage, or it says something different from the evidence above.');
+ if(meta.section==='listening'||meta.audio)return t(`اختيارك «${ch}» مش هو اللي اتقال في التسجيل؛ الدليل المكتوب بعد التسليم بيبين الجملة اللي اتقالت فعلًا.`,'Your choice is not what was said in the recording; the transcript evidence shows what was actually said.');
+ if(meta.grammarTitle)return t(`اختيارك «${ch}» ما بيحققش قاعدة ${meta.grammarTitle} في الجملة دي، بينما الصح بيحققها.`,'Your choice does not satisfy the grammar rule in this sentence.');
+ return t(`اختيارك «${ch}» ما بيحققش المعنى أو القاعدة المطلوبة في السؤال، بينما الإجابة الصحيحة بتحققها كما هو موضح فوق.`,'Your choice does not satisfy the meaning or rule required by the question.')}
+function whyCorrect(correct,meta){
+ meta=meta||{};const co=cleanOpt(correct);const parts=[];
+ if(meta.explain)parts.push(meta.explain);
+ if(meta.word&&meta.meaning&&!meta.explain)parts.push(t(`كلمة ${meta.word} معناها «${meta.meaning}».`,`${meta.word} means “${meta.meaning}”.`));
+ if(meta.example)parts.push(t('مثال: ','Example: ')+meta.example+(meta.exampleAr?' — '+meta.exampleAr:''));
+ if(meta.grammarTitle&&!meta.explain)parts.push(t(`القاعدة هنا: ${meta.grammarTitle}.`,`The rule here is: ${meta.grammarTitle}.`));
+ if(meta.grammarExplain&&meta.grammarExplain!==meta.explain)parts.push(meta.grammarExplain);
+ if(meta.grammarForm)parts.push(t('الشكل: ','Form: ')+meta.grammarForm);
+ if(meta.grammarMistake)parts.push(meta.grammarMistake);
+ if(meta.generated==='sentence')parts.push(t(`الجملة الصحيحة موجودة حرفيًا في ${meta.section==='listening'?'التسجيل':'النص'}، وده الدليل عليها.`,'The correct sentence appears verbatim in the text/recording.'));
+ if(!parts.length){const w=lookupWord(co);
+  if(w)parts.push(t(`${co} معناها «${w.meaning}»${w.example?'، زي: '+w.example:''}.`,`${co} means “${w.meaning}”.`));
+  else if(FORM_NOTES[co.toLowerCase()])parts.push(t(`${co} صح هنا لأن ${FORM_NOTES[co.toLowerCase()]}.`,`${co} fits here.`));
+  else parts.push(t('الإجابة دي هي اللي بتحقق معنى السؤال وقاعدته.','This answer satisfies the meaning and rule of the question.'))}
+ return parts.join(' ')}
+function explainHTML(o){
+ // o: {chosen, correct, ok, meta}
+ const meta=o.meta||{};const ev=evidenceSentence(meta.context||meta.audio,o.correct,meta.explain);
+ const transcript=meta.audio&&meta.showTranscript?`<details><summary>${t('نص التسجيل (بعد التسليم بس)','Recording transcript (after submit only)')}</summary><p class="en">${esc(meta.audio)}</p></details>`:'';
+ const passage=meta.context&&meta.showContext?`<details><summary>${t('النص كامل','Full passage')}</summary><p class="en">${esc(meta.context)}</p></details>`:'';
+ if(o.ok)return `<div class="explain-box ok-box"><p>✅ <b>${t('إجابة صحيحة','Correct')}</b>: <span class="en">${esc(cleanOpt(o.correct))}</span></p>
+ <p><b>${t('ليه دي صح؟','Why is this correct?')}</b> ${esc(whyCorrect(o.correct,meta))}</p>
+ ${ev?`<p><b>${t('الدليل من النص:','Evidence:')}</b> <span class="en">“${esc(ev)}”</span></p>`:''}${passage}${transcript}</div>`;
+ return `<div class="explain-box bad-box"><p>❌ <b>${t('إجابتك','Your answer')}</b>: ${o.chosen==null||o.chosen===''?t('من غير إجابة','No answer'):`<span class="en">${esc(cleanOpt(o.chosen))}</span>`}</p>
+ <p>✅ <b>${t('الإجابة الصحيحة هنا','The correct answer here')}</b>: <span class="en">${esc(cleanOpt(o.correct))}</span></p>
+ <p><b>${t('ليه دي صح؟','Why is this correct?')}</b> ${esc(whyCorrect(o.correct,meta))}</p>
+ <p><b>${t('ليه اللي اخترتها غلط؟','Why was your choice wrong?')}</b> ${esc(whyChosenWrong(o.chosen,o.correct,meta))}</p>
+ ${ev?`<p><b>${t('الدليل من النص:','Evidence:')}</b> <span class="en">“${esc(ev)}”</span></p>`:''}${passage}${transcript}</div>`}
+function markOptions(container,chosenBtn){
+ container.querySelectorAll('.opt').forEach(o=>{o.disabled=true;
+  if(o.dataset.ok==='true')o.classList.add('right');
+  else if(chosenBtn&&o===chosenBtn)o.classList.add('wrong')})}
+
 const wordOfDay=()=>{const ws=C.words;const idx=[...today()].reduce((a,c)=>a+c.charCodeAt(0),0)%ws.length;return ws[idx]};
 const dueWords=()=>{const td=today();const known=C?new Set(C.words.map(w=>w.word)):null;return Object.entries(S.words).filter(([k,v])=>v&&v.due&&v.due<=td&&(!known||known.has(k))).map(([k])=>k)};
 const mastered=lv=>C.words.filter(w=>w.level===lv&&S.words[w.word]&&S.words[w.word].mastered).length;
@@ -75,10 +149,10 @@ const show=()=>{if(i>=qs.length)return finish();const q=qs[i];const opts=shuffle
 app.innerHTML=`<h1>${t('اختبار تحديد المستوى','Placement test')}</h1><p class="muted">${i+1} / ${qs.length} · ${q.level}</p>
 <div class="card"><p class="en" style="font-size:1.2rem">${esc(q.q)}</p>
 ${opts.map((x,j)=>`<button class="opt en" data-j="${j}">${esc(x.o)}</button>`).join('')}<p id="fb"></p></div>`;
-document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const x=opts[+b.dataset.j];score[q.level]=(score[q.level]||0)+(x.ok?1:0);learn(1);
-b.classList.add(x.ok?'right':'wrong');$('#fb').innerHTML=(x.ok?'✅ ':'')+esc(q.explain||'');
-document.querySelectorAll('.opt').forEach(o=>o.disabled=true);
-const n=document.createElement('button');n.className='btn';n.textContent=t('التالي','Next');n.onclick=()=>{i++;show()};$('#fb').after(n)});};
+document.querySelectorAll('.opt').forEach((b,j)=>{b.dataset.ok=opts[j].ok;b.onclick=()=>{const x=opts[+b.dataset.j];score[q.level]=(score[q.level]||0)+(x.ok?1:0);learn(1);
+markOptions(document,b);const correct=q.options[q.answer];
+$('#fb').innerHTML=explainHTML({chosen:x.o,correct,ok:x.ok,meta:{explain:q.explain}});
+const n=document.createElement('button');n.className='btn';n.textContent=t('التالي','Next');n.onclick=()=>{i++;show()};$('#fb').after(n)}});};
 const finish=()=>{let placed='A1';for(let k=0;k<LEVELS.length;k++){const s=score[LEVELS[k]]||0,next=k<5?(score[LEVELS[k+1]]||0):0;
 if(s>=3&&(k===5||next>=2))placed=LEVELS[Math.min(k+1,5)];else if(s>=3){placed=LEVELS[k];break}else break}
 S.level=placed;save();
@@ -128,13 +202,13 @@ body().innerHTML=`<div class="card"><p class="muted">${i+1}/${pool.length}</p>
 ${typed?`<p>${t('اكتب الكلمة الإنجليزية اللي معناها:','Type the English word meaning:')} <b>${esc(w.meaning)}</b></p>
 <input id="ans" class="en" autocomplete="off"><p><button class="btn" id="check">${t('تحقق','Check')}</button></p>`
 :`<p class="en" style="font-size:1.6rem">${esc(w.word)} <span class="muted small">${esc(w.ipa||'')}</span></p>
-${shuffle([w,...shuffle(C.words.filter(x=>x.level===curLevel&&x.word!==w.word)).slice(0,3)]).map(x=>`<button class="opt" data-ok="${x.word===w.word}">${esc(x.meaning)}</button>`).join('')}`}
+${shuffle([w,...shuffle(C.words.filter(x=>x.level===curLevel&&x.word!==w.word)).slice(0,3)]).map(x=>`<button class="opt" data-ok="${x.word===w.word}" data-word="${esc(x.word)}" data-meaning="${esc(x.meaning)}">${esc(x.meaning)}</button>`).join('')}`}
 <p id="fb"></p></div>`;
-let answered=false;const done=ok=>{if(answered)return;answered=true;const cb=$('#check');if(cb)cb.disabled=true;schedule(w.word,ok,typed);learn(1);if(!ok)S.errors.push({date:today(),q:w.word,note:w.meaning}),save();
-$('#fb').innerHTML=(ok?'✅ ':'❌ <span class="en">'+esc(w.word)+'</span> — ')+esc(w.meaning)+' <span class="en">'+esc(w.example||'')+'</span>';
+let answered=false;const done=(ok,chosen)=>{if(answered)return;answered=true;const cb=$('#check');if(cb)cb.disabled=true;schedule(w.word,ok,typed);learn(1);if(!ok)S.errors.push({date:today(),q:w.word,note:w.meaning}),save();
+$('#fb').innerHTML=explainHTML({chosen:typed?chosen:(chosen||w.meaning),correct:typed?w.word:w.meaning,ok,meta:{word:w.word,meaning:w.meaning,example:w.example,exampleAr:w.exampleAr}});
 const n=document.createElement('button');n.className='btn';n.textContent=t('التالي','Next');n.onclick=()=>{i++;show()};$('#fb').after(n)};
-if(typed)$('#check').onclick=()=>done($('#ans').value.trim().toLowerCase()===w.word.toLowerCase());
-else document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{document.querySelectorAll('.opt').forEach(o=>o.disabled=true);done(b.dataset.ok==='true')})};
+if(typed)$('#check').onclick=()=>done($('#ans').value.trim().toLowerCase()===w.word.toLowerCase(),$('#ans').value.trim());
+else document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{markOptions(document,b);done(b.dataset.ok==='true',b.dataset.meaning)})};
 show();}
 function tabUnits(){const us=C.units.filter(u=>u.level===curLevel);
 body().innerHTML='<div class="grid">'+us.map(u=>`<div class="card"><span class="badge">${esc(u.id)}</span><h3>${esc(u.titleAr||u.theme||'')}</h3>
@@ -149,18 +223,22 @@ function tabGrammar(){const gs=C.grammar.filter(g=>g.level===curLevel);
 body().innerHTML=gs.map(g=>`<div class="card"><h3>${esc(g.title||'')}</h3><p>${esc(g.explain||g.body||'')}</p>
 ${g.form?`<p class="en">${esc(g.form)}</p>`:''}${(g.examples||[]).map(e=>`<p class="en">${esc(e.en||e)}</p><p class="small muted">${esc(e.ar||'')}</p>`).join('')}
 ${g.mistake?`<p class="small">⚠️ ${esc(g.mistake)}</p>`:''}${(g.practice||[]).map((pr,i)=>`<p class="en">${esc(pr.q)}</p><div class="row"><input class="en" id="gp-${g.id}-${i}" autocomplete="off" style="max-width:260px"><button class="btn ghost2" data-gp="${g.id}|${i}">${t('تحقق','Check')}</button><span id="gpf-${g.id}-${i}"></span></div>`).join('')}</div>`).join('')||emptyMsg();
-document.querySelectorAll('[data-gp]').forEach(b=>b.onclick=()=>{const[gid,i]=b.dataset.gp.split('|');const g=gs.find(x=>x.id===gid),pr=g.practice[+i];const v=$('#gp-'+gid+'-'+i).value.trim().toLowerCase();const ok=[pr.answer,...(pr.accept||[])].some(a=>String(a).toLowerCase()===v);$('#gpf-'+gid+'-'+i).textContent=ok?'✅':'❌ '+pr.answer;if(!b.dataset.done){b.dataset.done=1;learn(1)}})}
+document.querySelectorAll('[data-gp]').forEach(b=>b.onclick=()=>{const[gid,i]=b.dataset.gp.split('|');const g=gs.find(x=>x.id===gid),pr=g.practice[+i];const raw=$('#gp-'+gid+'-'+i).value.trim(),v=raw.toLowerCase();const ok=[pr.answer,...(pr.accept||[])].some(a=>String(a).toLowerCase()===v);
+$('#gpf-'+gid+'-'+i).innerHTML=explainHTML({chosen:raw,correct:pr.answer,ok,meta:{grammarTitle:g.title,grammarExplain:g.explain||g.body,grammarForm:g.form,grammarMistake:g.mistake}});
+if(!b.dataset.done){b.dataset.done=1;learn(1)}})}
 function emptyMsg(){return `<div class="card">${t('المحتوى ده بيتحضر.','This content is being prepared.')}</div>`}
-function quizList(items,label){let i=0;const show=()=>{if(i>=items.length){body().innerHTML=`<div class="card">✅ ${t('خلصت','Done')} ${label}. ${esc(supportMsg())}</div>`;return}
+function quizList(items,label,sharedMeta){let i=0;const show=()=>{if(i>=items.length){body().innerHTML=`<div class="card">✅ ${t('خلصت','Done')} ${label}. ${esc(supportMsg())}</div>`;return}
 const q=items[i];body().innerHTML=`<div class="card"><p class="muted">${i+1}/${items.length}</p><p class="en">${esc(q.q||q.prompt||'')}</p>
 ${q.options&&q.options.length?shuffle(q.options.map((o,j)=>({o,ok:j===(q.answerIndex??q.answer)||(q.acceptIndices||[]).includes(j)}))).map(x=>`<button class="opt en" data-ok="${x.ok}">${esc(x.o)}</button>`).join('')
 :`<input id="ans" class="en" autocomplete="off"><p><button class="btn" id="check">${t('تحقق','Check')}</button></p>`}<p id="fb"></p></div>`;
-let answered=false;const done=ok=>{if(answered)return;answered=true;const cb=$('#check');if(cb)cb.disabled=true;learn(1);if(!ok)S.errors.push({date:today(),q:q.q||q.prompt,note:q.explain||''}),save();
-$('#fb').innerHTML=(ok?'✅ ':'')+esc(q.explain||'')+((q.answerText||q.answer)?` <span class="en">${esc(q.answerText||q.answer)}</span>`:'');
+let answered=false;const correctText=(q.options&&q.options.length)?q.options[q.answerIndex??q.answer]:(q.answerText||q.answer);
+const done=(ok,chosen)=>{if(answered)return;answered=true;const cb=$('#check');if(cb)cb.disabled=true;learn(1);if(!ok)S.errors.push({date:today(),q:q.q||q.prompt,note:q.explain||''}),save();
+const targetWord=q.target?lookupWord(q.target):null;
+$('#fb').innerHTML=explainHTML({chosen,correct:correctText,ok,meta:{...(sharedMeta||{}),...(q._meta||{}),explain:q.explain||(sharedMeta&&sharedMeta.explain),word:targetWord?targetWord.word:(q._meta&&q._meta.word),meaning:targetWord?targetWord.meaning:(q._meta&&q._meta.meaning),example:targetWord?targetWord.example:(q._meta&&q._meta.example),showTranscript:true,showContext:true}});
 const n=document.createElement('button');n.className='btn';n.textContent=t('التالي','Next');n.onclick=()=>{i++;show()};$('#fb').after(n)};
-if(q.options&&q.options.length)document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{document.querySelectorAll('.opt').forEach(o=>o.disabled=true);done(b.dataset.ok==='true')});
-else $('#check').onclick=()=>{const v=$('#ans').value.trim().toLowerCase().replace(/\.$/,'');
-done([q.answerText,q.answer,...(q.variants||[]),...(q.accept||[])].filter(Boolean).some(a=>String(a).toLowerCase().replace(/\.$/,'')===v))}};
+if(q.options&&q.options.length)document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{markOptions(document,b);done(b.dataset.ok==='true',b.textContent.trim())});
+else $('#check').onclick=()=>{const raw=$('#ans').value.trim(),v=raw.toLowerCase().replace(/\.$/,'');
+done([q.answerText,q.answer,...(q.variants||[]),...(q.accept||[])].filter(Boolean).some(a=>String(a).toLowerCase().replace(/\.$/,'')===v),raw)}};
 show()}
 function tabExercises(){const xs=C.exercises.filter(x=>x.level===curLevel);
 body().innerHTML=`<p class="muted">${xs.length} ${t('تمرين: استرجاع مكتوب وتراكيب وبناء جمل وإعادة صياغة.','exercises: typed retrieval, collocations, sentence building, paraphrasing.')}</p>
@@ -172,7 +250,8 @@ ${kind==='listening'?`<button class="btn ghost2" data-play="${i}">🔊 ${t('اس
 :`<p class="en">${esc(p.passage||p.script||'')}</p>`}
 <button class="btn" data-qs="${i}">${t('الأسئلة','Questions')}</button></div>`).join('')||emptyMsg();
 document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>speak(ps[+b.dataset.play].ttsText||ps[+b.dataset.play].script));
-document.querySelectorAll('[data-qs]').forEach(b=>b.onclick=()=>quizList(ps[+b.dataset.qs].questions||[],t('الأسئلة','questions')))}
+document.querySelectorAll('[data-qs]').forEach(b=>b.onclick=()=>{const p=ps[+b.dataset.qs];
+quizList(p.questions||[],t('الأسئلة','questions'),kind==='reading'?{section:'reading',context:p.passage,contextTitle:p.title}:{section:'listening',audio:p.ttsText||p.script,contextTitle:p.title})})}
 function tabDictation(){const ps=(C.listening||[]).filter(p=>p.level===curLevel);if(!ps.length)return body().innerHTML=emptyMsg();
 const p=ps[Math.floor(Math.random()*ps.length)];const lines=String(p.ttsText||p.script).replace(/Speaker (one|two)\.?/gi,'').split(/(?<=[.!?])\s+/).filter(x=>x.trim().length>8);
 const line=lines[Math.floor(Math.random()*lines.length)]||p.ttsText;
@@ -184,7 +263,9 @@ $('#dPlay').onclick=()=>speak(line);
 let dDone=false;$('#dCheck').onclick=()=>{if(dDone)return;dDone=true;$('#dCheck').disabled=true;const norm=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g,'').split(/\s+/).filter(Boolean);
 const a=norm($('#dAns').value),b=norm(line);const hit=b.filter((w,i)=>a[i]===w).length;const pct=Math.round(hit/b.length*100);learn(1);
 b.forEach(w=>{if(!a.includes(w)&&C.words.some(x=>x.word===w))schedule(w,false,false)});
-$('#dFb').innerHTML=`${pct}% — <span class="en">${esc(line)}</span>`};}
+const missed=b.filter((w,i)=>a[i]!==w);
+$('#dFb').innerHTML=`<div class="explain-box ${pct===100?'ok-box':'bad-box'}"><p>${pct}% — <b>${t('الجملة الصحيحة','Correct sentence')}:</b> <span class="en">${esc(line)}</span></p>
+${missed.length?`<p><b>${t('الكلمات اللي وقعت منك أو اتبدلت','Words you missed or changed')}:</b> <span class="en">${esc([...new Set(missed)].join(', '))}</span>. ${t('اسمع الجملة تاني وركّز على الكلمات دي وترتيبها.','Listen again and focus on these words and their order.')}</p>`:`<p>✅ ${t('كتبتها زي ما اتقالت بالظبط.','You wrote it exactly as spoken.')}</p>`}</div>`};}
 function simpleCards(items,fields){if(!items.length){body().innerHTML=emptyMsg();return}body().innerHTML='<div class="grid">'+items.map(x=>`<div class="card">${fields.map(f=>x[f]?`<p class="${/[a-z]/i.test(String(x[f])[0]||'')?'en':''}">${esc(x[f])}</p>`:'').join('')}
 <button class="ghost" aria-label="Listen" data-say="${esc(x[fields[0]]||'')}">🔊</button></div>`).join('')+'</div>'||emptyMsg();
 document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>speak(b.dataset.say))}
@@ -216,7 +297,10 @@ body().innerHTML=`<p class="muted">${t('تقدير تدريبي داخلي، م�
 (ex.length?ex.map((x,i)=>`<div class="card"><h3>${esc(x.title||'')}</h3><p class="en">${esc((x.reading&&x.reading.passage)||x.reading||x.text||'')}</p>
 <button class="btn" data-ex="${i}">${t('ابدأ الأسئلة','Start questions')}</button></div>`).join('')
 :`<div class="card">${t('الامتحانات المصغرة من B1 إلى C2. اختار مستوى من دول.','Mini-exams run B1–C2. Pick one of those levels.')}</div>`);
-document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>quizList([...(ex[+b.dataset.ex].reading.questions||[]),...(ex[+b.dataset.ex].listening.questions||[])],t('الامتحان المصغر','mini-exam')))}
+document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{const x=ex[+b.dataset.ex];
+const rq=(x.reading.questions||[]).map(q=>({...q,_meta:{section:'reading',context:x.reading.passage,explain:q.explain||x.keyExplain}}));
+const lq=(x.listening.questions||[]).map(q=>({...q,_meta:{section:'listening',audio:x.listening.ttsText||x.listening.script,explain:q.explain||x.keyExplain}}));
+quizList([...rq,...lq],t('الامتحان المصغر','mini-exam'))})}
 function review(){const due=dueWords();
 app.innerHTML=`<h1>${t('المراجعة المتباعدة','Spaced review')}</h1>
 <p class="muted">${t('مراجعة بعد 1 و3 و7 و14 و30 يوم من إجاباتك الحقيقية.','Reviews 1, 3, 7, 14 and 30 days after your real answers.')}</p>
@@ -371,7 +455,7 @@ const targets=shuffle(p.targetWords||[]).map(tw=>String(tw).replace(/\(.*?\)/g,'
 .map(b=>levelWords.find(w=>w.word.toLowerCase()===b)).filter(w=>w&&text.toLowerCase().includes(w.word.toLowerCase()));
 if(targets.length){const w=targets[0];
 const opts=shuffle([w,...shuffle(levelWords.filter(x=>x.word!==w.word&&x.meaning!==w.meaning)).slice(0,3)]);
-push({...base,prompt:'In the text, what does “'+w.word+'” mean?',options:opts.map(x=>x.meaning),answer:opts.findIndex(x=>x.word===w.word)})}
+push({...base,generatedType:'vocab-in-context',word:w.word,meaning:w.meaning,example:w.example,exampleAr:w.exampleAr,prompt:'In the text, what does “'+w.word+'” mean?',options:opts.map(x=>x.meaning),answer:opts.findIndex(x=>x.word===w.word)})}
 // (b) Sentence recognition: the key is a verbatim sentence of this text; distractors are verbatim
 // sentences of other same-level texts, so exactly one option belongs to this text.
 const mine=exitSentences(text),others=shuffle(passages.filter(x=>x!==p).flatMap(x=>exitSentences(textOf(x))))
@@ -390,7 +474,7 @@ function textSectionQuestions(lv,kind){
 const passages=(C[kind]||[]).filter(p=>p.level===lv);
 const existing=passages.flatMap(p=>(p.questions||[]).map(q=>({section:kind,kind:'mcq',
 ...(kind==='reading'?{context:p.passage}:{audio:p.ttsText||p.script}),contextTitle:p.title,
-prompt:q.q,promptClass:'en',options:q.options,answer:q.answer,acceptIndices:q.acceptIndices||[]})));
+prompt:q.q,promptClass:'en',options:q.options,answer:q.answer,acceptIndices:q.acceptIndices||[],explain:q.explain||''})));
 const generated=generatedTextQuestions(lv,kind,passages);
 const genTake=Math.min(generated.length,3+Math.floor(Math.random()*3)); // 3–5 generated, rest authored
 const picked=[...shuffle(existing).slice(0,15-genTake),...generated.slice(0,genTake)];
@@ -402,24 +486,24 @@ const levelWords=C.words.filter(w=>w.level===lv),words=shuffle(levelWords);
 // Vocabulary: 15 = 8 recognition (meaning choice) + 7 typed production, all distinct words.
 const vocab=[];
 words.slice(0,8).forEach(w=>{const opts=shuffle([w,...shuffle(levelWords.filter(x=>x.word!==w.word&&x.meaning!==w.meaning)).slice(0,3)]);
-vocab.push({section:'vocab',kind:'mcq',prompt:w.word,promptClass:'en',options:opts.map(x=>x.meaning),answer:opts.findIndex(x=>x.word===w.word)})});
-words.slice(8,15).forEach(w=>vocab.push({section:'vocab',kind:'typed',
+vocab.push({section:'vocab',kind:'mcq',word:w.word,meaning:w.meaning,example:w.example,exampleAr:w.exampleAr,prompt:w.word,promptClass:'en',options:opts.map(x=>x.meaning),answer:opts.findIndex(x=>x.word===w.word)})});
+words.slice(8,15).forEach(w=>vocab.push({section:'vocab',kind:'typed',word:w.word,meaning:w.meaning,example:w.example,exampleAr:w.exampleAr,
 prompt:t('اكتب الكلمة الإنجليزية اللي معناها: ','Type the English word meaning: ')+w.meaning,accept:[w.word]}));
 // Grammar/use: 15 = 12 typed grammar practice + 3 paraphrase choice, distinct prompts.
 const grammarPool=shuffle((C.grammar||[]).filter(g=>g.level===lv).flatMap(g=>(g.practice||[]).map(p=>({g,p}))))
-.map(({p})=>{let ans=String(p.answer||'').trim();
+.map(({g,p})=>{let ans=String(p.answer||'').trim();
 if(/أي\s/.test(ans))return null; // open-ended ("any suitable noun") — not auto-gradable
 ans=ans.split('—')[0].trim();
 const accept=[...new Set([ans,...ans.split('/').map(s=>s.trim()),...(p.accept||[])].filter(a=>a&&!/[\u0600-\u06FF]/.test(a)&&a.split(/\s+/).length<=5))];
-return accept.length?{section:'grammar',kind:'typed',prompt:p.q,promptClass:'en',accept}:null}).filter(Boolean);
+return accept.length?{section:'grammar',kind:'typed',prompt:p.q,promptClass:'en',accept,grammarTitle:g.title,grammarExplain:g.explain||g.body,grammarForm:g.form,grammarMistake:g.mistake}:null}).filter(Boolean);
 const grammarSeen=new Set(),grammarTyped=grammarPool.filter(q=>{if(grammarSeen.has(q.prompt))return false;
 grammarSeen.add(q.prompt);return true}).slice(0,12);
 const paraphrase=shuffle((C.exercises||[]).filter(x=>x.level===lv&&(x.options||[]).length>=3&&x.answerIndex!=null))
-.slice(0,3).map(x=>({section:'grammar',kind:'mcq',prompt:x.prompt,promptClass:'en',options:x.options,answer:x.answerIndex}));
+.slice(0,3).map(x=>{const tw=x.target?lookupWord(x.target):null;return{section:'grammar',kind:'mcq',prompt:x.prompt,promptClass:'en',options:x.options,answer:x.answerIndex,explain:x.explain,word:tw?tw.word:null,meaning:tw?tw.meaning:null,example:tw?tw.example:null}});
 const grammar=shuffle([...grammarTyped,...paraphrase]);
 // Safety net (should not trigger with current content): top grammar up from unused level words.
 let gi=15;while(grammar.length<15&&gi<words.length){const w=words[gi++];
-grammar.push({section:'grammar',kind:'typed',prompt:t('اكتب الكلمة الإنجليزية اللي معناها: ','Type the English word meaning: ')+w.meaning,accept:[w.word]})}
+grammar.push({section:'grammar',kind:'typed',word:w.word,meaning:w.meaning,example:w.example,prompt:t('اكتب الكلمة الإنجليزية اللي معناها: ','Type the English word meaning: ')+w.meaning,accept:[w.word]})}
 // Reading 15 + Listening 15 from authored questions plus generated text questions.
 const reading=textSectionQuestions(lv,'reading'),listening=textSectionQuestions(lv,'listening');
 // Sections in TOEFL-style order; questions and options shuffled within each section.
@@ -428,7 +512,7 @@ const EXIT_SECTIONS={vocab:['مفردات','Vocabulary'],grammar:['قواعد و
 function exitTest(lv){if(exitOnCooldown(lv)){app.innerHTML=`<div class="card"><h2>${t('امتحان الخروج','Exit exam')} ${lv}</h2><p>⏳ ${esc(cooldownText(lv))}</p><p class="muted">${t('راجع في فترة الانتظار، والإعادة هتتفتح في المعاد ده.','Review during the wait; retry opens at that time.')}</p><button class="btn" id="backCerts">${t('ارجع للشهادات','Back to certificates')}</button></div>`;
 $('#backCerts').onclick=()=>{route='certs';render()};return}
 app.innerHTML=`<div class="card"><h2>${t('امتحان خروج المستوى','Level exit exam')} ${lv}</h2>
-<p>${t('امتحان داخلي على طراز TOEFL: 60 سؤالًا في 75 دقيقة — 15 مفردات، و15 قواعد واستخدام، و15 قراءة، و15 استماع. النجاح 80% على الأقل (48 من 60)، ومفيش إظهار للإجابات الصحيحة أثناء الامتحان. عند انتهاء الوقت بيتسلم الامتحان تلقائيًا، والأسئلة اللي ما اتجاوبتش بتتحسب غلط. لو ما نجحتش، الإعادة بعد 12 ساعة.','A TOEFL-style internal exam: 60 questions in 75 minutes — 15 vocabulary, 15 grammar & use, 15 reading, 15 listening. Pass mark 80% (48/60); correct answers are not shown during the exam. When time runs out the exam submits automatically and unanswered questions count as wrong. If you do not pass, retry opens after 12 hours.')}</p>
+<p>${t('امتحان داخلي على طراز TOEFL: 60 سؤالًا في 75 دقيقة — 15 مفردات، و15 قواعد واستخدام، و15 قراءة، و15 استماع. النجاح 80% على الأقل (48 من 60)، ومفيش إظهار للإجابات الصحيحة أو الشرح أثناء الامتحان؛ المراجعة الكاملة بتظهر بعد التسليم بس. عند انتهاء الوقت بيتسلم الامتحان تلقائيًا، والأسئلة اللي ما اتجاوبتش بتتحسب غلط. لو ما نجحتش، الإعادة بعد 12 ساعة.','A TOEFL-style internal exam: 60 questions in 75 minutes — 15 vocabulary, 15 grammar & use, 15 reading, 15 listening. Pass mark 80% (48/60); correct answers and explanations are not shown during the exam; full review appears only after submission. When time runs out the exam submits automatically and unanswered questions count as wrong. If you do not pass, retry opens after 12 hours.')}</p>
 <p class="small muted">${t('ده امتحان AK Language الداخلي على طراز TOEFL، ومش درجة TOEFL ولا معادل ليه. الإنتاج الكتابي الخاص بالمستوى شرط منفصل في صفحة الشهادات.','This is AK Language\u2019s internal TOEFL-style exam — not a TOEFL score and not equivalent to TOEFL. Level writing production is a separate requirement on the certificates page.')}</p>
 <p class="row"><button class="btn" id="exitStart">${t('ابدأ الامتحان — الوقت هيبدأ دلوقتي','Start the exam — timer starts now')}</button>
 <button class="btn ghost2" id="backCerts">${t('ارجع للشهادات','Back to certificates')}</button></p></div>`;
@@ -457,18 +541,19 @@ ${opts?opts.map((x,j)=>`<button class="opt en" data-j="${j}">${esc(x.o)}</button
 <button class="btn ghost2" id="exitSubmit">${t('إنهاء وتسليم الامتحان','Finish & submit exam')}</button></p></div>`;
 if(q.audio)$('#exitAudio').onclick=e=>{if(plays>=2)return;plays++;speak(q.audio);
 if(plays>=2)e.currentTarget.disabled=true};
-let answered=false;const record=ok=>{if(answered||finished)return;answered=true;
-results[i]={section:q.section,ok};if(ok!==null)learn(1);i++;show()};
-if(opts)document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{document.querySelectorAll('.opt').forEach(o=>o.disabled=true);record(opts[+b.dataset.j].ok)});
-else{$('#exitAns').focus();const submit=()=>{const v=normAns($('#exitAns').value);
+let answered=false;const correctText=q.kind==='mcq'?q.options[q.answer]:(q.accept||[])[0];
+const record=(ok,chosen)=>{if(answered||finished)return;answered=true;
+results[i]={section:q.section,ok,chosen:chosen??null,correct:correctText};if(ok!==null)learn(1);i++;show()};
+if(opts)document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{document.querySelectorAll('.opt').forEach(o=>o.disabled=true);const x=opts[+b.dataset.j];record(x.ok,x.o)});
+else{$('#exitAns').focus();const submit=()=>{const raw=$('#exitAns').value.trim(),v=normAns(raw);
 if(!v)return alert(t('اكتب إجابة الأول، أو تخطى السؤال','Type an answer first, or skip the question'));
-$('#exitNext').disabled=true;record((q.accept||[]).some(a=>normAns(a)===v))};
+$('#exitNext').disabled=true;record((q.accept||[]).some(a=>normAns(a)===v),raw)};
 $('#exitNext').onclick=submit;$('#exitAns').onkeydown=e=>{if(e.key==='Enter')submit()}}
 $('#exitSkip').onclick=()=>record(null);
 $('#exitSubmit').onclick=()=>{if(confirm(t('تسليم الامتحان دلوقتي؟ الأسئلة اللي ما اتجاوبتش هتتحسب غلط.','Submit the exam now? Unanswered questions will count as wrong.')))finish(false)}};
 const finish=timedOut=>{if(finished)return;finished=true;clearInterval(timer);
 try{speechSynthesis.cancel()}catch(e){}
-const finalResults=qs.map((q,j)=>results[j]||{section:q.section,ok:null});
+const finalResults=qs.map((q,j)=>results[j]||{section:q.section,ok:null,chosen:null,correct:q.kind==='mcq'?q.options[q.answer]:(q.accept||[])[0]});
 const score=finalResults.filter(r=>r.ok===true).length,unanswered=finalResults.filter(r=>r.ok===null).length;
 const pct=Math.round(score/qs.length*100),passed=score>=EXIT_PASS_SCORE,now=Date.now();
 S.exit=S.exit||{};const ex=S.exit[lv]=S.exit[lv]||{};
@@ -481,6 +566,17 @@ if(passed){if(!ex.passedAt){ex.passedAt=new Date(now).toISOString();ex.passScore
 else ex.cooldownUntil=now+EXIT_COOLDOWN_MS;
 save();
 const breakdown=Object.keys(EXIT_SECTIONS).filter(k=>ex.sections[k]).map(k=>`<p>${t(EXIT_SECTIONS[k][0],EXIT_SECTIONS[k][1])}: ${ex.sections[k].score}/${ex.sections[k].total}</p>`).join('');
+
+const reviewItem=(q,r,j)=>`<div class="card review-item"><p class="muted">${j+1}/${qs.length} · ${t(EXIT_SECTIONS[q.section][0],EXIT_SECTIONS[q.section][1])}${q.contextTitle?' · '+esc(q.contextTitle):''}</p>
+<p class="${q.promptClass||''}" style="font-size:1.1rem">${esc(q.prompt)}</p>
+${explainHTML({chosen:r.chosen,correct:r.correct,ok:r.ok===true,meta:{section:q.section,context:q.context,audio:q.audio,explain:q.explain,word:q.word,meaning:q.meaning,example:q.example,exampleAr:q.exampleAr,grammarTitle:q.grammarTitle,grammarExplain:q.grammarExplain,grammarForm:q.grammarForm,grammarMistake:q.grammarMistake,generated:q.generatedType==='sentence'?'sentence':null,showTranscript:true,showContext:true}})}</div>`;
+const wrongIdx=qs.map((q,j)=>j).filter(j=>finalResults[j].ok!==true);
+const rightIdx=qs.map((q,j)=>j).filter(j=>finalResults[j].ok===true);
+const reviewHTML=`<h2>${t('مراجعة الامتحان بعد التسليم','Exam review after submission')}</h2>
+<p class="muted">${t('الشرح بيظهر هنا بس بعد التسليم، مش أثناء الامتحان. كل سؤال غلط أو من غير إجابة فيه الصح فين، وليه صح، وليه اختيارك غلط.','Explanations appear only here after submission, never during the exam. Every wrong or unanswered question shows the correct answer, why it is correct, and why your choice was wrong.')}</p>
+${wrongIdx.length?`<h3>${t('الأسئلة الغلط ومن غير إجابة','Wrong and unanswered questions')} (${wrongIdx.length})</h3>`+wrongIdx.map(j=>reviewItem(qs[j],finalResults[j],j)).join('')
+:`<div class="card">✅ ${t('مفيش أسئلة غلط.','No wrong questions.')}</div>`}
+${rightIdx.length?`<details><summary>${t('مراجعة الإجابات الصحيحة','Review correct answers')} (${rightIdx.length})</summary>${rightIdx.map(j=>reviewItem(qs[j],finalResults[j],j)).join('')}</details>`:''}`;
 app.innerHTML=`<div class="card"><h2>${t('نتيجة امتحان الخروج','Exit exam result')} ${lv}: ${pct}% (${score}/${qs.length})</h2>
 ${timedOut?`<p>⏱ ${t('الوقت خلص واتسلم الامتحان تلقائيًا.','Time ran out and the exam was submitted automatically.')}</p>`:''}
 ${breakdown}
@@ -489,7 +585,7 @@ ${breakdown}
 :t('لسه تحت 80% (48 من 60). راجع، والإعادة بعد 12 ساعة من دلوقتي.','Still under 80% (48/60). Review; retry opens 12 hours from now.')}</p>
 ${passed?'':`<p class="small muted">⏳ ${esc(cooldownText(lv))}</p>`}
 <p class="small muted">${t('المحاولات','Attempts')}: ${ex.attempts} · ${t('أفضل نتيجة','Best score')}: ${ex.bestScore}%</p>
-<button class="btn" id="backCerts">${t('ارجع للشهادات','Back to certificates')}</button></div>`;
+<button class="btn" id="backCerts">${t('ارجع للشهادات','Back to certificates')}</button></div>${reviewHTML}`;
 $('#backCerts').onclick=()=>{route='certs';render()}};
 show()}
 function progress(){app.innerHTML=`<h1>${t('تقدمي','My progress')}</h1>${statsHTML()}
