@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ahmedakramxx2008.github.io/ak-language/sitemap.xml
