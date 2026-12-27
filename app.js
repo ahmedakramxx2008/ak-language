@@ -267,6 +267,19 @@ const certSeal=`<svg class="cert-seal" viewBox="0 0 200 200" aria-hidden="true" 
 <text class="cert-seal-ring"><textPath href="#akSealRing">AK LANGUAGE • CERTIFICATE OF COMPLETION • AK LANGUAGE •</textPath></text>
 <text x="100" y="118" text-anchor="middle" class="cert-seal-ak">AK</text></svg>`;
 const VERIFY_BASE='https://ahmedakramxx2008.github.io/ak-language/verify.html';
+const REGISTRY_ISSUE_BASE='https://github.com/ahmedakramxx2008/ak-language/issues/new';
+function certRegistrationUrl(lv,rec){
+const title='طلب تسجيل شهادة في السجل العام: '+rec.id;
+const body=['طلب تسجيل شهادة AK Language في السجل العام','',
+'رقم الشهادة: '+rec.id,
+'الاسم على الشهادة: '+(S.name||''),
+'المستوى: '+lv,
+'تاريخ الإتمام: '+rec.date,
+'كلمات متقنة: '+mastered(lv)+'/90',
+'أفضل نتيجة اختبار خروج: '+(S.exitBest[lv]||0)+'%',
+'إنتاج محفوظ: '+(S.prod||0),'',
+'أؤكد إن البيانات دي هي بيانات شهادتي، وموافق إن الاسم والمستوى والتاريخ ورقم الشهادة يظهروا في السجل العام للتحقق بعد المراجعة اليدوية.'].join('\n');
+return REGISTRY_ISSUE_BASE+'?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body)}
 function certQrSvg(id){try{const q=qrcode(0,'M');q.addData(VERIFY_BASE+'?id='+encodeURIComponent(id));q.make();
 return q.createSvgTag({cellSize:4,margin:8,scalable:true})}catch(e){return ''}}
 function certs(){app.innerHTML=`<h1>${t('الشهادات','Certificates')}</h1>
@@ -288,7 +301,9 @@ document.querySelectorAll('[data-cert]').forEach(b=>b.onclick=()=>{const lv=b.da
 <p class="cert-id" dir="ltr">${t('رقم الشهادة','Certificate ID')}: ${esc(rec.id)}</p>
 <div class="cert-qr" aria-label="QR">${certQrSvg(rec.id)}</div>
 <p class="small muted">${t('امسح الرمز للتحقق من الشهادة','Scan to verify this certificate')}<br><span dir="ltr">${VERIFY_BASE}?id=${esc(rec.id)}</span></p>
-<button class="btn no-print" onclick="window.print()">${t('اطبع / احفظ PDF','Print / save PDF')}</button></div></div>`});}
+<button class="btn no-print" onclick="window.print()">${t('اطبع / احفظ PDF','Print / save PDF')}</button>
+<p class="no-print"><a class="btn ghost2" href="${certRegistrationUrl(lv,rec)}" target="_blank" rel="noopener">${t('طلب تسجيل الشهادة في السجل العام','Request registration in the public registry')}</a></p>
+<p class="small muted no-print">${t('التسجيل يدوي بعد مراجعة الطلب. الرابط بيفتح طلبًا عامًا على GitHub ببيانات الشهادة بس — ما تكتبش أي بيانات خاصة تانية زي رقم الهاتف أو العنوان أو صورة بطاقة.','Registration is manual after review. The link opens a public GitHub request with certificate details only — do not add private data such as phone, address, or ID photos.')}</p></div></div>`});}
 function exitTest(lv){const ws=shuffle(C.words.filter(w=>w.level===lv)).slice(0,10);let i=0,score=0;
 const show=()=>{if(i>=ws.length){const pct=Math.round(score/ws.length*100);
 S.exitBest[lv]=Math.max(S.exitBest[lv]||0,pct);save();
