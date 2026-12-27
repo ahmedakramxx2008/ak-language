@@ -3,13 +3,25 @@ const $=s=>document.querySelector(s), app=$('#app');
 const LEVELS=['A1','A2','B1','B2','C1','C2'];
 let C=null; // content
 const KEY='ak_public_v1';
-const DEFAULTS=()=>({lang:'ar',level:null,answers:0,days:{},words:{},favs:[],saved:[],errors:[],writing:[],unitsDone:[],exitBest:{},exit:{},certProd:{},prodPrompt:{},certs:{},name:'',photo:'',regDone:false,settings:{cap:3,session:25},prod:0});
-function sanitize(o){const d=DEFAULTS();if(!o||typeof o!=='object')return d;const r=Object.assign(d,o);for(const k of['days','words','exitBest','exit','certProd','prodPrompt','certs'])if(!r[k]||typeof r[k]!=='object'||Array.isArray(r[k]))r[k]={};for(const k of['favs','saved','errors','writing','unitsDone'])if(!Array.isArray(r[k]))r[k]=[];if(!r.settings||typeof r.settings!=='object')r.settings={cap:3,session:25};if(!LEVELS.includes(r.level))r.level=null;if(!['ar','en'].includes(r.lang))r.lang='ar';delete r.mood;delete r.light;r.answers=+r.answers||0;r.prod=+r.prod||0;r.name=String(r.name||'').slice(0,80);r.photo=(typeof r.photo==='string'&&r.photo.startsWith('data:image/')&&r.photo.length<400000)?r.photo:'';r.regDone=!!r.regDone||!!r.name.trim();return r}
+const DEFAULTS=()=>({lang:'ar',level:null,answers:0,days:{},words:{},favs:[],saved:[],errors:[],writing:[],unitsDone:[],exitBest:{},exit:{},certProd:{},prodPrompt:{},certs:{},name:'',photo:'',regDone:false,settings:{cap:10,session:25},prod:0});
+function sanitize(o){const d=DEFAULTS();if(!o||typeof o!=='object')return d;const r=Object.assign(d,o);for(const k of['days','words','exitBest','exit','certProd','prodPrompt','certs'])if(!r[k]||typeof r[k]!=='object'||Array.isArray(r[k]))r[k]={};for(const k of['favs','saved','errors','writing','unitsDone'])if(!Array.isArray(r[k]))r[k]=[];if(!r.settings||typeof r.settings!=='object')r.settings={cap:10,session:25};r.settings.cap=(+r.settings.cap>=5&&+r.settings.cap<=20)?+r.settings.cap:10;if(!LEVELS.includes(r.level))r.level=null;if(!['ar','en'].includes(r.lang))r.lang='ar';delete r.mood;delete r.light;r.answers=+r.answers||0;r.prod=+r.prod||0;r.name=String(r.name||'').slice(0,80);r.photo=(typeof r.photo==='string'&&r.photo.startsWith('data:image/')&&r.photo.length<400000)?r.photo:'';r.regDone=!!r.regDone||!!r.name.trim();return r}
 function load(){try{return sanitize(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return DEFAULTS()}}
 let S=load();
 function save(){localStorage.setItem(KEY,JSON.stringify(S))}
 const ar=()=>S.lang==='ar';
 const t=(a,e)=>ar()?a:e;
+
+// ---- Realistic gradient SVG icons (no cartoon emoji) ----
+const ICO={
+book:'<svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="ib1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ba383"/><stop offset="1" stop-color="#4a6b52"/></linearGradient><linearGradient id="ib2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9b878"/><stop offset="1" stop-color="#b08a4f"/></linearGradient></defs><path d="M10 50c7-3 14-3 22 1 8-4 15-4 22-1v6c-7-3-14-3-22 1-8-4-15-4-22-1z" fill="url(#ib2)"/><path d="M32 14c-6-4-14-5-22-3v39c8-2 16-1 22 3z" fill="url(#ib1)"/><path d="M32 14c6-4 14-5 22-3v39c-8-2-16-1-22 3z" fill="#5d8266"/><path d="M32 14v39" stroke="#33503c" stroke-width="2.4"/><path d="M15 19c4-1 8-.6 12 1M15 27c4-1 8-.6 12 1M15 35c4-1 8-.6 12 1M37 20c4-1.6 8-2 12-1M37 28c4-1.6 8-2 12-1M37 36c4-1.6 8-2 12-1" stroke="#f7f3ea" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".85"/></svg>',
+globe:'<svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="ig1" cx=".35" cy=".3" r="1"><stop offset="0" stop-color="#a8c8dc"/><stop offset=".55" stop-color="#6d97a8"/><stop offset="1" stop-color="#3f6172"/></radialGradient></defs><circle cx="32" cy="32" r="26" fill="url(#ig1)"/><path d="M14 24c6-5 14-3 17 2 2 4-1 8-6 8s-9-2-12-6c-1-2 0-3 1-4zM38 14c6 1 12 6 15 12-4 2-9 1-12-3-3-3-4-6-3-9zM24 44c4-2 10 0 11 4 1 5-4 9-9 8-4-1-6-8-2-12z" fill="#7ba383"/><ellipse cx="32" cy="32" rx="13" ry="26" fill="none" stroke="#eef4f6" stroke-width="1.8" opacity=".7"/><path d="M6 32h52M11 17h42M11 47h42" stroke="#eef4f6" stroke-width="1.8" opacity=".55" fill="none"/><ellipse cx="22" cy="18" rx="9" ry="5" fill="#ffffff" opacity=".35" transform="rotate(-24 22 18)"/></svg>',
+medal:'<svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="im1" cx=".35" cy=".3" r="1"><stop offset="0" stop-color="#f2d894"/><stop offset=".6" stop-color="#d9b878"/><stop offset="1" stop-color="#a87f3e"/></radialGradient><linearGradient id="im2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d84b8"/><stop offset="1" stop-color="#655c96"/></linearGradient><linearGradient id="im3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ba383"/><stop offset="1" stop-color="#4a6b52"/></linearGradient></defs><path d="M22 4l10 20L22 34 12 10z" fill="url(#im2)"/><path d="M42 4L32 24l10 10 10-24z" fill="url(#im3)"/><circle cx="32" cy="42" r="17" fill="url(#im1)"/><circle cx="32" cy="42" r="17" fill="none" stroke="#8a6d3f" stroke-width="2"/><circle cx="32" cy="42" r="12.5" fill="none" stroke="#fff3d6" stroke-width="1.6" opacity=".8"/><path d="M32 33l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L32 47.3l-5.6 2.9 1.1-6.2L23 39.6l6.2-.9z" fill="#fff8e6" stroke="#a87f3e" stroke-width="1.2"/></svg>',
+speaker:'<svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="is1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fae97"/><stop offset="1" stop-color="#4a6b52"/></linearGradient></defs><path d="M10 26h9l17-14v40L19 38h-9z" fill="url(#is1)"/><path d="M42 22c5 5 5 15 0 20M48 16c8 8 8 24 0 32" fill="none" stroke="#b08a4f" stroke-width="4" stroke-linecap="round"/></svg>',
+check:'<svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="ic1" cx=".35" cy=".3" r="1"><stop offset="0" stop-color="#9dc4a5"/><stop offset="1" stop-color="#4a6b52"/></radialGradient></defs><circle cx="32" cy="32" r="27" fill="url(#ic1)"/><path d="M20 33l8 8 16-17" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+cross:'<svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="ix1" cx=".35" cy=".3" r="1"><stop offset="0" stop-color="#d99a8a"/><stop offset="1" stop-color="#a84f3e"/></radialGradient></defs><circle cx="32" cy="32" r="27" fill="url(#ix1)"/><path d="M23 23l18 18M41 23L23 41" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>',
+lock:'<svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="il1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9b489"/><stop offset="1" stop-color="#96793f"/></linearGradient></defs><path d="M20 30v-8a12 12 0 0124 0v8" fill="none" stroke="#7d8b80" stroke-width="6"/><rect x="13" y="29" width="38" height="28" rx="6" fill="url(#il1)"/><circle cx="32" cy="41" r="5" fill="#5c4a24"/><rect x="29.6" y="43" width="4.8" height="8" rx="2.4" fill="#5c4a24"/></svg>',
+warn:'<svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="iw1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2d894"/><stop offset="1" stop-color="#c79a45"/></linearGradient></defs><path d="M32 8L60 54H4z" fill="url(#iw1)" stroke="#96793f" stroke-width="3" stroke-linejoin="round"/><rect x="29.4" y="26" width="5.2" height="16" rx="2.6" fill="#5c4a24"/><circle cx="32" cy="48" r="3.2" fill="#5c4a24"/></svg>'};
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
 function learn(n=1){S.answers+=n;S.days[today()]=(S.days[today()]||0)+n;save()}
@@ -77,11 +89,11 @@ function explainHTML(o){
  const meta=o.meta||{};const ev=evidenceSentence(meta.context||meta.audio,o.correct,meta.explain);
  const transcript=meta.audio&&meta.showTranscript?`<details><summary>${t('نص التسجيل (بعد التسليم بس)','Recording transcript (after submit only)')}</summary><p class="en">${esc(meta.audio)}</p></details>`:'';
  const passage=meta.context&&meta.showContext?`<details><summary>${t('النص كامل','Full passage')}</summary><p class="en">${esc(meta.context)}</p></details>`:'';
- if(o.ok)return `<div class="explain-box ok-box"><p>✅ <b>${t('إجابة صحيحة','Correct')}</b>: <span class="en">${esc(cleanOpt(o.correct))}</span></p>
+ if(o.ok)return `<div class="explain-box ok-box"><p>${ICO.check} <b>${t('إجابة صحيحة','Correct')}</b>: <span class="en">${esc(cleanOpt(o.correct))}</span></p>
  <p><b>${t('ليه دي صح؟','Why is this correct?')}</b> ${esc(whyCorrect(o.correct,meta))}</p>
  ${ev?`<p><b>${t('الدليل من النص:','Evidence:')}</b> <span class="en">“${esc(ev)}”</span></p>`:''}${passage}${transcript}</div>`;
- return `<div class="explain-box bad-box"><p>❌ <b>${t('إجابتك','Your answer')}</b>: ${o.chosen==null||o.chosen===''?t('من غير إجابة','No answer'):`<span class="en">${esc(cleanOpt(o.chosen))}</span>`}</p>
- <p>✅ <b>${t('الإجابة الصحيحة هنا','The correct answer here')}</b>: <span class="en">${esc(cleanOpt(o.correct))}</span></p>
+ return `<div class="explain-box bad-box"><p>${ICO.cross} <b>${t('إجابتك','Your answer')}</b>: ${o.chosen==null||o.chosen===''?t('من غير إجابة','No answer'):`<span class="en">${esc(cleanOpt(o.chosen))}</span>`}</p>
+ <p>${ICO.check} <b>${t('الإجابة الصحيحة هنا','The correct answer here')}</b>: <span class="en">${esc(cleanOpt(o.correct))}</span></p>
  <p><b>${t('ليه دي صح؟','Why is this correct?')}</b> ${esc(whyCorrect(o.correct,meta))}</p>
  <p><b>${t('ليه اللي اخترتها غلط؟','Why was your choice wrong?')}</b> ${esc(whyChosenWrong(o.chosen,o.correct,meta))}</p>
  ${ev?`<p><b>${t('الدليل من النص:','Evidence:')}</b> <span class="en">“${esc(ev)}”</span></p>`:''}${passage}${transcript}</div>`}
@@ -157,16 +169,16 @@ ${statsHTML()}</div>
 <div class="card word-card"><p class="eyebrow">${t('كلمة اليوم','Word of the day')}</p>
 <div class="w en">${esc(w.word)}</div><p class="ipa">${esc(w.ipa||'')}</p>
 <p class="word-meaning">${esc(w.meaning)}</p><p class="en">${esc(w.example||'')}</p>
-<p><button class="btn ghost2" id="sayW">🔊 ${t('اسمع النطق','Listen')}</button></p></div>
+<p><button class="btn ghost2" id="sayW">${ICO.speaker} ${t('اسمع النطق','Listen')}</button></p></div>
 </section>
 <section class="levels-block"><h2>${t('اختر مستواك','Choose your level')}</h2>
 <div class="level-grid">${LEVELS.map(l=>`<button class="level-card lvl-card-${l} ${S.level===l?'current':''}" data-level="${l}"><span class="level-code">${l}</span><b>${t(levelNames[l][0],levelNames[l][1])}</b>${S.level===l?`<span class="badge">${t('مستواك الحالي','Your level')}</span>`:''}</button>`).join('')}</div></section>
 <section class="feature-grid">
-<button class="card section-card sec-lessons" data-go="lessons"><span class="sec-ico">📚</span><b>${t('الدروس','Lessons')}</b><span>${t('كلمات وقواعد وقراءة واستماع','Words, grammar, reading & listening')}</span></button>
-<button class="card section-card sec-translator" data-go="translator"><span class="sec-ico">🌐</span><b>${t('المترجم','Translator')}</b><span>${t('عربي وإنجليزي مع النطق','Arabic & English with pronunciation')}</span></button>
-<button class="card section-card sec-certs" data-go="certs"><span class="sec-ico">🏅</span><b>${t('الشهادات','Certificates')}</b><span>${t('امتحان خروج 60 سؤالًا لكل مستوى','60-question exit exam per level')}</span></button>
+<button class="card section-card sec-lessons" data-go="lessons"><span class="sec-ico">${ICO.book}</span><b>${t('الدروس','Lessons')}</b><span>${t('كلمات وقواعد وقراءة واستماع','Words, grammar, reading & listening')}</span></button>
+<button class="card section-card sec-translator" data-go="translator"><span class="sec-ico">${ICO.globe}</span><b>${t('المترجم','Translator')}</b><span>${t('عربي وإنجليزي مع النطق','Arabic & English with pronunciation')}</span></button>
+<button class="card section-card sec-certs" data-go="certs"><span class="sec-ico">${ICO.medal}</span><b>${t('الشهادات','Certificates')}</b><span>${t('امتحان خروج 60 سؤالًا لكل مستوى','60-question exit exam per level')}</span></button>
 </section>
-<p class="muted small home-note">${t('تقدمك محفوظ في متصفحك على جهازك فقط، وكل زائر له تقدمه لوحده.','Your progress is stored only in your browser on this device; every visitor has their own.')}</p>`;
+`;
 $('#sayW').onclick=()=>speak(w.word+'. '+(w.example||''));
 const sb=$('#startBtn');if(sb)sb.onclick=()=>{route=dueWords().length?'review':'lessons';render()};
 const pb=$('#placeBtn');if(pb)pb.onclick=placement;
@@ -214,17 +226,17 @@ body().innerHTML=`<p class="muted">${ws.length} ${t('كلمة في المستو�
 <input id="wSearch" placeholder="${t('ابحث بالعربي أو الإنجليزي','Search Arabic or English')}" style="max-width:320px"></div><div id="wList"></div>`;
 const list=q=>{const f=ws.filter(w=>!q||w.word.includes(q.toLowerCase())||(w.meaning||'').includes(q));
 $('#wList').innerHTML='<div class="grid">'+f.map(w=>`<div class="card"><div class="row"><span class="en" style="font-size:1.35rem">${esc(w.word)}</span>${starBtn(w.word)}
-<button class="ghost" aria-label="Listen" data-say="${esc(w.word)}">🔊</button></div><p class="muted en">${esc(w.ipa||'')}</p><p>${esc(w.meaning)}</p>
+<button class="ghost" aria-label="Listen" data-say="${esc(w.word)}">${ICO.speaker}</button></div><p class="muted en">${esc(w.ipa||'')}</p><p>${esc(w.meaning)}</p>
 ${w.collocation?`<p class="en small">${esc(w.collocation)}</p>`:''}<p class="en">${esc(w.example||'')}</p><p class="small muted">${esc(w.exampleAr||'')}</p></div>`).join('')+'</div>';
 bindStars();document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>speak(b.dataset.say))};
 list('');$('#wSearch').oninput=e=>list(e.target.value.trim());
 $('#quizBtn').onclick=()=>wordQuiz(ws);}
-function wordQuiz(ws){let pool=shuffle(ws).slice(0,10),i=0;
+function wordQuiz(ws){let pool=shuffle(ws).slice(0,S.settings.cap||10),i=0;
 const show=()=>{if(i>=pool.length){body().innerHTML=`<div class="card"><h2>${t('خلصت التدريب','Practice done')}</h2><p class="muted">${pool.length} ${t('كلمة في الجلسة دي. الإنتاج الأخير بيقفل التدريب.','words in this session. Final production closes the practice.')}</p>
 <label>${t('إنتاج أخير: اكتب جملة من عندك بكلمة من اللي اتدربت عليها','Final production: write your own sentence with one practiced word')}</label>
 <textarea id="prodT"></textarea><p><button class="btn" id="prodSave">${t('احفظ الإنتاج','Save production')}</button></p></div>`;
 $('#prodSave').onclick=()=>{const v=$('#prodT').value.trim();if(v.length<8)return alert(t('اكتب جملة كاملة الأول','Write a full sentence first'));
-S.writing.push({date:today(),kind:'production',text:v});S.prod++;learn(1);save();body().innerHTML='<div class="card">✅ '+t('اتحفظ إنتاجك.','Your production was saved.')+'</div>'};return}
+S.writing.push({date:today(),kind:'production',text:v});S.prod++;learn(1);save();body().innerHTML='<div class="card">'+ICO.check+' '+t('اتحفظ إنتاجك.','Your production was saved.')+'</div>'};return}
 const w=pool[i],typed=i%2===1;
 body().innerHTML=`<div class="card"><p class="muted">${i+1}/${pool.length}</p>
 ${typed?`<p>${t('اكتب الكلمة الإنجليزية اللي معناها:','Type the English word meaning:')} <b>${esc(w.meaning)}</b></p>
@@ -241,7 +253,7 @@ show();}
 function tabUnits(){const us=C.units.filter(u=>u.level===curLevel);
 body().innerHTML='<div class="grid">'+us.map(u=>`<div class="card"><span class="badge">${esc(u.id)}</span><h3>${esc(u.titleAr||u.theme||'')}</h3>
 <p class="en">${esc(u.theme||'')}</p><p class="small">${esc(u.grammar||'')}</p><p class="small muted">${esc(u.functions||'')}</p>
-<button class="btn ghost2" data-unit="${esc(u.id)}">${S.unitsDone.includes(u.id)?'✅ '+t('خلصتها — راجع تاني','Done — review again'):t('ادرس وعلّم كمنتهية بعد الإنتاج','Study, then mark done after production')}</button></div>`).join('')+'</div>';
+<button class="btn ghost2" data-unit="${esc(u.id)}">${S.unitsDone.includes(u.id)?ICO.check+' '+t('خلصتها — راجع تاني','Done — review again'):t('ادرس وعلّم كمنتهية بعد الإنتاج','Study, then mark done after production')}</button></div>`).join('')+'</div>';
 document.querySelectorAll('[data-unit]').forEach(b=>b.onclick=()=>{const id=b.dataset.unit;
 body().innerHTML=`<div class="card"><h2>${esc(id)}</h2><label>${t('اكتب 3 جمل من عندك بتراكيب الوحدة','Write 3 sentences of your own using this unit\u2019s patterns')}</label>
 <textarea id="uProd"></textarea><p><button class="btn" id="uSave">${t('احفظ وعلّم الوحدة منتهية','Save and mark unit done')}</button></p></div>`;
@@ -250,12 +262,12 @@ S.writing.push({date:today(),kind:'unit '+id,text:v});if(!S.unitsDone.includes(i
 function tabGrammar(){const gs=C.grammar.filter(g=>g.level===curLevel);
 body().innerHTML=gs.map(g=>`<div class="card"><h3>${esc(g.title||'')}</h3><p>${esc(g.explain||g.body||'')}</p>
 ${g.form?`<p class="en">${esc(g.form)}</p>`:''}${(g.examples||[]).map(e=>`<p class="en">${esc(e.en||e)}</p><p class="small muted">${esc(e.ar||'')}</p>`).join('')}
-${g.mistake?`<p class="small">⚠️ ${esc(g.mistake)}</p>`:''}${(g.practice||[]).map((pr,i)=>`<p class="en">${esc(pr.q)}</p><div class="row"><input class="en" id="gp-${g.id}-${i}" autocomplete="off" style="max-width:260px"><button class="btn ghost2" data-gp="${g.id}|${i}">${t('تحقق','Check')}</button><span id="gpf-${g.id}-${i}"></span></div>`).join('')}</div>`).join('')||emptyMsg();
+${g.mistake?`<p class="small">${ICO.warn} ${esc(g.mistake)}</p>`:''}${(g.practice||[]).map((pr,i)=>`<p class="en">${esc(pr.q)}</p><div class="row"><input class="en" id="gp-${g.id}-${i}" autocomplete="off" style="max-width:260px"><button class="btn ghost2" data-gp="${g.id}|${i}">${t('تحقق','Check')}</button><span id="gpf-${g.id}-${i}"></span></div>`).join('')}</div>`).join('')||emptyMsg();
 document.querySelectorAll('[data-gp]').forEach(b=>b.onclick=()=>{const[gid,i]=b.dataset.gp.split('|');const g=gs.find(x=>x.id===gid),pr=g.practice[+i];const raw=$('#gp-'+gid+'-'+i).value.trim(),v=raw.toLowerCase();const ok=[pr.answer,...(pr.accept||[])].some(a=>String(a).toLowerCase()===v);
 $('#gpf-'+gid+'-'+i).innerHTML=explainHTML({chosen:raw,correct:pr.answer,ok,meta:{grammarTitle:g.title,grammarExplain:g.explain||g.body,grammarForm:g.form,grammarMistake:g.mistake}});
 if(!b.dataset.done){b.dataset.done=1;learn(1)}})}
 function emptyMsg(){return `<div class="card">${t('المحتوى ده بيتحضر.','This content is being prepared.')}</div>`}
-function quizList(items,label,sharedMeta){let i=0;const show=()=>{if(i>=items.length){body().innerHTML=`<div class="card">✅ ${t('خلصت','Done')} ${label} (${items.length} ${t('سؤال','questions')}).</div>`;return}
+function quizList(items,label,sharedMeta){let i=0;const show=()=>{if(i>=items.length){body().innerHTML=`<div class="card">${ICO.check} ${t('خلصت','Done')} ${label} (${items.length} ${t('سؤال','questions')}).</div>`;return}
 const q=items[i];body().innerHTML=`<div class="card"><p class="muted">${i+1}/${items.length}</p><p class="en">${esc(q.q||q.prompt||'')}</p>
 ${q.options&&q.options.length?shuffle(q.options.map((o,j)=>({o,ok:j===(q.answerIndex??q.answer)||(q.acceptIndices||[]).includes(j)}))).map(x=>`<button class="opt en" data-ok="${x.ok}">${esc(x.o)}</button>`).join('')
 :`<input id="ans" class="en" autocomplete="off"><p><button class="btn" id="check">${t('تحقق','Check')}</button></p>`}<p id="fb"></p></div>`;
@@ -274,7 +286,7 @@ body().innerHTML=`<p class="muted">${xs.length} ${t('تمرين: استرجاع 
 $('#exStart').onclick=()=>quizList(shuffle(xs).slice(0,12),t('التمارين','exercises'))}
 function tabPassages(kind){const ps=(C[kind]||[]).filter(p=>p.level===curLevel);
 body().innerHTML=ps.map((p,i)=>`<div class="card"><h3 class="en">${esc(p.title||'')}</h3>
-${kind==='listening'?`<button class="btn ghost2" data-play="${i}">🔊 ${t('اسمع','Listen')}</button><details><summary>${t('النص المكتوب','Transcript')}</summary><p class="en">${esc(p.passage||p.script||'')}</p></details>`
+${kind==='listening'?`<button class="btn ghost2" data-play="${i}">${ICO.speaker} ${t('اسمع','Listen')}</button><details><summary>${t('النص المكتوب','Transcript')}</summary><p class="en">${esc(p.passage||p.script||'')}</p></details>`
 :`<p class="en">${esc(p.passage||p.script||'')}</p>`}
 <button class="btn" data-qs="${i}">${t('الأسئلة','Questions')}</button></div>`).join('')||emptyMsg();
 document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>speak(ps[+b.dataset.play].ttsText||ps[+b.dataset.play].script));
@@ -284,7 +296,7 @@ function tabDictation(){const ps=(C.listening||[]).filter(p=>p.level===curLevel)
 const p=ps[Math.floor(Math.random()*ps.length)];const lines=String(p.ttsText||p.script).replace(/Speaker (one|two)\.?/gi,'').split(/(?<=[.!?])\s+/).filter(x=>x.trim().length>8);
 const line=lines[Math.floor(Math.random()*lines.length)]||p.ttsText;
 body().innerHTML=`<div class="card"><h3>${t('الإملاء السمعي','Dictation')}</h3><p class="muted">${t('اسمع الجملة واكتبها زي ما سمعتها.','Listen and type the sentence you hear.')}</p>
-<button class="btn ghost2" id="dPlay">🔊 ${t('اسمع','Listen')}</button>
+<button class="btn ghost2" id="dPlay">${ICO.speaker} ${t('اسمع','Listen')}</button>
 <label>${t('اكتب هنا','Type here')}</label><input id="dAns" class="en" autocomplete="off">
 <p><button class="btn" id="dCheck">${t('صحح','Check')}</button></p><p id="dFb"></p></div>`;
 $('#dPlay').onclick=()=>speak(line);
@@ -293,9 +305,9 @@ const a=norm($('#dAns').value),b=norm(line);const hit=b.filter((w,i)=>a[i]===w).
 b.forEach(w=>{if(!a.includes(w)&&C.words.some(x=>x.word===w))schedule(w,false,false)});
 const missed=b.filter((w,i)=>a[i]!==w);
 $('#dFb').innerHTML=`<div class="explain-box ${pct===100?'ok-box':'bad-box'}"><p>${pct}% — <b>${t('الجملة الصحيحة','Correct sentence')}:</b> <span class="en">${esc(line)}</span></p>
-${missed.length?`<p><b>${t('الكلمات اللي وقعت منك أو اتبدلت','Words you missed or changed')}:</b> <span class="en">${esc([...new Set(missed)].join(', '))}</span>. ${t('اسمع الجملة تاني وركّز على الكلمات دي وترتيبها.','Listen again and focus on these words and their order.')}</p>`:`<p>✅ ${t('كتبتها زي ما اتقالت بالظبط.','You wrote it exactly as spoken.')}</p>`}</div>`};}
+${missed.length?`<p><b>${t('الكلمات اللي وقعت منك أو اتبدلت','Words you missed or changed')}:</b> <span class="en">${esc([...new Set(missed)].join(', '))}</span>. ${t('اسمع الجملة تاني وركّز على الكلمات دي وترتيبها.','Listen again and focus on these words and their order.')}</p>`:`<p>${ICO.check} ${t('كتبتها زي ما اتقالت بالظبط.','You wrote it exactly as spoken.')}</p>`}</div>`};}
 function simpleCards(items,fields){if(!items.length){body().innerHTML=emptyMsg();return}body().innerHTML='<div class="grid">'+items.map(x=>`<div class="card">${fields.map(f=>x[f]?`<p class="${/[a-z]/i.test(String(x[f])[0]||'')?'en':''}">${esc(x[f])}</p>`:'').join('')}
-<button class="ghost" aria-label="Listen" data-say="${esc(x[fields[0]]||'')}">🔊</button></div>`).join('')+'</div>'||emptyMsg();
+<button class="ghost" aria-label="Listen" data-say="${esc(x[fields[0]]||'')}">${ICO.speaker}</button></div>`).join('')+'</div>'||emptyMsg();
 document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>speak(b.dataset.say))}
 function tabExpressions(){simpleCards(C.expressions.filter(x=>x.level===curLevel),['expr','ipa','meaning','example','exampleAr'])}
 function tabIrregular(){const vs=C.irregular.filter(x=>x.level===curLevel);
@@ -307,7 +319,7 @@ function tabPronunciation(){const set='A'+(LEVELS.indexOf(curLevel)+1);const ite
 body().innerHTML=`<p class="muted">${t('تدريب وتقييم ذاتي — مفيش تصحيح نطق تلقائي.','Practice and self-rating — no automatic pronunciation scoring.')}</p>`+
 (items.length?`<div class="card"><h3>${esc(items[0].categoryTitle||'')}</h3><p class="small">${esc(items[0].categoryTipAr||'')}</p></div>`:'')+
 items.map(p=>`<div class="card"><p class="en">${esc(p.item||p.text||p.pair||p.sentence||'')}</p>
-<p class="small">${esc(p.tipAr||p.tip||p.note||'')}</p><p class="en small">${esc(p.practice||'')}</p><button class="ghost" aria-label="Listen" data-say="${esc(p.item||p.practice||'')}">🔊</button></div>`).join('');
+<p class="small">${esc(p.tipAr||p.tip||p.note||'')}</p><p class="en small">${esc(p.practice||'')}</p><button class="ghost" aria-label="Listen" data-say="${esc(p.item||p.practice||'')}">${ICO.speaker}</button></div>`).join('');
 document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>speak(b.dataset.say))}
 function tabWriting(){const ws=[...(C.writing||[]).filter(x=>x.level===curLevel),...(C.production||[]).filter(x=>x.level===curLevel)];
 body().innerHTML=ws.map((w,i)=>`<div class="card"><h3>${esc(w.titleAr||w.title||w.kind||t('إنتاج','Production'))}</h3><p>${esc(w.promptAr||w.prompt||w.instruction||'')}</p>${w.prompt&&w.promptAr?`<p class="en small">${esc(w.prompt)}</p>`:''}${w.length?`<p class="small muted">${esc(w.length)}</p>`:''}${(w.checklist||[]).map(c=>`<p class="small">☐ ${esc(c)}</p>`).join('')}
@@ -315,7 +327,7 @@ ${w.model?`<details><summary>${t('نموذج إجابة','Model answer')}</summa
 <textarea id="wr${i}" placeholder="${t('اكتب هنا…','Write here…')}"></textarea>
 <p><button class="btn" data-save="${i}">${t('احفظ في أرشيفي','Save to my archive')}</button></p></div>`).join('')||emptyMsg();
 document.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{const v=$('#wr'+b.dataset.save).value.trim();if(v.length<15)return alert(t('اكتب أكتر شوية الأول','Write a bit more first'));
-S.writing.push({date:today(),kind:'writing '+curLevel,text:v});S.prod++;learn(1);save();b.textContent='✅'})}
+S.writing.push({date:today(),kind:'writing '+curLevel,text:v});S.prod++;learn(1);save();b.innerHTML=ICO.check})}
 function tabConversation(){const ts=(C.conversation||[]).filter(x=>x.level===curLevel);
 body().innerHTML=ts.map(x=>`<div class="card"><h3>${esc(x.titleAr||x.title||'')}</h3>${x.titleAr&&x.title?`<p class="en muted">${esc(x.title)}</p>`:''}
 ${(x.questions||[]).map(q=>`<p class="en">${esc(q)}</p>`).join('')}
@@ -368,7 +380,7 @@ if(d){parts.push(d.ar);found.push(d)}else parts.push('«'+tok+' '+t('غير مو
 rest=' '+rest.trim().slice(tok.length).trim()+' '}}
 $('#trOut').innerHTML=`<p style="font-size:1.25rem" class="${isAr?'en':''}">${esc(parts.join(' '))}</p>
 ${found.slice(0,8).map(d=>`<p><span class="en"><b>${esc(d.en)}</b> ${esc(d.ipa||'')}</span> — ${esc(d.ar)}
-<button class="ghost" aria-label="Listen" data-say="${esc(d.en)}">🔊</button>
+<button class="ghost" aria-label="Listen" data-say="${esc(d.en)}">${ICO.speaker}</button>
 <button class="ghost" data-savew="${esc(d.en)}">${t('احفظ','Save')}</button></p>`).join('')}`;
 document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>speak(b.dataset.say));
 document.querySelectorAll('[data-savew]').forEach(b=>b.onclick=()=>{const d=en.get(b.dataset.savew.toLowerCase())||found.find(x=>x.en===b.dataset.savew);
@@ -413,7 +425,7 @@ const certSeal=`<svg class="cert-seal" viewBox="0 0 200 200" aria-hidden="true" 
 <text class="cert-seal-ring"><textPath href="#akSealRing">AK LANGUAGE • CERTIFICATE OF COMPLETION • AK LANGUAGE •</textPath></text>
 <text x="100" y="118" text-anchor="middle" class="cert-seal-ak">AK</text></svg>`;
 const VERIFY_BASE='https://ak-language.github.io/ak-language/verify.html';
-const REGISTRY_ISSUE_BASE='https://github.com/ahmedakramxx2008/ak-language/issues/new';
+const REGISTRY_ISSUE_BASE='https://github.com/ak-language/ak-language/issues/new';
 function certRegistrationUrl(lv,rec){
 const title='طلب تسجيل شهادة في السجل العام: '+rec.id;
 const body=['طلب تسجيل شهادة AK Language في السجل العام','',
@@ -434,8 +446,8 @@ function certs(){app.innerHTML=`<h1>${t('الشهادات','Certificates')}</h1>
 <label>${t('اسمك على الشهادة','Your name on the certificate')}</label><input id="certName" value="${esc(S.name||'')}" style="max-width:340px">
 ${LEVELS.map(l=>{const m=mastered(l),units=S.unitsDone.filter(u=>u.startsWith(l)).length,ex=exitState(l),best=S.exitBest[l]||ex.bestScore||0;
 const prompt=productionPrompt(l),prod=S.certProd&&S.certProd[l],ok=certUnlocked(l),cool=exitOnCooldown(l);
-return `<div class="card cert-card lvl-card-${l} ${ok?'':'locked'}"><h2><span class="level-chip lvl-${l}">${l}</span> ${t('شهادة مستوى','Level certificate')} ${l} ${ok?'🏅':'🔒'}</h2>
-<p>${t('كلمات متقنة','Mastered words')}: ${m}/72 · ${t('وحدات منتهية','Units done')}: ${units}/6 · ${t('أفضل اختبار خروج','Best exit test')}: ${best}% · ${t('محاولات الخروج','Exit attempts')}: ${ex.attempts||0}${ex.passedAt?` · ✅ ${t('ناجح','Passed')} ${ex.passScore}% (${esc(String(ex.passedAt).slice(0,10))})`:''} · ${t('إنتاج المستوى','Level production')}: ${prod?prod.words:0}/${PROD_MIN_WORDS[l]} ${t('كلمة','words')}</p>
+return `<div class="card cert-card lvl-card-${l} ${ok?'':'locked'}"><h2><span class="level-chip lvl-${l}">${l}</span> ${t('شهادة مستوى','Level certificate')} ${l} ${ok?ICO.medal:ICO.lock}</h2>
+<p>${t('كلمات متقنة','Mastered words')}: ${m}/72 · ${t('وحدات منتهية','Units done')}: ${units}/6 · ${t('أفضل اختبار خروج','Best exit test')}: ${best}% · ${t('محاولات الخروج','Exit attempts')}: ${ex.attempts||0}${ex.passedAt?` · ${ICO.check} ${t('ناجح','Passed')} ${ex.passScore}% (${esc(String(ex.passedAt).slice(0,10))})`:''} · ${t('إنتاج المستوى','Level production')}: ${prod?prod.words:0}/${PROD_MIN_WORDS[l]} ${t('كلمة','words')}</p>
 ${ok?`<button class="btn" data-cert="${l}">${t('اعرض الشهادة','Show certificate')}</button>`
 :`<p><button class="btn ghost2" data-exit="${l}" ${cool?'disabled':''}>${t('امتحان خروج المستوى (60 سؤالًا · 75 دقيقة)','Level exit exam (60 questions · 75 min)')}</button></p>
 ${cool?`<p class="small muted">⏳ ${esc(cooldownText(l))}</p>`:''}
@@ -443,7 +455,7 @@ ${cool?`<p class="small muted">⏳ ${esc(cooldownText(l))}</p>`:''}
 <p>${esc(prompt?(prompt.promptAr||prompt.prompt):'')}</p>${prompt&&prompt.prompt&&prompt.promptAr?`<p class="en small">${esc(prompt.prompt)}</p>`:''}
 <p class="small muted">${t(`الحد الأدنى ${PROD_MIN_WORDS[l]} كلمة إنجليزية. الفحص هنا لعدد الكلمات والإتمام بس، مش تصحيح ذكاء اصطناعي ولا تقييم جودة.`,`Minimum ${PROD_MIN_WORDS[l]} English words. This checks word count and completion only — not AI grading or quality assessment.`)}</p>
 <textarea id="certProd-${l}" placeholder="${t('اكتب إنتاجك بالإنجليزية هنا…','Write your production in English here…')}">${esc(prod?prod.text:'')}</textarea>
-<p class="small"><span id="certProdCount-${l}">${prod?prod.words:0}</span>/${PROD_MIN_WORDS[l]} ${t('كلمة','words')}${productionDone(l)?' ✅':''}</p>
+<p class="small"><span id="certProdCount-${l}">${prod?prod.words:0}</span>/${PROD_MIN_WORDS[l]} ${t('كلمة','words')}${productionDone(l)?' '+ICO.check:''}</p>
 <p><button class="btn ghost2" data-prod-save="${l}">${t('احفظ إنتاج المستوى','Save level production')}</button></p></div>`}</div>`}).join('')}
 <p class="small"><a href="verify.html">${t('التحقق من شهادة','Verify a certificate')}</a> · <a href="cefr-alignment.html">${t('مواءمة CEFR','CEFR alignment')}</a> · <a href="policies.html">${t('سياسات الشهادات والامتحان','Certificate & exam policies')}</a></p><div id="certBox"></div>`;
 $('#certName').oninput=e=>{S.name=e.target.value;if(S.name.trim())S.regDone=true;save();renderProfile()};
@@ -561,7 +573,7 @@ let plays=0;
 app.innerHTML=`<div class="card"><p class="muted">${t('امتحان خروج','Exit exam')} ${lv} · ${i+1}/${qs.length} · ${t(EXIT_SECTIONS[q.section][0],EXIT_SECTIONS[q.section][1])} · <span id="exitTimer">⏱ ${fmt(deadline-Date.now())}</span></p>
 <div style="height:6px;background:#e5e0d5;border-radius:3px"><div style="height:6px;width:${Math.round(i/qs.length*100)}%;background:linear-gradient(90deg,#5c6d4c,#2f7f8f,#7b5ea7);border-radius:3px"></div></div>
 ${q.context?`<h3 class="en">${esc(q.contextTitle||'')}</h3><p class="en">${esc(q.context)}</p>`:''}
-${q.audio?`<p><button class="btn ghost2" id="exitAudio">🔊 ${t('اسمع النص','Listen')} (${t('مرتين كحد أقصى','max 2 plays')})</button></p>`:''}
+${q.audio?`<p><button class="btn ghost2" id="exitAudio">${ICO.speaker} ${t('اسمع النص','Listen')} (${t('مرتين كحد أقصى','max 2 plays')})</button></p>`:''}
 <p class="${q.promptClass||''}" style="font-size:1.25rem">${esc(q.prompt)}</p>
 ${opts?opts.map((x,j)=>`<button class="opt en" data-j="${j}">${esc(x.o)}</button>`).join('')
 :`<input id="exitAns" class="en" autocomplete="off"><p><button class="btn" id="exitNext">${t('التالي','Next')}</button></p>`}
@@ -603,7 +615,7 @@ const rightIdx=qs.map((q,j)=>j).filter(j=>finalResults[j].ok===true);
 const reviewHTML=`<h2>${t('مراجعة الامتحان بعد التسليم','Exam review after submission')}</h2>
 <p class="muted">${t('الشرح بيظهر هنا بس بعد التسليم، مش أثناء الامتحان. كل سؤال غلط أو من غير إجابة فيه الصح فين، وليه صح، وليه اختيارك غلط.','Explanations appear only here after submission, never during the exam. Every wrong or unanswered question shows the correct answer, why it is correct, and why your choice was wrong.')}</p>
 ${wrongIdx.length?`<h3>${t('الأسئلة الغلط ومن غير إجابة','Wrong and unanswered questions')} (${wrongIdx.length})</h3>`+wrongIdx.map(j=>reviewItem(qs[j],finalResults[j],j)).join('')
-:`<div class="card">✅ ${t('مفيش أسئلة غلط.','No wrong questions.')}</div>`}
+:`<div class="card">${ICO.check} ${t('مفيش أسئلة غلط.','No wrong questions.')}</div>`}
 ${rightIdx.length?`<details><summary>${t('مراجعة الإجابات الصحيحة','Review correct answers')} (${rightIdx.length})</summary>${rightIdx.map(j=>reviewItem(qs[j],finalResults[j],j)).join('')}</details>`:''}`;
 app.innerHTML=`<div class="card"><h2>${t('نتيجة امتحان الخروج','Exit exam result')} ${lv}: ${pct}% (${score}/${qs.length})</h2>
 ${timedOut?`<p>⏱ ${t('الوقت خلص واتسلم الامتحان تلقائيًا.','Time ran out and the exam was submitted automatically.')}</p>`:''}
@@ -629,8 +641,8 @@ ${S.photo?`<button class="ghost" id="profPhotoRemove" type="button">${t('شيل 
 <label for="profName">${t('اسمك','Your name')}</label><input id="profName" maxlength="80" value="${esc(S.name||'')}" style="max-width:340px">
 <p class="muted small">${t('الاسم والصورة محفوظين في متصفحك على جهازك فقط، والاسم بيظهر على شهادتك.','Name and photo stay in your browser on this device only; the name appears on your certificate.')}</p></div>
 <div class="card"><h2>${t('الإعدادات والبيانات','Settings & data')}</h2>
-<label>${t('كلمات جديدة في اليوم (1–4)','New words per day (1–4)')}</label>
-<input id="capIn" type="number" min="1" max="4" value="${S.settings.cap||3}" style="max-width:120px">
+<label>${t('كلمات في جلسة التدريب (5–20)','Words per practice session (5–20)')}</label>
+<input id="capIn" type="number" min="5" max="20" value="${S.settings.cap||10}" style="max-width:120px">
 <p class="row"><button class="btn ghost2" id="exportBtn">${t('تصدير تقدمي','Export my progress')}</button>
 <label class="btn ghost2" style="cursor:pointer">${t('استيراد','Import')}<input id="importIn" type="file" accept="application/json" hidden></label>
 <button class="btn ghost2" id="resetBtn">${t('تصفير التقدم','Reset progress')}</button></p>
@@ -642,7 +654,7 @@ $('#gOut').innerHTML=hits.join('')||('<p class="muted">'+t('مفيش نتائج.
 $('#profName').oninput=e=>{S.name=e.target.value;if(S.name.trim())S.regDone=true;save();renderProfile()};
 $('#profPhoto').onchange=e=>readPhoto(e.target.files[0],d=>{if(d===null)return alert(t('الصورة دي ما اتقرتش، جرّب صورة تانية.','That image could not be read; try another.'));if(d){S.photo=d;save();render()}});
 const ppr=$('#profPhotoRemove');if(ppr)ppr.onclick=()=>{S.photo='';save();render()};
-$('#capIn').onchange=e=>{S.settings.cap=Math.min(4,Math.max(1,+e.target.value||3));save()};
+$('#capIn').onchange=e=>{S.settings.cap=Math.min(20,Math.max(5,+e.target.value||10));save()};
 $('#exportBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='ak-language-progress.json';a.click()};
 $('#importIn').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(txt=>{try{S=sanitize(JSON.parse(txt));save();render()}catch(err){alert(t('ملف غير صالح','Invalid file'))}})};
 $('#resetBtn').onclick=()=>{if(confirm(t('تصفير كل تقدمك والرجوع لصفر حقيقي؟','Reset all progress back to honest zero?'))&&confirm(t('متأكد؟','Are you sure?'))){
