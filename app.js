@@ -348,11 +348,17 @@ ${due.length?`<p>${due.length} ${t('كلمة مستحقة النهاردة','wor
 :`<div class="card">${t('مفيش مراجعات مستحقة دلوقتي. اتدرب على كلمات جديدة من الدروس وهتظهر هنا في معادها.','No reviews due now. Practice new words in lessons and they will appear here when due.')}</div>`}`;
 if(due.length)wordQuiz(C.words.filter(w=>due.includes(w.word)));}
 
+const normAr=s=>String(s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').trim();
+const EXTRA_AR={'كنت':{en:'was',ar:'كنت',ipa:'/wʌz/'},'كان':{en:'was',ar:'كان',ipa:'/wʌz/'},'كانت':{en:'was',ar:'كانت',ipa:'/wʌz/'},'كنا':{en:'were',ar:'كنا',ipa:'/wɜːr/'},'كانوا':{en:'were',ar:'كانوا',ipa:'/wɜːr/'},'بالامس':{en:'yesterday',ar:'بالأمس',ipa:'/ˈjestərdeɪ/'},'امبارح':{en:'yesterday',ar:'امبارح',ipa:'/ˈjestərdeɪ/'},'دلوقتي':{en:'now',ar:'دلوقتي',ipa:'/naʊ/'},'بكره':{en:'tomorrow',ar:'بكره',ipa:'/təˈmɑːroʊ/'},'غدا':{en:'tomorrow',ar:'غدًا',ipa:'/təˈmɑːroʊ/'},'النهارده':{en:'today',ar:'النهارده',ipa:'/təˈdeɪ/'},'اوي':{en:'very',ar:'أوي',ipa:'/ˈveri/'},'قوي':{en:'very',ar:'قوي',ipa:'/ˈveri/'},'مش':{en:'not',ar:'مش',ipa:'/nɑːt/'},'عشان':{en:'because',ar:'عشان',ipa:'/bɪˈkʌz/'},'لما':{en:'when',ar:'لما',ipa:'/wen/'},'ازاي':{en:'how',ar:'إزاي',ipa:'/haʊ/'},'ليه':{en:'why',ar:'ليه',ipa:'/waɪ/'},'فين':{en:'where',ar:'فين',ipa:'/wer/'},'امتي':{en:'when',ar:'إمتى',ipa:'/wen/'},'مين':{en:'who',ar:'مين',ipa:'/huː/'},'ايه':{en:'what',ar:'إيه',ipa:'/wʌt/'},'احنا':{en:'we',ar:'إحنا',ipa:'/wiː/'},'انت':{en:'you',ar:'إنت',ipa:'/juː/'},'انتي':{en:'you',ar:'إنتي',ipa:'/juː/'},'انتو':{en:'you',ar:'إنتو',ipa:'/juː/'},'هما':{en:'they',ar:'هما',ipa:'/ðeɪ/'},'تعبان':{en:'tired',ar:'تعبان',ipa:'/ˈtaɪərd/'},'تعبانه':{en:'tired',ar:'تعبانة',ipa:'/ˈtaɪərd/'},'مبسوط':{en:'happy',ar:'مبسوط',ipa:'/ˈhæpi/'},'زعلان':{en:'sad',ar:'زعلان',ipa:'/sæd/'},'جعان':{en:'hungry',ar:'جعان',ipa:'/ˈhʌŋɡri/'},'عطشان':{en:'thirsty',ar:'عطشان',ipa:'/ˈθɜːrsti/'}};
 function dictMaps(){const en=new Map(),arM=new Map();
+const addAr=(key,d)=>{const k=normAr(key);if(k&&!arM.has(k))arM.set(k,d)};
 for(const d of C.dictionary||[]){if(d.en)en.set(d.en.toLowerCase(),d);
 const ars=[d.ar,...(d.aliasesAr||[])].filter(Boolean);
-for(const a of ars)for(const part of String(a).replace(/★/g,'').split(/[؛/]/).map(x=>x.trim()).filter(Boolean))if(!arM.has(part))arM.set(part,d)}
-for(const w of C.words){if(!en.has(w.word))en.set(w.word,{en:w.word,ar:w.meaning,ipa:w.ipa,example:w.example})}
+for(const a of ars)for(const part of String(a).replace(/★/g,'').split(/[؛/]/).map(x=>x.trim()).filter(Boolean)){addAr(part,d);
+const np=normAr(part);if(/^ي/.test(np)&&np.length>2&&!np.includes(' ')){const stem=np.slice(1);addAr(stem,d);addAr('ا'+stem,d);addAr('ت'+stem,d);addAr('ن'+stem,d)}}}
+for(const w of C.words){if(!en.has(w.word))en.set(w.word,{en:w.word,ar:w.meaning,ipa:w.ipa,example:w.example});
+if(w.meaning)for(const part of String(w.meaning).replace(/★/g,'').split(/[؛/]/).map(x=>x.trim()).filter(Boolean))addAr(part,{en:w.word,ar:w.meaning,ipa:w.ipa})}
+for(const[k,d]of Object.entries(EXTRA_AR))arM.set(normAr(k),d);
 return{en,arM}}
 function translator(){app.innerHTML=`<h1>${t('المترجم','Translator')}</h1>
 <p class="muted">${t('ترجمة قاموسية كلمة كلمة للفهم، مش ترجمة مصقولة. الكلمة غير الموجودة بتتميز بوضوح ومش بنخمنها.','Dictionary word-by-word gloss for understanding, not polished translation. Unknown words are marked, never guessed.')}</p>
@@ -362,14 +368,16 @@ function translator(){app.innerHTML=`<h1>${t('المترجم','Translator')}</h1
 <div class="card"><h2>${t('قاموسي الشخصي','My dictionary')}</h2><div id="savedList">${S.saved.map(s=>`<p><span class="en">${esc(s.en)}</span> — ${esc(s.ar)}</p>`).join('')||('<p class="muted">'+t('لسه فاضي.','Still empty.')+'</p>')}</div></div>`;
 $('#trGo').onclick=()=>{const v=$('#trIn').value.trim();if(!v)return;const{en,arM}=dictMaps();const isAr=/[\u0600-\u06FF]/.test(v);
 let parts=[],found=[];
-if(isAr){let rest=v;const keys=[...arM.keys()].sort((a,b)=>b.length-a.length);
-while(rest.trim()){rest=rest.trim();const k=keys.find(k=>rest===k||rest.startsWith(k+' '));
-if(k){parts.push(arM.get(k).en);found.push(arM.get(k));rest=rest.slice(k.length)}
-else{let tok=rest.split(/\s+/)[0];let hit=null,prefix='';
-for(const[p,gl]of[['و','and '],['ف','so '],['بال','at/in the '],['لل','to/for the '],['ب','with '],['ل','to ']]){
-if(tok.startsWith(p)&&arM.has(tok.slice(p.length))){hit=arM.get(tok.slice(p.length));prefix=gl;break}}
+if(isAr){const toks=v.replace(/[.,!?؟،؛:"]/g,' ').split(/\s+/).filter(Boolean);let i=0;
+while(i<toks.length){let matched=false;
+for(let n=Math.min(3,toks.length-i);n>=1;n--){const phrase=normAr(toks.slice(i,i+n).join(' '));
+if(arM.has(phrase)){const d=arM.get(phrase);parts.push(d.en);found.push(d);i+=n;matched=true;break}}
+if(matched)continue;
+let tok=toks[i],nt=normAr(tok),hit=null,prefix='';
+for(const[p,gl]of[['هن','will '],['هت','will '],['هي','will '],['ها','will '],['بال',''],['لل','to/for the '],['وال','and the '],['و','and '],['ف','so '],['ب','with '],['ل','to '],['ال','the ']]){
+if(nt.startsWith(p)&&nt.length>p.length+1&&arM.has(nt.slice(p.length))){hit=arM.get(nt.slice(p.length));prefix=gl;break}}
 if(hit){parts.push(prefix+hit.en);found.push(hit)}else parts.push('«'+tok+' '+t('غير موجودة في القاموس بعد','not in dictionary yet')+'»');
-rest=rest.slice(tok.length)}}}
+i++}}
 else{let rest=' '+v.toLowerCase().replace(/[^a-z' -]/g,' ').replace(/\s+/g,' ').trim()+' ';
 const phraseKeys=[...en.keys()].filter(k=>k.includes(' ')).sort((a,b)=>b.length-a.length);
 while(rest.trim()){const pk=phraseKeys.find(k=>rest.startsWith(' '+k+' '));
