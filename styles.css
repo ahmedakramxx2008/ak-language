@@ -107,7 +107,9 @@ nav button.nav-certs.active{background:var(--sand-d)}nav button.nav-progress.act
 .level-card.current{outline:2px solid var(--sage);outline-offset:2px}
 .feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin-top:1.4rem}
 .section-card{display:flex;flex-direction:column;gap:.3rem;align-items:flex-start}
-.section-card .sec-ico{font-size:1.5rem}
+.section-card .sec-ico{line-height:0}
+.section-card .sec-ico .ico{width:46px;height:46px;filter:drop-shadow(0 4px 8px rgba(40,60,45,.25))}
+.ico{width:1.35em;height:1.35em;vertical-align:-.28em}
 .sec-lessons{border-top:4px solid var(--sage)}.sec-translator{border-top:4px solid var(--dusty)}
 .sec-certs{border-top:4px solid var(--sand)}.sec-review{border-top:4px solid var(--teal)}
 .sec-assistant{border-top:4px solid var(--plum)}.sec-progress{border-top:4px solid #8a9aa8}
