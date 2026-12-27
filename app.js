@@ -19,7 +19,7 @@ function speak(text){try{const u=new SpeechSynthesisUtterance(String(text).repla
 const wordOfDay=()=>{const ws=C.words;const idx=[...today()].reduce((a,c)=>a+c.charCodeAt(0),0)%ws.length;return ws[idx]};
 const dueWords=()=>{const td=today();const known=C?new Set(C.words.map(w=>w.word)):null;return Object.entries(S.words).filter(([k,v])=>v&&v.due&&v.due<=td&&(!known||known.has(k))).map(([k])=>k)};
 const mastered=lv=>C.words.filter(w=>w.level===lv&&S.words[w.word]&&S.words[w.word].mastered).length;
-const EXIT_COOLDOWN_MS=12*60*60*1000;
+const EXIT_COOLDOWN_MS=12*60*60*1000; // 12-hour retake cooldown
 const PROD_MIN_WORDS={A1:40,A2:60,B1:80,B2:100,C1:130,C2:160};
 const exitState=lv=>(S.exit&&S.exit[lv])||{};
 const exitPassed=lv=>!!exitState(lv).passedAt;
@@ -318,14 +318,14 @@ return REGISTRY_ISSUE_BASE+'?title='+encodeURIComponent(title)+'&body='+encodeUR
 function certQrSvg(id){try{const q=qrcode(0,'M');q.addData(VERIFY_BASE+'?id='+encodeURIComponent(id));q.make();
 return q.createSvgTag({cellSize:4,margin:8,scalable:true})}catch(e){return ''}}
 function certs(){app.innerHTML=`<h1>${t('الشهادات','Certificates')}</h1>
-<p class="muted">${t('شهادة لكل مستوى من A1 إلى C2، وبتتفتح بإتمام حقيقي بس: 72 من 90 كلمة متقنة، و80% على الأقل في اختبار خروج من 20 سؤالًا مختلطًا، وإنتاج مكتوب خاص بالمستوى بالحد الأدنى لعدد الكلمات. شهادات إتمام داخلية من AK Language.','One certificate per level A1–C2, unlocked only by real completion: 72/90 mastered words, at least 80% on a mixed 20-question exit test, and level-specific written production meeting the minimum word count. AK Language internal certificates of completion.')}</p>
+<p class="muted">${t('شهادة لكل مستوى من A1 إلى C2، وبتتفتح بإتمام حقيقي بس: 72 من 90 كلمة متقنة، و80% على الأقل (48 من 60) في امتحان خروج داخلي على طراز TOEFL من 60 سؤالًا في 75 دقيقة، وإنتاج مكتوب خاص بالمستوى بالحد الأدنى لعدد الكلمات. شهادات إتمام داخلية من AK Language.','One certificate per level A1–C2, unlocked only by real completion: 72/90 mastered words, at least 80% (48/60) on a 60-question, 75-minute TOEFL-style internal exit exam, and level-specific written production meeting the minimum word count. AK Language internal certificates of completion.')}</p>
 <label>${t('اسمك على الشهادة','Your name on the certificate')}</label><input id="certName" value="${esc(S.name||'')}" style="max-width:340px">
 ${LEVELS.map(l=>{const m=mastered(l),units=S.unitsDone.filter(u=>u.startsWith(l)).length,ex=exitState(l),best=S.exitBest[l]||ex.bestScore||0;
 const prompt=productionPrompt(l),prod=S.certProd&&S.certProd[l],ok=certUnlocked(l),cool=exitOnCooldown(l);
 return `<div class="card ${ok?'':'locked'}"><h2>${t('شهادة مستوى','Level certificate')} ${l} ${ok?'🏅':'🔒'}</h2>
 <p>${t('كلمات متقنة','Mastered words')}: ${m}/72 · ${t('وحدات منتهية','Units done')}: ${units}/6 · ${t('أفضل اختبار خروج','Best exit test')}: ${best}% · ${t('محاولات الخروج','Exit attempts')}: ${ex.attempts||0}${ex.passedAt?` · ✅ ${t('ناجح','Passed')} ${ex.passScore}% (${esc(String(ex.passedAt).slice(0,10))})`:''} · ${t('إنتاج المستوى','Level production')}: ${prod?prod.words:0}/${PROD_MIN_WORDS[l]} ${t('كلمة','words')}</p>
 ${ok?`<button class="btn" data-cert="${l}">${t('اعرض الشهادة','Show certificate')}</button>`
-:`<p><button class="btn ghost2" data-exit="${l}" ${cool?'disabled':''}>${t('اختبار خروج المستوى (20 سؤالًا)','Level exit test (20 questions)')}</button></p>
+:`<p><button class="btn ghost2" data-exit="${l}" ${cool?'disabled':''}>${t('امتحان خروج المستوى (60 سؤالًا · 75 دقيقة)','Level exit exam (60 questions · 75 min)')}</button></p>
 ${cool?`<p class="small muted">⏳ ${esc(cooldownText(l))}</p>`:''}
 <div class="card"><h3>${t('إنتاج المستوى','Level production')} ${l}</h3>
 <p>${esc(prompt?(prompt.promptAr||prompt.prompt):'')}</p>${prompt&&prompt.prompt&&prompt.promptAr?`<p class="en small">${esc(prompt.prompt)}</p>`:''}
@@ -355,58 +355,143 @@ document.querySelectorAll('[data-cert]').forEach(b=>b.onclick=()=>{const lv=b.da
 <p class="no-print"><a class="btn ghost2" href="${certRegistrationUrl(lv,rec)}" target="_blank" rel="noopener">${t('طلب تسجيل الشهادة في السجل العام','Request registration in the public registry')}</a></p>
 <p class="small muted no-print">${t('التسجيل يدوي بعد مراجعة الطلب. الرابط بيفتح طلبًا عامًا على GitHub ببيانات الشهادة بس — ما تكتبش أي بيانات خاصة تانية زي رقم الهاتف أو العنوان أو صورة بطاقة.','Registration is manual after review. The link opens a public GitHub request with certificate details only — do not add private data such as phone, address, or ID photos.')}</p></div></div>`});}
 const normAns=s=>String(s||'').toLowerCase().replace(/[’‘]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
-function buildExitTest(lv){const qs=[];const words=shuffle(C.words.filter(w=>w.level===lv));
-words.slice(0,5).forEach(w=>{const opts=shuffle([w,...shuffle(C.words.filter(x=>x.level===lv&&x.word!==w.word&&x.meaning!==w.meaning)).slice(0,3)]);
-qs.push({section:'vocabRecognition',kind:'mcq',prompt:w.word,promptClass:'en',options:opts.map(x=>x.meaning),answer:opts.findIndex(x=>x.word===w.word)})});
-words.slice(5,10).forEach(w=>qs.push({section:'vocabProduction',kind:'typed',prompt:t('اكتب الكلمة الإنجليزية اللي معناها: ','Type the English word meaning: ')+w.meaning,accept:[w.word]}));
-const grammarPool=shuffle((C.grammar||[]).filter(g=>g.level===lv).flatMap(g=>(g.practice||[]).map(p=>({g,p})))
-.filter(({p})=>p.answer&&!p.answer.includes('/')&&!/[\u0600-\u06FF]/.test(p.answer)&&p.answer.split(/\s+/).length<=4));
-grammarPool.slice(0,4).forEach(({p})=>qs.push({section:'grammar',kind:'typed',prompt:p.q,promptClass:'en',accept:[p.answer,...(p.accept||[])]}));
-const readingPool=shuffle((C.reading||[]).filter(p=>p.level===lv&&(p.questions||[]).length>=3));
-if(readingPool.length){const p=readingPool[0];p.questions.slice(0,3).forEach(q=>qs.push({section:'reading',kind:'mcq',context:p.passage,contextTitle:p.title,prompt:q.q,promptClass:'en',options:q.options,answer:q.answer,acceptIndices:q.acceptIndices||[]}))}
-const listeningPool=shuffle((C.listening||[]).filter(p=>p.level===lv&&(p.questions||[]).length>=3));
-if(listeningPool.length){const p=listeningPool[0];p.questions.slice(0,3).forEach(q=>qs.push({section:'listening',kind:'mcq',audio:p.ttsText||p.script,prompt:q.q,promptClass:'en',options:q.options,answer:q.answer,acceptIndices:q.acceptIndices||[]}))}
-// Safety net only if a level ever lacks a section: top up with vocabulary recognition to keep exactly 20.
-let extra=10;while(qs.length<20&&extra<words.length){const w=words[extra++];const opts=shuffle([w,...shuffle(C.words.filter(x=>x.level===lv&&x.word!==w.word&&x.meaning!==w.meaning)).slice(0,3)]);
-qs.push({section:'vocabRecognition',kind:'mcq',prompt:w.word,promptClass:'en',options:opts.map(x=>x.meaning),answer:opts.findIndex(x=>x.word===w.word)})}
-return shuffle(qs.slice(0,20))}
-const EXIT_SECTIONS={vocabRecognition:['مفردات — تعرّف','Vocabulary recognition'],vocabProduction:['مفردات — كتابة','Vocabulary production'],grammar:['قواعد','Grammar'],reading:['قراءة','Reading'],listening:['استماع','Listening']};
-function exitTest(lv){if(exitOnCooldown(lv)){app.innerHTML=`<div class="card"><h2>${t('اختبار الخروج','Exit test')} ${lv}</h2><p>⏳ ${esc(cooldownText(lv))}</p><p class="muted">${t('راجع في فترة الانتظار، والإعادة هتتفتح في المعاد ده.','Review during the wait; retry opens at that time.')}</p><button class="btn" id="backCerts">${t('ارجع للشهادات','Back to certificates')}</button></div>`;
+const EXIT_TOTAL=60,EXIT_PASS_SCORE=48,EXIT_MINUTES=75;
+function exitSentences(txt){return (String(txt||'').match(/[^.!?]+[.!?]+/g)||[]).map(s=>s.replace(/\s+/g,' ').trim())
+.filter(s=>{const n=s.split(/\s+/).length;return n>=5&&n<=28&&!s.includes('"')})}
+function generatedTextQuestions(lv,kind,passages){
+const isReading=kind==='reading',textOf=p=>isReading?p.passage:(p.ttsText||p.script),out=[],seen=new Set();
+const levelWords=C.words.filter(w=>w.level===lv);
+const push=q=>{const key=(q.contextTitle||'')+'|'+q.prompt+'|'+[...q.options].sort().join('|');
+if(!seen.has(key)&&q.options.length>=3&&new Set(q.options).size===q.options.length){seen.add(key);out.push(q)}};
+for(const p of shuffle(passages)){
+const text=textOf(p),base={section:kind,kind:'mcq',generated:true,contextTitle:p.title,promptClass:'en'};
+if(isReading)base.context=p.passage;else base.audio=text;
+// (a) Vocabulary in context: target word that really occurs in the text, keyed to its course meaning.
+const targets=shuffle(p.targetWords||[]).map(tw=>String(tw).replace(/\(.*?\)/g,'').trim().toLowerCase())
+.map(b=>levelWords.find(w=>w.word.toLowerCase()===b)).filter(w=>w&&text.toLowerCase().includes(w.word.toLowerCase()));
+if(targets.length){const w=targets[0];
+const opts=shuffle([w,...shuffle(levelWords.filter(x=>x.word!==w.word&&x.meaning!==w.meaning)).slice(0,3)]);
+push({...base,prompt:'In the text, what does “'+w.word+'” mean?',options:opts.map(x=>x.meaning),answer:opts.findIndex(x=>x.word===w.word)})}
+// (b) Sentence recognition: the key is a verbatim sentence of this text; distractors are verbatim
+// sentences of other same-level texts, so exactly one option belongs to this text.
+const mine=exitSentences(text),others=shuffle(passages.filter(x=>x!==p).flatMap(x=>exitSentences(textOf(x))))
+.filter(s=>!text.includes(s));
+if(mine.length&&others.length>=3){const key=shuffle(mine)[0];
+const opts=shuffle([key,...others.slice(0,3)]);
+push({...base,prompt:isReading?'Which sentence appears in the passage?':'Which sentence did you hear?',
+options:opts,answer:opts.indexOf(key)})}
+// (c) Second sentence-recognition item from a different sentence of the same text.
+if(mine.length>1&&others.length>=6){const key=shuffle(mine)[0];
+const opts=shuffle([key,...others.slice(3,6)]);
+push({...base,prompt:isReading?'Which of these sentences is from the passage?':'Which of these sentences was in the recording?',
+options:opts,answer:opts.indexOf(key)})}}
+return shuffle(out)}
+function textSectionQuestions(lv,kind){
+const passages=(C[kind]||[]).filter(p=>p.level===lv);
+const existing=passages.flatMap(p=>(p.questions||[]).map(q=>({section:kind,kind:'mcq',
+...(kind==='reading'?{context:p.passage}:{audio:p.ttsText||p.script}),contextTitle:p.title,
+prompt:q.q,promptClass:'en',options:q.options,answer:q.answer,acceptIndices:q.acceptIndices||[]})));
+const generated=generatedTextQuestions(lv,kind,passages);
+const genTake=Math.min(generated.length,3+Math.floor(Math.random()*3)); // 3–5 generated, rest authored
+const picked=[...shuffle(existing).slice(0,15-genTake),...generated.slice(0,genTake)];
+const seen=new Set(),deduped=picked.filter(q=>{const k=(q.contextTitle||'')+'|'+q.prompt;
+if(seen.has(k))return false;seen.add(k);return true});
+return shuffle(deduped).slice(0,15)}
+function buildExitTest(lv){
+const levelWords=C.words.filter(w=>w.level===lv),words=shuffle(levelWords);
+// Vocabulary: 15 = 8 recognition (meaning choice) + 7 typed production, all distinct words.
+const vocab=[];
+words.slice(0,8).forEach(w=>{const opts=shuffle([w,...shuffle(levelWords.filter(x=>x.word!==w.word&&x.meaning!==w.meaning)).slice(0,3)]);
+vocab.push({section:'vocab',kind:'mcq',prompt:w.word,promptClass:'en',options:opts.map(x=>x.meaning),answer:opts.findIndex(x=>x.word===w.word)})});
+words.slice(8,15).forEach(w=>vocab.push({section:'vocab',kind:'typed',
+prompt:t('اكتب الكلمة الإنجليزية اللي معناها: ','Type the English word meaning: ')+w.meaning,accept:[w.word]}));
+// Grammar/use: 15 = 12 typed grammar practice + 3 paraphrase choice, distinct prompts.
+const grammarPool=shuffle((C.grammar||[]).filter(g=>g.level===lv).flatMap(g=>(g.practice||[]).map(p=>({g,p}))))
+.map(({p})=>{let ans=String(p.answer||'').trim();
+if(/أي\s/.test(ans))return null; // open-ended ("any suitable noun") — not auto-gradable
+ans=ans.split('—')[0].trim();
+const accept=[...new Set([ans,...ans.split('/').map(s=>s.trim()),...(p.accept||[])].filter(a=>a&&!/[\u0600-\u06FF]/.test(a)&&a.split(/\s+/).length<=5))];
+return accept.length?{section:'grammar',kind:'typed',prompt:p.q,promptClass:'en',accept}:null}).filter(Boolean);
+const grammarSeen=new Set(),grammarTyped=grammarPool.filter(q=>{if(grammarSeen.has(q.prompt))return false;
+grammarSeen.add(q.prompt);return true}).slice(0,12);
+const paraphrase=shuffle((C.exercises||[]).filter(x=>x.level===lv&&(x.options||[]).length>=3&&x.answerIndex!=null))
+.slice(0,3).map(x=>({section:'grammar',kind:'mcq',prompt:x.prompt,promptClass:'en',options:x.options,answer:x.answerIndex}));
+const grammar=shuffle([...grammarTyped,...paraphrase]);
+// Safety net (should not trigger with current content): top grammar up from unused level words.
+let gi=15;while(grammar.length<15&&gi<words.length){const w=words[gi++];
+grammar.push({section:'grammar',kind:'typed',prompt:t('اكتب الكلمة الإنجليزية اللي معناها: ','Type the English word meaning: ')+w.meaning,accept:[w.word]})}
+// Reading 15 + Listening 15 from authored questions plus generated text questions.
+const reading=textSectionQuestions(lv,'reading'),listening=textSectionQuestions(lv,'listening');
+// Sections in TOEFL-style order; questions and options shuffled within each section.
+return [...shuffle(vocab),...grammar,...reading,...listening].slice(0,EXIT_TOTAL)}
+const EXIT_SECTIONS={vocab:['مفردات','Vocabulary'],grammar:['قواعد واستخدام','Grammar & use'],reading:['قراءة','Reading'],listening:['استماع','Listening']};
+function exitTest(lv){if(exitOnCooldown(lv)){app.innerHTML=`<div class="card"><h2>${t('امتحان الخروج','Exit exam')} ${lv}</h2><p>⏳ ${esc(cooldownText(lv))}</p><p class="muted">${t('راجع في فترة الانتظار، والإعادة هتتفتح في المعاد ده.','Review during the wait; retry opens at that time.')}</p><button class="btn" id="backCerts">${t('ارجع للشهادات','Back to certificates')}</button></div>`;
 $('#backCerts').onclick=()=>{route='certs';render()};return}
-const qs=buildExitTest(lv);let i=0;const results=[];
-const show=()=>{if(i>=qs.length)return finish();const q=qs[i];
+app.innerHTML=`<div class="card"><h2>${t('امتحان خروج المستوى','Level exit exam')} ${lv}</h2>
+<p>${t('امتحان داخلي على طراز TOEFL: 60 سؤالًا في 75 دقيقة — 15 مفردات، و15 قواعد واستخدام، و15 قراءة، و15 استماع. النجاح 80% على الأقل (48 من 60)، ومفيش إظهار للإجابات الصحيحة أثناء الامتحان. عند انتهاء الوقت بيتسلم الامتحان تلقائيًا، والأسئلة اللي ما اتجاوبتش بتتحسب غلط. لو ما نجحتش، الإعادة بعد 12 ساعة.','A TOEFL-style internal exam: 60 questions in 75 minutes — 15 vocabulary, 15 grammar & use, 15 reading, 15 listening. Pass mark 80% (48/60); correct answers are not shown during the exam. When time runs out the exam submits automatically and unanswered questions count as wrong. If you do not pass, retry opens after 12 hours.')}</p>
+<p class="small muted">${t('ده امتحان AK Language الداخلي على طراز TOEFL، ومش درجة TOEFL ولا معادل ليه. الإنتاج الكتابي الخاص بالمستوى شرط منفصل في صفحة الشهادات.','This is AK Language\u2019s internal TOEFL-style exam — not a TOEFL score and not equivalent to TOEFL. Level writing production is a separate requirement on the certificates page.')}</p>
+<p class="row"><button class="btn" id="exitStart">${t('ابدأ الامتحان — الوقت هيبدأ دلوقتي','Start the exam — timer starts now')}</button>
+<button class="btn ghost2" id="backCerts">${t('ارجع للشهادات','Back to certificates')}</button></p></div>`;
+$('#backCerts').onclick=()=>{route='certs';render()};
+$('#exitStart').onclick=()=>runExitExam(lv)}
+function runExitExam(lv){
+const qs=buildExitTest(lv);let i=0,finished=false;const results=new Array(qs.length).fill(null);
+const deadline=Date.now()+EXIT_MINUTES*60*1000;
+const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const timer=setInterval(()=>{const el=$('#exitTimer');
+if(!el||!document.body.contains(el)){clearInterval(timer);return}
+const left=deadline-Date.now();el.textContent='⏱ '+fmt(left);
+if(left<=5*60*1000)el.style.color='#b00020';
+if(left<=0&&!finished)finish(true)},500);
+const show=()=>{if(finished)return;if(i>=qs.length)return finish(false);const q=qs[i];
 const opts=q.kind==='mcq'?shuffle(q.options.map((o,j)=>({o,ok:j===q.answer||(q.acceptIndices||[]).includes(j)}))):null;
-app.innerHTML=`<div class="card"><p class="muted">${t('اختبار خروج','Exit test')} ${lv} · ${i+1}/${qs.length} · ${t(EXIT_SECTIONS[q.section][0],EXIT_SECTIONS[q.section][1])}</p>
-<p class="small muted">${t('مفيش إظهار للإجابة الصحيحة أثناء الاختبار.','Correct answers are not shown during the test.')}</p>
+let plays=0;
+app.innerHTML=`<div class="card"><p class="muted">${t('امتحان خروج','Exit exam')} ${lv} · ${i+1}/${qs.length} · ${t(EXIT_SECTIONS[q.section][0],EXIT_SECTIONS[q.section][1])} · <span id="exitTimer">⏱ ${fmt(deadline-Date.now())}</span></p>
+<div style="height:6px;background:#e5e0d5;border-radius:3px"><div style="height:6px;width:${Math.round(i/qs.length*100)}%;background:#7a8b6f;border-radius:3px"></div></div>
 ${q.context?`<h3 class="en">${esc(q.contextTitle||'')}</h3><p class="en">${esc(q.context)}</p>`:''}
-${q.audio?`<p><button class="btn ghost2" id="exitAudio">🔊 ${t('اسمع النص','Listen')}</button></p>`:''}
-<p class="${q.promptClass||''}" style="font-size:1.3rem">${esc(q.prompt)}</p>
+${q.audio?`<p><button class="btn ghost2" id="exitAudio">🔊 ${t('اسمع النص','Listen')} (${t('مرتين كحد أقصى','max 2 plays')})</button></p>`:''}
+<p class="${q.promptClass||''}" style="font-size:1.25rem">${esc(q.prompt)}</p>
 ${opts?opts.map((x,j)=>`<button class="opt en" data-j="${j}">${esc(x.o)}</button>`).join('')
-:`<input id="exitAns" class="en" autocomplete="off"><p><button class="btn" id="exitNext">${t('التالي','Next')}</button></p>`}</div>`;
-if(q.audio)$('#exitAudio').onclick=()=>speak(q.audio);
-let answered=false;const record=ok=>{if(answered)return;answered=true;results.push({section:q.section,ok});learn(1);i++;show()};
+:`<input id="exitAns" class="en" autocomplete="off"><p><button class="btn" id="exitNext">${t('التالي','Next')}</button></p>`}
+<p class="row"><button class="btn ghost2" id="exitSkip">${t('تخطي السؤال','Skip question')}</button>
+<button class="btn ghost2" id="exitSubmit">${t('إنهاء وتسليم الامتحان','Finish & submit exam')}</button></p></div>`;
+if(q.audio)$('#exitAudio').onclick=e=>{if(plays>=2)return;plays++;speak(q.audio);
+if(plays>=2)e.currentTarget.disabled=true};
+let answered=false;const record=ok=>{if(answered||finished)return;answered=true;
+results[i]={section:q.section,ok};if(ok!==null)learn(1);i++;show()};
 if(opts)document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{document.querySelectorAll('.opt').forEach(o=>o.disabled=true);record(opts[+b.dataset.j].ok)});
-else{$('#exitAns').focus();const submit=()=>{const v=normAns($('#exitAns').value);if(!v)return alert(t('اكتب إجابة الأول','Type an answer first'));
+else{$('#exitAns').focus();const submit=()=>{const v=normAns($('#exitAns').value);
+if(!v)return alert(t('اكتب إجابة الأول، أو تخطى السؤال','Type an answer first, or skip the question'));
 $('#exitNext').disabled=true;record((q.accept||[]).some(a=>normAns(a)===v))};
-$('#exitNext').onclick=submit;$('#exitAns').onkeydown=e=>{if(e.key==='Enter')submit()}}};
-const finish=()=>{const score=results.filter(r=>r.ok).length,pct=Math.round(score/qs.length*100),passed=pct>=80,now=Date.now();
+$('#exitNext').onclick=submit;$('#exitAns').onkeydown=e=>{if(e.key==='Enter')submit()}}
+$('#exitSkip').onclick=()=>record(null);
+$('#exitSubmit').onclick=()=>{if(confirm(t('تسليم الامتحان دلوقتي؟ الأسئلة اللي ما اتجاوبتش هتتحسب غلط.','Submit the exam now? Unanswered questions will count as wrong.')))finish(false)}};
+const finish=timedOut=>{if(finished)return;finished=true;clearInterval(timer);
+try{speechSynthesis.cancel()}catch(e){}
+const finalResults=qs.map((q,j)=>results[j]||{section:q.section,ok:null});
+const score=finalResults.filter(r=>r.ok===true).length,unanswered=finalResults.filter(r=>r.ok===null).length;
+const pct=Math.round(score/qs.length*100),passed=score>=EXIT_PASS_SCORE,now=Date.now();
 S.exit=S.exit||{};const ex=S.exit[lv]=S.exit[lv]||{};
 ex.attempts=(ex.attempts||0)+1;ex.lastAttemptAt=new Date(now).toISOString();ex.lastScore=pct;
+ex.lastRaw=score;ex.totalQuestions=qs.length;ex.timedOut=!!timedOut;ex.unanswered=unanswered;
 ex.bestScore=Math.max(ex.bestScore||0,pct);S.exitBest[lv]=Math.max(S.exitBest[lv]||0,pct);
-ex.sections={};for(const r of results){ex.sections[r.section]=ex.sections[r.section]||{score:0,total:0};ex.sections[r.section].total++;if(r.ok)ex.sections[r.section].score++}
-if(passed){if(!ex.passedAt){ex.passedAt=new Date(now).toISOString();ex.passScore=pct;ex.passAttempts=ex.attempts}ex.cooldownUntil=0}
+ex.sections={};for(const r of finalResults){ex.sections[r.section]=ex.sections[r.section]||{score:0,total:0};
+ex.sections[r.section].total++;if(r.ok===true)ex.sections[r.section].score++}
+if(passed){if(!ex.passedAt){ex.passedAt=new Date(now).toISOString();ex.passScore=pct;ex.passRaw=score;ex.passAttempts=ex.attempts}ex.cooldownUntil=0}
 else ex.cooldownUntil=now+EXIT_COOLDOWN_MS;
 save();
 const breakdown=Object.keys(EXIT_SECTIONS).filter(k=>ex.sections[k]).map(k=>`<p>${t(EXIT_SECTIONS[k][0],EXIT_SECTIONS[k][1])}: ${ex.sections[k].score}/${ex.sections[k].total}</p>`).join('');
-app.innerHTML=`<div class="card"><h2>${t('نتيجة اختبار الخروج','Exit test result')} ${lv}: ${pct}% (${score}/${qs.length})</h2>
+app.innerHTML=`<div class="card"><h2>${t('نتيجة امتحان الخروج','Exit exam result')} ${lv}: ${pct}% (${score}/${qs.length})</h2>
+${timedOut?`<p>⏱ ${t('الوقت خلص واتسلم الامتحان تلقائيًا.','Time ran out and the exam was submitted automatically.')}</p>`:''}
 ${breakdown}
-<p>${passed?t('عديت 80%. كمّل باقي شروط الشهادة لو لسه ناقصة.','You passed 80%. Complete any remaining certificate conditions.')
-:t('لسه تحت 80%. راجع، والإعادة بعد 12 ساعة من دلوقتي.','Still under 80%. Review; retry opens 12 hours from now.')}</p>
+<p class="small muted">${t('أسئلة من غير إجابة','Unanswered questions')}: ${unanswered}</p>
+<p>${passed?t('عديت 80% (48 من 60 على الأقل). كمّل باقي شروط الشهادة لو لسه ناقصة.','You passed 80% (at least 48/60). Complete any remaining certificate conditions.')
+:t('لسه تحت 80% (48 من 60). راجع، والإعادة بعد 12 ساعة من دلوقتي.','Still under 80% (48/60). Review; retry opens 12 hours from now.')}</p>
 ${passed?'':`<p class="small muted">⏳ ${esc(cooldownText(lv))}</p>`}
 <p class="small muted">${t('المحاولات','Attempts')}: ${ex.attempts} · ${t('أفضل نتيجة','Best score')}: ${ex.bestScore}%</p>
 <button class="btn" id="backCerts">${t('ارجع للشهادات','Back to certificates')}</button></div>`;
 $('#backCerts').onclick=()=>{route='certs';render()}};
-show();}
+show()}
 function progress(){app.innerHTML=`<h1>${t('تقدمي','My progress')}</h1>${statsHTML()}
 <div class="card"><h2>${t('بحث شامل','Search everything')}</h2><input id="gSearch" placeholder="${t('كلمة أو معنى أو قاعدة…','Word, meaning or grammar…')}"><div id="gOut"></div></div>
 <div class="card"><h2>${t('دفتر الأخطاء','Error notebook')}</h2>
