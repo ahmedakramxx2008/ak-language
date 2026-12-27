@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>التحقق من شهادة | AK Language</title>
+<meta name="description" content="تحقق من شهادة AK Language برقم الشهادة أو رمز QR.">
+<link rel="canonical" href="https://ahmedakramxx2008.github.io/ak-language/verify.html">
+<meta name="theme-color" content="#f7f3ea">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%237d8f69'/><text x='50' y='66' font-size='44' text-anchor='middle' fill='%23fff' font-family='Georgia'>AK</text></svg>">
+<style>
+:root{--bg:#f7f3ea;--ink:#1c1a16;--muted:#6f6a5e;--sage:#7d8f69;--sage-d:#5c6d4c;--card:#fffdf8;--line:#e5ddcb;--bad:#a44a3f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.8}
+.top{display:flex;align-items:center;gap:1rem;padding:.7rem 1.2rem;border-bottom:1px solid var(--line)}
+.brand{font-family:Georgia,serif;font-size:1.5rem;color:var(--ink);text-decoration:none;font-weight:700}.brand span{color:var(--sage-d);font-weight:400}
+main{max-width:880px;margin:0 auto;padding:2.2rem 1.2rem 4rem;min-height:70vh}
+h1{font-size:2rem;line-height:1.4}h2{font-size:1.35rem;margin-top:1.8rem}
+.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:1.2rem 1.4rem;margin:.8rem 0}
+.btn{display:inline-block;background:var(--sage);color:#fff;border:0;border-radius:999px;padding:.7rem 1.7rem;font:inherit;cursor:pointer;text-decoration:none}
+input{font:inherit;padding:.65rem .9rem;border:1px solid var(--line);border-radius:12px;background:#fff;width:100%;direction:ltr;text-align:left}
+label{display:block;margin:.7rem 0 .25rem;color:var(--muted)}
+table{width:100%;border-collapse:collapse;background:var(--card)}th,td{border:1px solid var(--line);padding:.55rem .7rem;text-align:start;vertical-align:top}
+.ok{color:var(--sage-d);font-weight:700}.bad{color:var(--bad);font-weight:700}.sample{color:#8a6d1f;font-weight:700}
+footer{text-align:center;color:var(--muted);padding:2rem 1rem;border-top:1px solid var(--line)}footer a{color:var(--sage-d)}
+.en{direction:ltr;text-align:left}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="./">AK <span>Language</span></a></header>
+<main>
+<h1>التحقق من شهادة AK Language</h1>
+<p class="muted">اكتب رقم الشهادة كما هو مطبوع عليها، أو امسح رمز QR الموجود على الشهادة. الصفحة دي بتدور في سجل الشهادات العام بتاع AK Language بس.</p>
+<div class="card">
+<label for="certId">رقم الشهادة — Certificate ID</label>
+<input id="certId" placeholder="AK-A1-20261227-XXXXXX" autocomplete="off">
+<p><button class="btn" id="checkBtn" type="button">تحقق</button></p>
+<div id="result" aria-live="polite"></div>
+</div>
+<div class="card">
+<h2>إزاي تقرأ النتيجة؟</h2>
+<p><span class="ok">شهادة مسجلة:</span> الرقم موجود في السجل العام، وبيظهر اسم صاحبها ومستواها وتاريخها وحالتها.</p>
+<p><span class="sample">نموذج تجريبي:</span> الرقم لمعاينة تصميم بس، ومش شهادة ممنوحة لحد.</p>
+<p><span class="bad">غير موجود في السجل:</span> الرقم مش مسجل عندنا في السجل العام. ده معناه إننا ما نقدرش نأكد الشهادة دي، فاطلب من صاحبها يتواصل مع AK Language لتسجيلها أو توضيحها قبل ما تعتمد عليها.</p>
+<p class="muted">شهادات AK Language شهادات إتمام داخلية من AK Language، بتتفتح بإتمام حقيقي لشروط المستوى داخل الموقع.</p>
+</div>
+</main>
+<footer>
+<p><a href="./">الموقع الرئيسي</a> · <a href="verify.html">التحقق من شهادة</a> · <a href="cefr-alignment.html">مواءمة CEFR</a> · <a href="policies.html">سياسات الشهادات والامتحان</a></p>
+<p>شهادة إتمام داخلية من AK Language</p>
+</footer>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let registry=null;
+async function loadRegistry(){
+  if(registry) return registry;
+  const r=await fetch('certificates.json',{cache:'no-store'});
+  if(!r.ok) throw new Error('registry');
+  registry=await r.json();
+  return registry;
+}
+function findCert(data,id){
+  const wanted=String(id||'').trim().toUpperCase();
+  return (data.certificates||[]).find(c=>String(c.id||'').toUpperCase()===wanted)||null;
+}
+async function check(id){
+  const box=$('#result');
+  const wanted=String(id||'').trim();
+  if(!wanted){box.innerHTML='<p class="bad">اكتب رقم الشهادة الأول.</p>';return;}
+  box.innerHTML='<p class="muted">جاري التحقق…</p>';
+  try{
+    const data=await loadRegistry();
+    const cert=findCert(data,wanted);
+    if(!cert){
+      box.innerHTML='<p class="bad">الرقم ده غير موجود في سجل الشهادات العام.</p><p>اتأكد إنك كتبته زي ما هو مطبوع بالظبط. لو لسه مش ظاهر، فإحنا ما نقدرش نأكد الشهادة دي من السجل العام.</p>';
+      return;
+    }
+    if(cert.status==='sample'){
+      box.innerHTML='<p class="sample">ده نموذج تجريبي — Sample، مش شهادة ممنوحة.</p>'
+        +'<table><tr><th>رقم الشهادة</th><td dir="ltr">'+esc(cert.id)+'</td></tr>'
+        +'<tr><th>الاسم</th><td>'+esc(cert.name)+'</td></tr>'
+        +'<tr><th>المستوى</th><td>'+esc(cert.level)+'</td></tr>'
+        +'<tr><th>الحالة</th><td>نموذج تجريبي، لم تُمنح بعد</td></tr></table>';
+      return;
+    }
+    box.innerHTML='<p class="ok">شهادة مسجلة في سجل AK Language العام.</p>'
+      +'<table><tr><th>رقم الشهادة</th><td dir="ltr">'+esc(cert.id)+'</td></tr>'
+      +'<tr><th>الاسم</th><td>'+esc(cert.name)+'</td></tr>'
+      +'<tr><th>المستوى</th><td>'+esc(cert.level)+'</td></tr>'
+      +'<tr><th>تاريخ الإتمام</th><td>'+esc(cert.date||'—')+'</td></tr>'
+      +'<tr><th>الحالة</th><td>'+esc(cert.statusAr||cert.status||'سارية')+'</td></tr></table>'
+      +'<p class="muted">شهادة إتمام داخلية من AK Language.</p>';
+  }catch(e){
+    box.innerHTML='<p class="bad">تعذر تحميل سجل الشهادات دلوقتي. حدّث الصفحة وحاول تاني.</p>';
+  }
+}
+$('#checkBtn').onclick=()=>check($('#certId').value);
+$('#certId').addEventListener('keydown',e=>{if(e.key==='Enter')check(e.target.value)});
+const fromUrl=new URLSearchParams(location.search).get('id');
+if(fromUrl){$('#certId').value=fromUrl;check(fromUrl);}
+</script>
+</body>
+</html>

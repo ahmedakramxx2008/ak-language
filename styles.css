@@ -45,6 +45,7 @@ footer{text-align:center;color:var(--muted);padding:2rem 1rem;border-top:1px sol
 .cert-seal-ring{font-family:Georgia,serif;font-size:12.5px;letter-spacing:3.2px;fill:currentColor}
 .cert-body{position:relative;z-index:1}
 .cert-id{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85rem;letter-spacing:.06em;color:var(--muted);margin-top:1.6rem}
+.cert-qr{width:132px;height:132px;margin:1rem auto 0;background:#fff;padding:6px;border:1px solid var(--line);border-radius:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.cert-qr svg{width:100%;height:100%;display:block}
 @media print{body{background:#fff}.top,footer,.no-print{display:none!important}main{max-width:none;padding:0}.cert{border-radius:0;min-height:92vh;display:flex;align-items:center;justify-content:center;page-break-inside:avoid}}
 .breath{width:130px;height:130px;border-radius:50%;background:var(--sage);opacity:.55;margin:1.4rem auto;transition:transform 4s ease-in-out}
 .row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}

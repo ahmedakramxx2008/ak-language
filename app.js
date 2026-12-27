@@ -266,6 +266,9 @@ const certSeal=`<svg class="cert-seal" viewBox="0 0 200 200" aria-hidden="true" 
 <circle cx="100" cy="100" r="58" fill="none" stroke="currentColor" stroke-width="1.5"/>
 <text class="cert-seal-ring"><textPath href="#akSealRing">AK LANGUAGE • CERTIFICATE OF COMPLETION • AK LANGUAGE •</textPath></text>
 <text x="100" y="118" text-anchor="middle" class="cert-seal-ak">AK</text></svg>`;
+const VERIFY_BASE='https://ahmedakramxx2008.github.io/ak-language/verify.html';
+function certQrSvg(id){try{const q=qrcode(0,'M');q.addData(VERIFY_BASE+'?id='+encodeURIComponent(id));q.make();
+return q.createSvgTag({cellSize:4,margin:8,scalable:true})}catch(e){return ''}}
 function certs(){app.innerHTML=`<h1>${t('الشهادات','Certificates')}</h1>
 <p class="muted">${t('شهادة لكل مستوى والشهادة الكبيرة C2، وبتتفتح بإتمام حقيقي بس: 72 من 90 كلمة متقنة، واختبار خروج 80%، وإنتاج محفوظ. شهادات إتمام داخلية من AK Language.','One certificate per level plus the grand C2, unlocked only by real completion: 72/90 mastered words, 80% exit test, saved production. AK Language internal certificates of completion.')}</p>
 <label>${t('اسمك على الشهادة','Your name on the certificate')}</label><input id="certName" value="${esc(S.name||'')}" style="max-width:340px">
@@ -275,7 +278,7 @@ return `<div class="card ${ok?'':'locked'}"><h2>${t('شهادة مستوى','Lev
 <p>${t('كلمات متقنة','Mastered words')}: ${m}/72 · ${t('وحدات منتهية','Units done')}: ${units}/6 · ${t('أفضل اختبار خروج','Best exit test')}: ${exit}% · ${t('إنتاج محفوظ','Saved production')}: ${S.prod}</p>
 ${ok?`<button class="btn" data-cert="${l}">${t('اعرض الشهادة','Show certificate')}</button>`
 :`<button class="btn ghost2" data-exit="${l}">${t('اختبار خروج المستوى','Level exit test')}</button>`}</div>`}).join('')}
-<div id="certBox"></div>`;
+<p class="small"><a href="verify.html">${t('التحقق من شهادة','Verify a certificate')}</a> · <a href="cefr-alignment.html">${t('مواءمة CEFR','CEFR alignment')}</a> · <a href="policies.html">${t('سياسات الشهادات والامتحان','Certificate & exam policies')}</a></p><div id="certBox"></div>`;
 $('#certName').onchange=e=>{S.name=e.target.value;save()};
 document.querySelectorAll('[data-exit]').forEach(b=>b.onclick=()=>exitTest(b.dataset.exit));
 document.querySelectorAll('[data-cert]').forEach(b=>b.onclick=()=>{const lv=b.dataset.cert,rec=certRecord(lv);$('#certBox').innerHTML=
@@ -283,6 +286,8 @@ document.querySelectorAll('[data-cert]').forEach(b=>b.onclick=()=>{const lv=b.da
 <p style="font-size:1.6rem">${esc(S.name||t('متعلم AK Language','AK Language learner'))}</p>
 <p>${esc(rec.date)}</p><p class="small muted">${t('شهادة إتمام داخلية من AK Language','AK Language internal certificate of completion')}</p>
 <p class="cert-id" dir="ltr">${t('رقم الشهادة','Certificate ID')}: ${esc(rec.id)}</p>
+<div class="cert-qr" aria-label="QR">${certQrSvg(rec.id)}</div>
+<p class="small muted">${t('امسح الرمز للتحقق من الشهادة','Scan to verify this certificate')}<br><span dir="ltr">${VERIFY_BASE}?id=${esc(rec.id)}</span></p>
 <button class="btn no-print" onclick="window.print()">${t('اطبع / احفظ PDF','Print / save PDF')}</button></div></div>`});}
 function exitTest(lv){const ws=shuffle(C.words.filter(w=>w.level===lv)).slice(0,10);let i=0,score=0;
 const show=()=>{if(i>=ws.length){const pct=Math.round(score/ws.length*100);
@@ -320,4 +325,4 @@ $('#importIn').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then
 $('#resetBtn').onclick=()=>{if(confirm(t('تصفير كل تقدمك والرجوع لصفر حقيقي؟','Reset all progress back to honest zero?'))&&confirm(t('متأكد؟','Are you sure?'))){
 const lang=S.lang;localStorage.removeItem(KEY);S=load();S.lang=lang;save();route='home';render()}};}
 function render(){renderNav();({home,lessons,review,translator,assistant,certs,progress}[route]||home)();window.scrollTo(0,0)}
-Promise.all(Array.from({length:16},(_,i)=>fetch('/content-part-'+String(i).padStart(2,'0')+'.txt').then(r=>r.text()))).then(p=>{C=JSON.parse(p.join(''));render()}).catch(()=>{app.innerHTML='<div class="card">تعذر تحميل المحتوى. حدّث الصفحة.</div>'});
+fetch('content.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>Promise.all(Array.from({length:16},(_,i)=>fetch('content-part-'+String(i).padStart(2,'0')+'.txt').then(r=>r.text()))).then(p=>JSON.parse(p.join('')))).then(c=>{C=c;render()}).catch(()=>{app.innerHTML='<div class="card">تعذر تحميل المحتوى. حدّث الصفحة.</div>'});

@@ -1,0 +1,14 @@
+{
+  "updated": "2026-12-27",
+  "note": "AK Language public certificate registry. Only certificates registered here can be confirmed on verify.html. Sample entry is a design preview, not awarded.",
+  "certificates": [
+    {
+      "id": "AK-A1-SAMPLE",
+      "name": "نموذج تجريبي — Sample",
+      "level": "A1",
+      "date": null,
+      "status": "sample",
+      "statusAr": "نموذج تجريبي، لم تُمنح بعد"
+    }
+  ]
+}
