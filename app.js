@@ -412,7 +412,7 @@ const certSeal=`<svg class="cert-seal" viewBox="0 0 200 200" aria-hidden="true" 
 <circle cx="100" cy="100" r="58" fill="none" stroke="currentColor" stroke-width="1.5"/>
 <text class="cert-seal-ring"><textPath href="#akSealRing">AK LANGUAGE • CERTIFICATE OF COMPLETION • AK LANGUAGE •</textPath></text>
 <text x="100" y="118" text-anchor="middle" class="cert-seal-ak">AK</text></svg>`;
-const VERIFY_BASE='https://ahmedakramxx2008.github.io/ak-language/verify.html';
+const VERIFY_BASE='https://ak-language.github.io/ak-language/verify.html';
 const REGISTRY_ISSUE_BASE='https://github.com/ahmedakramxx2008/ak-language/issues/new';
 function certRegistrationUrl(lv,rec){
 const title='طلب تسجيل شهادة في السجل العام: '+rec.id;
