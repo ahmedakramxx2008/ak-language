@@ -3,8 +3,8 @@ const $=s=>document.querySelector(s), app=$('#app');
 const LEVELS=['A1','A2','B1','B2','C1','C2'];
 let C=null; // content
 const KEY='ak_public_v1';
-const DEFAULTS=()=>({lang:'ar',level:null,answers:0,days:{},words:{},favs:[],saved:[],errors:[],writing:[],unitsDone:[],exitBest:{},certs:{},mood:null,name:'',settings:{cap:3,session:25},light:false,prod:0});
-function sanitize(o){const d=DEFAULTS();if(!o||typeof o!=='object')return d;const r=Object.assign(d,o);for(const k of['days','words','exitBest','certs'])if(!r[k]||typeof r[k]!=='object'||Array.isArray(r[k]))r[k]={};for(const k of['favs','saved','errors','writing','unitsDone'])if(!Array.isArray(r[k]))r[k]=[];if(!r.settings||typeof r.settings!=='object')r.settings={cap:3,session:25};if(!LEVELS.includes(r.level))r.level=null;if(!['ar','en'].includes(r.lang))r.lang='ar';r.answers=+r.answers||0;r.prod=+r.prod||0;r.name=String(r.name||'');return r}
+const DEFAULTS=()=>({lang:'ar',level:null,answers:0,days:{},words:{},favs:[],saved:[],errors:[],writing:[],unitsDone:[],exitBest:{},exit:{},certProd:{},prodPrompt:{},certs:{},mood:null,name:'',settings:{cap:3,session:25},light:false,prod:0});
+function sanitize(o){const d=DEFAULTS();if(!o||typeof o!=='object')return d;const r=Object.assign(d,o);for(const k of['days','words','exitBest','exit','certProd','prodPrompt','certs'])if(!r[k]||typeof r[k]!=='object'||Array.isArray(r[k]))r[k]={};for(const k of['favs','saved','errors','writing','unitsDone'])if(!Array.isArray(r[k]))r[k]=[];if(!r.settings||typeof r.settings!=='object')r.settings={cap:3,session:25};if(!LEVELS.includes(r.level))r.level=null;if(!['ar','en'].includes(r.lang))r.lang='ar';r.answers=+r.answers||0;r.prod=+r.prod||0;r.name=String(r.name||'');return r}
 function load(){try{return sanitize(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return DEFAULTS()}}
 let S=load();
 function save(){localStorage.setItem(KEY,JSON.stringify(S))}
@@ -19,6 +19,23 @@ function speak(text){try{const u=new SpeechSynthesisUtterance(String(text).repla
 const wordOfDay=()=>{const ws=C.words;const idx=[...today()].reduce((a,c)=>a+c.charCodeAt(0),0)%ws.length;return ws[idx]};
 const dueWords=()=>{const td=today();const known=C?new Set(C.words.map(w=>w.word)):null;return Object.entries(S.words).filter(([k,v])=>v&&v.due&&v.due<=td&&(!known||known.has(k))).map(([k])=>k)};
 const mastered=lv=>C.words.filter(w=>w.level===lv&&S.words[w.word]&&S.words[w.word].mastered).length;
+const EXIT_COOLDOWN_MS=12*60*60*1000;
+const PROD_MIN_WORDS={A1:40,A2:60,B1:80,B2:100,C1:130,C2:160};
+const exitState=lv=>(S.exit&&S.exit[lv])||{};
+const exitPassed=lv=>!!exitState(lv).passedAt;
+const exitCooldownUntil=lv=>exitState(lv).cooldownUntil||0;
+const exitOnCooldown=lv=>exitCooldownUntil(lv)>Date.now();
+function cooldownText(lv){const ms=exitCooldownUntil(lv)-Date.now();if(ms<=0)return'';const mins=Math.ceil(ms/60000),h=Math.floor(mins/60),m=mins%60;
+const when=new Date(exitCooldownUntil(lv)).toLocaleString(ar()?'ar-EG':'en-GB',{timeZone:'Africa/Cairo'});
+return t(`الإعادة متاحة بعد ${h} ساعة و${m} دقيقة (${when}).`,`Retry available in ${h}h ${m}m (${when}).`)}
+const countWords=txt=>(String(txt||'').match(/[A-Za-z]+(?:'[A-Za-z]+)?/g)||[]).length;
+function productionPrompt(lv){const pool=[...(C.writing||[]).filter(x=>x.level===lv),...(C.production||[]).filter(x=>x.level===lv&&x.kind==='Writing')];
+if(!pool.length)return null;S.prodPrompt=S.prodPrompt||{};
+let item=pool.find(x=>x.id===S.prodPrompt[lv]);
+if(!item){item=pool[Math.floor(Math.random()*pool.length)];S.prodPrompt[lv]=item.id;save()}
+return item}
+const productionDone=lv=>{const r=S.certProd&&S.certProd[lv];return !!(r&&r.words>=PROD_MIN_WORDS[lv])};
+const certUnlocked=lv=>!!(S.certs&&S.certs[lv])||(mastered(lv)>=72&&exitPassed(lv)&&productionDone(lv));
 let route='home',lessonTab='words',curLevel=null;
 const NAV=[['home','الرئيسية','Home'],['lessons','دروسي','Lessons'],['review','المراجعة','Review'],['translator','المترجم','Translator'],['assistant','المساعد','Assistant'],['certs','الشهادات','Certificates'],['progress','تقدمي','Progress']];
 function renderNav(){$('#mainNav').innerHTML=NAV.map(([r,a,e])=>`<button data-r="${r}" class="${route===r?'active':''}">${t(a,e)}</button>`).join('');
@@ -294,23 +311,39 @@ const body=['طلب تسجيل شهادة AK Language في السجل العام
 'تاريخ الإتمام: '+rec.date,
 'كلمات متقنة: '+mastered(lv)+'/90',
 'أفضل نتيجة اختبار خروج: '+(S.exitBest[lv]||0)+'%',
-'إنتاج محفوظ: '+(S.prod||0),'',
+'محاولات اختبار الخروج: '+(exitState(lv).attempts||0),
+'إنتاج المستوى: '+((S.certProd&&S.certProd[lv]&&S.certProd[lv].words)||0)+' كلمة (الحد الأدنى '+PROD_MIN_WORDS[lv]+')','',
 'أؤكد إن البيانات دي هي بيانات شهادتي، وموافق إن الاسم والمستوى والتاريخ ورقم الشهادة يظهروا في السجل العام للتحقق بعد المراجعة اليدوية.'].join('\n');
 return REGISTRY_ISSUE_BASE+'?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body)}
 function certQrSvg(id){try{const q=qrcode(0,'M');q.addData(VERIFY_BASE+'?id='+encodeURIComponent(id));q.make();
 return q.createSvgTag({cellSize:4,margin:8,scalable:true})}catch(e){return ''}}
 function certs(){app.innerHTML=`<h1>${t('الشهادات','Certificates')}</h1>
-<p class="muted">${t('شهادة لكل مستوى من A1 إلى C2، وبتتفتح بإتمام حقيقي بس: 72 من 90 كلمة متقنة، واختبار خروج 80%، وإنتاج محفوظ. شهادات إتمام داخلية من AK Language.','One certificate per level A1–C2, unlocked only by real completion: 72/90 mastered words, 80% exit test, saved production. AK Language internal certificates of completion.')}</p>
+<p class="muted">${t('شهادة لكل مستوى من A1 إلى C2، وبتتفتح بإتمام حقيقي بس: 72 من 90 كلمة متقنة، و80% على الأقل في اختبار خروج من 20 سؤالًا مختلطًا، وإنتاج مكتوب خاص بالمستوى بالحد الأدنى لعدد الكلمات. شهادات إتمام داخلية من AK Language.','One certificate per level A1–C2, unlocked only by real completion: 72/90 mastered words, at least 80% on a mixed 20-question exit test, and level-specific written production meeting the minimum word count. AK Language internal certificates of completion.')}</p>
 <label>${t('اسمك على الشهادة','Your name on the certificate')}</label><input id="certName" value="${esc(S.name||'')}" style="max-width:340px">
-${LEVELS.map(l=>{const m=mastered(l),units=S.unitsDone.filter(u=>u.startsWith(l)).length,exit=S.exitBest[l]||0;
-const ok=m>=72&&exit>=80&&S.prod>0;
+${LEVELS.map(l=>{const m=mastered(l),units=S.unitsDone.filter(u=>u.startsWith(l)).length,ex=exitState(l),best=S.exitBest[l]||ex.bestScore||0;
+const prompt=productionPrompt(l),prod=S.certProd&&S.certProd[l],ok=certUnlocked(l),cool=exitOnCooldown(l);
 return `<div class="card ${ok?'':'locked'}"><h2>${t('شهادة مستوى','Level certificate')} ${l} ${ok?'🏅':'🔒'}</h2>
-<p>${t('كلمات متقنة','Mastered words')}: ${m}/72 · ${t('وحدات منتهية','Units done')}: ${units}/6 · ${t('أفضل اختبار خروج','Best exit test')}: ${exit}% · ${t('إنتاج محفوظ','Saved production')}: ${S.prod}</p>
+<p>${t('كلمات متقنة','Mastered words')}: ${m}/72 · ${t('وحدات منتهية','Units done')}: ${units}/6 · ${t('أفضل اختبار خروج','Best exit test')}: ${best}% · ${t('محاولات الخروج','Exit attempts')}: ${ex.attempts||0}${ex.passedAt?` · ✅ ${t('ناجح','Passed')} ${ex.passScore}% (${esc(String(ex.passedAt).slice(0,10))})`:''} · ${t('إنتاج المستوى','Level production')}: ${prod?prod.words:0}/${PROD_MIN_WORDS[l]} ${t('كلمة','words')}</p>
 ${ok?`<button class="btn" data-cert="${l}">${t('اعرض الشهادة','Show certificate')}</button>`
-:`<button class="btn ghost2" data-exit="${l}">${t('اختبار خروج المستوى','Level exit test')}</button>`}</div>`}).join('')}
+:`<p><button class="btn ghost2" data-exit="${l}" ${cool?'disabled':''}>${t('اختبار خروج المستوى (20 سؤالًا)','Level exit test (20 questions)')}</button></p>
+${cool?`<p class="small muted">⏳ ${esc(cooldownText(l))}</p>`:''}
+<div class="card"><h3>${t('إنتاج المستوى','Level production')} ${l}</h3>
+<p>${esc(prompt?(prompt.promptAr||prompt.prompt):'')}</p>${prompt&&prompt.prompt&&prompt.promptAr?`<p class="en small">${esc(prompt.prompt)}</p>`:''}
+<p class="small muted">${t(`الحد الأدنى ${PROD_MIN_WORDS[l]} كلمة إنجليزية. الفحص هنا لعدد الكلمات والإتمام بس، مش تصحيح ذكاء اصطناعي ولا تقييم جودة.`,`Minimum ${PROD_MIN_WORDS[l]} English words. This checks word count and completion only — not AI grading or quality assessment.`)}</p>
+<textarea id="certProd-${l}" placeholder="${t('اكتب إنتاجك بالإنجليزية هنا…','Write your production in English here…')}">${esc(prod?prod.text:'')}</textarea>
+<p class="small"><span id="certProdCount-${l}">${prod?prod.words:0}</span>/${PROD_MIN_WORDS[l]} ${t('كلمة','words')}${productionDone(l)?' ✅':''}</p>
+<p><button class="btn ghost2" data-prod-save="${l}">${t('احفظ إنتاج المستوى','Save level production')}</button></p></div>`}</div>`}).join('')}
 <p class="small"><a href="verify.html">${t('التحقق من شهادة','Verify a certificate')}</a> · <a href="cefr-alignment.html">${t('مواءمة CEFR','CEFR alignment')}</a> · <a href="policies.html">${t('سياسات الشهادات والامتحان','Certificate & exam policies')}</a></p><div id="certBox"></div>`;
 $('#certName').oninput=e=>{S.name=e.target.value;save()};
 document.querySelectorAll('[data-exit]').forEach(b=>b.onclick=()=>exitTest(b.dataset.exit));
+document.querySelectorAll('[data-prod-save]').forEach(b=>{const l=b.dataset.prodSave,ta=$('#certProd-'+l);
+ta.oninput=()=>{$('#certProdCount-'+l).textContent=countWords(ta.value)};
+b.onclick=()=>{const text=ta.value.trim(),words=countWords(text);
+if(words<PROD_MIN_WORDS[l])return alert(t(`لسه ${words} كلمة، والحد الأدنى ${PROD_MIN_WORDS[l]} كلمة. كمّل الكتابة الأول.`,`${words} words so far; minimum is ${PROD_MIN_WORDS[l]}. Keep writing first.`));
+const first=!productionDone(l),prompt=productionPrompt(l);
+S.certProd=S.certProd||{};S.certProd[l]={promptId:prompt?prompt.id:'',prompt:prompt?(prompt.prompt||prompt.promptAr||''):'',text,words,date:today()};
+S.writing.push({date:today(),kind:'certificate production '+l,text});
+if(first)S.prod++;learn(1);save();certs()}});
 document.querySelectorAll('[data-cert]').forEach(b=>b.onclick=()=>{const lv=b.dataset.cert,rec=certRecord(lv);$('#certBox').innerHTML=
 `<div class="cert">${certSeal}<div class="cert-body"><p class="muted">AK Language</p><h2>${t('شهادة إتمام مستوى','Certificate of Completion')} ${lv}</h2>
 <p style="font-size:1.6rem">${esc(S.name||t('متعلم AK Language','AK Language learner'))}</p>
@@ -321,18 +354,58 @@ document.querySelectorAll('[data-cert]').forEach(b=>b.onclick=()=>{const lv=b.da
 <button class="btn no-print" onclick="window.print()">${t('اطبع / احفظ PDF','Print / save PDF')}</button>
 <p class="no-print"><a class="btn ghost2" href="${certRegistrationUrl(lv,rec)}" target="_blank" rel="noopener">${t('طلب تسجيل الشهادة في السجل العام','Request registration in the public registry')}</a></p>
 <p class="small muted no-print">${t('التسجيل يدوي بعد مراجعة الطلب. الرابط بيفتح طلبًا عامًا على GitHub ببيانات الشهادة بس — ما تكتبش أي بيانات خاصة تانية زي رقم الهاتف أو العنوان أو صورة بطاقة.','Registration is manual after review. The link opens a public GitHub request with certificate details only — do not add private data such as phone, address, or ID photos.')}</p></div></div>`});}
-function exitTest(lv){const ws=shuffle(C.words.filter(w=>w.level===lv)).slice(0,10);let i=0,score=0;
-const show=()=>{if(i>=ws.length){const pct=Math.round(score/ws.length*100);
-S.exitBest[lv]=Math.max(S.exitBest[lv]||0,pct);save();
-app.innerHTML=`<div class="card"><h2>${t('نتيجة اختبار الخروج','Exit test result')} ${lv}: ${pct}%</h2>
-<p>${pct>=80?t('عديت 80%. كمّل باقي شروط الشهادة.','You passed 80%. Complete the remaining certificate conditions.'):t('لسه تحت 80%. راجع وحاول تاني — المحاولات وأفضل نتيجة محفوظة بصراحة.','Still under 80%. Review and retry — attempts and best score are kept honestly.')}</p>
-<button class="btn" id="backCerts">${t('ارجع للشهادات','Back to certificates')}</button></div>`;
+const normAns=s=>String(s||'').toLowerCase().replace(/[’‘]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
+function buildExitTest(lv){const qs=[];const words=shuffle(C.words.filter(w=>w.level===lv));
+words.slice(0,5).forEach(w=>{const opts=shuffle([w,...shuffle(C.words.filter(x=>x.level===lv&&x.word!==w.word&&x.meaning!==w.meaning)).slice(0,3)]);
+qs.push({section:'vocabRecognition',kind:'mcq',prompt:w.word,promptClass:'en',options:opts.map(x=>x.meaning),answer:opts.findIndex(x=>x.word===w.word)})});
+words.slice(5,10).forEach(w=>qs.push({section:'vocabProduction',kind:'typed',prompt:t('اكتب الكلمة الإنجليزية اللي معناها: ','Type the English word meaning: ')+w.meaning,accept:[w.word]}));
+const grammarPool=shuffle((C.grammar||[]).filter(g=>g.level===lv).flatMap(g=>(g.practice||[]).map(p=>({g,p})))
+.filter(({p})=>p.answer&&!p.answer.includes('/')&&!/[\u0600-\u06FF]/.test(p.answer)&&p.answer.split(/\s+/).length<=4));
+grammarPool.slice(0,4).forEach(({p})=>qs.push({section:'grammar',kind:'typed',prompt:p.q,promptClass:'en',accept:[p.answer,...(p.accept||[])]}));
+const readingPool=shuffle((C.reading||[]).filter(p=>p.level===lv&&(p.questions||[]).length>=3));
+if(readingPool.length){const p=readingPool[0];p.questions.slice(0,3).forEach(q=>qs.push({section:'reading',kind:'mcq',context:p.passage,contextTitle:p.title,prompt:q.q,promptClass:'en',options:q.options,answer:q.answer,acceptIndices:q.acceptIndices||[]}))}
+const listeningPool=shuffle((C.listening||[]).filter(p=>p.level===lv&&(p.questions||[]).length>=3));
+if(listeningPool.length){const p=listeningPool[0];p.questions.slice(0,3).forEach(q=>qs.push({section:'listening',kind:'mcq',audio:p.ttsText||p.script,prompt:q.q,promptClass:'en',options:q.options,answer:q.answer,acceptIndices:q.acceptIndices||[]}))}
+// Safety net only if a level ever lacks a section: top up with vocabulary recognition to keep exactly 20.
+let extra=10;while(qs.length<20&&extra<words.length){const w=words[extra++];const opts=shuffle([w,...shuffle(C.words.filter(x=>x.level===lv&&x.word!==w.word&&x.meaning!==w.meaning)).slice(0,3)]);
+qs.push({section:'vocabRecognition',kind:'mcq',prompt:w.word,promptClass:'en',options:opts.map(x=>x.meaning),answer:opts.findIndex(x=>x.word===w.word)})}
+return shuffle(qs.slice(0,20))}
+const EXIT_SECTIONS={vocabRecognition:['مفردات — تعرّف','Vocabulary recognition'],vocabProduction:['مفردات — كتابة','Vocabulary production'],grammar:['قواعد','Grammar'],reading:['قراءة','Reading'],listening:['استماع','Listening']};
+function exitTest(lv){if(exitOnCooldown(lv)){app.innerHTML=`<div class="card"><h2>${t('اختبار الخروج','Exit test')} ${lv}</h2><p>⏳ ${esc(cooldownText(lv))}</p><p class="muted">${t('راجع في فترة الانتظار، والإعادة هتتفتح في المعاد ده.','Review during the wait; retry opens at that time.')}</p><button class="btn" id="backCerts">${t('ارجع للشهادات','Back to certificates')}</button></div>`;
 $('#backCerts').onclick=()=>{route='certs';render()};return}
-const w=ws[i];const opts=shuffle([w,...shuffle(C.words.filter(x=>x.level===lv&&x.word!==w.word)).slice(0,3)]);
-app.innerHTML=`<div class="card"><p class="muted">${t('اختبار خروج','Exit test')} ${lv} · ${i+1}/${ws.length}</p>
-<p class="en" style="font-size:1.5rem">${esc(w.word)}</p>
-${opts.map(x=>`<button class="opt" data-ok="${x.word===w.word}">${esc(x.meaning)}</button>`).join('')}</div>`;
-document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{document.querySelectorAll('.opt').forEach(o=>o.disabled=true);if(b.dataset.ok==='true')score++;learn(1);i++;show()})};
+const qs=buildExitTest(lv);let i=0;const results=[];
+const show=()=>{if(i>=qs.length)return finish();const q=qs[i];
+const opts=q.kind==='mcq'?shuffle(q.options.map((o,j)=>({o,ok:j===q.answer||(q.acceptIndices||[]).includes(j)}))):null;
+app.innerHTML=`<div class="card"><p class="muted">${t('اختبار خروج','Exit test')} ${lv} · ${i+1}/${qs.length} · ${t(EXIT_SECTIONS[q.section][0],EXIT_SECTIONS[q.section][1])}</p>
+<p class="small muted">${t('مفيش إظهار للإجابة الصحيحة أثناء الاختبار.','Correct answers are not shown during the test.')}</p>
+${q.context?`<h3 class="en">${esc(q.contextTitle||'')}</h3><p class="en">${esc(q.context)}</p>`:''}
+${q.audio?`<p><button class="btn ghost2" id="exitAudio">🔊 ${t('اسمع النص','Listen')}</button></p>`:''}
+<p class="${q.promptClass||''}" style="font-size:1.3rem">${esc(q.prompt)}</p>
+${opts?opts.map((x,j)=>`<button class="opt en" data-j="${j}">${esc(x.o)}</button>`).join('')
+:`<input id="exitAns" class="en" autocomplete="off"><p><button class="btn" id="exitNext">${t('التالي','Next')}</button></p>`}</div>`;
+if(q.audio)$('#exitAudio').onclick=()=>speak(q.audio);
+let answered=false;const record=ok=>{if(answered)return;answered=true;results.push({section:q.section,ok});learn(1);i++;show()};
+if(opts)document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{document.querySelectorAll('.opt').forEach(o=>o.disabled=true);record(opts[+b.dataset.j].ok)});
+else{$('#exitAns').focus();const submit=()=>{const v=normAns($('#exitAns').value);if(!v)return alert(t('اكتب إجابة الأول','Type an answer first'));
+$('#exitNext').disabled=true;record((q.accept||[]).some(a=>normAns(a)===v))};
+$('#exitNext').onclick=submit;$('#exitAns').onkeydown=e=>{if(e.key==='Enter')submit()}}};
+const finish=()=>{const score=results.filter(r=>r.ok).length,pct=Math.round(score/qs.length*100),passed=pct>=80,now=Date.now();
+S.exit=S.exit||{};const ex=S.exit[lv]=S.exit[lv]||{};
+ex.attempts=(ex.attempts||0)+1;ex.lastAttemptAt=new Date(now).toISOString();ex.lastScore=pct;
+ex.bestScore=Math.max(ex.bestScore||0,pct);S.exitBest[lv]=Math.max(S.exitBest[lv]||0,pct);
+ex.sections={};for(const r of results){ex.sections[r.section]=ex.sections[r.section]||{score:0,total:0};ex.sections[r.section].total++;if(r.ok)ex.sections[r.section].score++}
+if(passed){if(!ex.passedAt){ex.passedAt=new Date(now).toISOString();ex.passScore=pct;ex.passAttempts=ex.attempts}ex.cooldownUntil=0}
+else ex.cooldownUntil=now+EXIT_COOLDOWN_MS;
+save();
+const breakdown=Object.keys(EXIT_SECTIONS).filter(k=>ex.sections[k]).map(k=>`<p>${t(EXIT_SECTIONS[k][0],EXIT_SECTIONS[k][1])}: ${ex.sections[k].score}/${ex.sections[k].total}</p>`).join('');
+app.innerHTML=`<div class="card"><h2>${t('نتيجة اختبار الخروج','Exit test result')} ${lv}: ${pct}% (${score}/${qs.length})</h2>
+${breakdown}
+<p>${passed?t('عديت 80%. كمّل باقي شروط الشهادة لو لسه ناقصة.','You passed 80%. Complete any remaining certificate conditions.')
+:t('لسه تحت 80%. راجع، والإعادة بعد 12 ساعة من دلوقتي.','Still under 80%. Review; retry opens 12 hours from now.')}</p>
+${passed?'':`<p class="small muted">⏳ ${esc(cooldownText(lv))}</p>`}
+<p class="small muted">${t('المحاولات','Attempts')}: ${ex.attempts} · ${t('أفضل نتيجة','Best score')}: ${ex.bestScore}%</p>
+<button class="btn" id="backCerts">${t('ارجع للشهادات','Back to certificates')}</button></div>`;
+$('#backCerts').onclick=()=>{route='certs';render()}};
 show();}
 function progress(){app.innerHTML=`<h1>${t('تقدمي','My progress')}</h1>${statsHTML()}
 <div class="card"><h2>${t('بحث شامل','Search everything')}</h2><input id="gSearch" placeholder="${t('كلمة أو معنى أو قاعدة…','Word, meaning or grammar…')}"><div id="gOut"></div></div>
