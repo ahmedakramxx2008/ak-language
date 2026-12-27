@@ -675,3 +675,12 @@ fetch('content.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>Prom
 const dev=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'mobile':'desktop';
 fetch('https://abacus.jasoncameron.dev/hit/ak-language-f28465e507cb/'+dev).catch(()=>{});
 }catch(e){}})();
+
+/* Anonymous visit-duration bucket on exit: no identity, only a time range. */
+(function(){try{const t0=Date.now();let sent=false;
+const send=()=>{if(sent)return;sent=true;const m=(Date.now()-t0)/60000;
+const b=m<1?'dur-under1m':m<5?'dur-1to5m':m<15?'dur-5to15m':'dur-over15m';
+const u='https://abacus.jasoncameron.dev/hit/ak-language-f28465e507cb/'+b;
+if(navigator.sendBeacon)navigator.sendBeacon(u);else fetch(u,{keepalive:true}).catch(()=>{});};
+addEventListener('pagehide',send);addEventListener('beforeunload',send);
+}catch(e){}})();
