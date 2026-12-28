@@ -8995,6 +8995,1942 @@
      "accept": []
     }
    ]
+  },
+  {
+   "id": "G2-A1-1",
+   "level": "A1",
+   "title": "أجزاء الكلام Parts of Speech",
+   "explain": "كل كلمة في الجملة لها وظيفة: الاسم يسمّي شخصًا أو شيئًا، والفعل يعبّر عن حدث أو حالة، والصفة تصف الاسم، والظرف يصف الفعل أو الصفة، والضمير يحل محل الاسم، وحرف الجر يربط الكلمات ويوضح العلاقة، وأداة الربط تصل بين الكلمات أو الجمل. معرفة نوع الكلمة تساعدك على ترتيب الجملة واختيار الصيغة الصحيحة.",
+   "form": "noun اسم · verb فعل · adjective صفة · adverb ظرف · pronoun ضمير · preposition حرف جر · conjunction أداة ربط · article أداة (a/an/the)",
+   "examples": [
+    {
+     "en": "The careful student reads quickly in the library.",
+     "ar": "الطالب المجتهد يقرأ بسرعة في المكتبة."
+    },
+    {
+     "en": "She bought a new bag and a small notebook.",
+     "ar": "اشترت حقيبة جديدة ودفترًا صغيرًا."
+    },
+    {
+     "en": "They speak English well at school.",
+     "ar": "هم يتحدثون الإنجليزية جيدًا في المدرسة."
+    }
+   ],
+   "mistake": "✗ She is a quickly runner. → ✓ She is a quick runner. لأن quick صفة تصف الاسم runner، أما quickly فظرف يصف فعلًا: She runs quickly.",
+   "practice": [
+    {
+     "q": "In 'He drives carefully', the word 'carefully' is an ___. (adjective / adverb)",
+     "answer": "adverb",
+     "accept": []
+    },
+    {
+     "q": "In 'a tall tree', the word 'tall' is an ___. (adjective / verb)",
+     "answer": "adjective",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-A1-2",
+   "level": "A1",
+   "title": "المعدود وغير المعدود والجمع Countable and Uncountable Nouns and Plurals",
+   "explain": "الاسم المعدود يمكن عدّه وله مفرد وجمع، ونستخدم معه a/an في المفرد وعددًا أو many في الجمع. الاسم غير المعدود مثل الماء والمعلومات لا يُعدّ مباشرة ولا يأخذ a/an ولا جمعًا بـ s، ونقيسه بوحدة مثل a glass of water. الجمع المنتظم يضيف s أو es، وبعض الأسماء جمعها شاذ مثل child–children وfoot–feet.",
+   "form": "a/an + مفرد معدود · two/many + جمع · some/much + غير معدود · a piece/glass/cup of + غير معدود",
+   "examples": [
+    {
+     "en": "I need an apple and two oranges.",
+     "ar": "أحتاج إلى تفاحة وبرتقالتين."
+    },
+    {
+     "en": "There is some rice on the plate.",
+     "ar": "يوجد بعض الأرز في الطبق."
+    },
+    {
+     "en": "The children drank two glasses of water.",
+     "ar": "شرب الأطفال كوبين من الماء."
+    }
+   ],
+   "mistake": "✗ I need an information. → ✓ I need some information. / a piece of information. لأن information غير معدودة. و✗ two childs → ✓ two children.",
+   "practice": [
+    {
+     "q": "How ___ books are on the desk? (much / many)",
+     "answer": "many",
+     "accept": []
+    },
+    {
+     "q": "She gave me a ___ of advice. (piece / pieces)",
+     "answer": "piece",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-A1-3",
+   "level": "A1",
+   "title": "ضمائر الفاعل والمفعول Subject and Object Pronouns",
+   "explain": "ضمير الفاعل يأتي قبل الفعل ويقوم بالفعل: I, you, he, she, it, we, they. ضمير المفعول يأتي بعد الفعل أو حرف الجر ويتلقى الفعل: me, you, him, her, it, us, them. الضمير الانعكاسي myself/yourself/himself/herself/ourselves/themselves يعود على الفاعل نفسه. لا تحذف ضمير الفاعل في الإنجليزية حتى لو كان واضحًا من السياق، فالجملة تحتاج فاعلًا ظاهرًا غالبًا.",
+   "form": "فاعل + فعل: She helps. · فعل + مفعول: I help her. · حرف جر + مفعول: with them · انعكاسي: by myself / hurt herself",
+   "examples": [
+    {
+     "en": "He is my teacher, and I respect him.",
+     "ar": "هو معلمي، وأنا أحترمه."
+    },
+    {
+     "en": "They live near us.",
+     "ar": "هم يعيشون بالقرب منا."
+    },
+    {
+     "en": "It is cold today.",
+     "ar": "الجو بارد اليوم."
+    },
+    {
+     "en": "She taught herself to cook.",
+     "ar": "علّمت نفسها الطبخ."
+    }
+   ],
+   "mistake": "✗ Me and him are friends. → ✓ He and I are friends. لأن الضمير هنا فاعل. و✗ Is cold today. → ✓ It is cold today.",
+   "practice": [
+    {
+     "q": "Sara is kind. I like ___ very much. (she / her)",
+     "answer": "her",
+     "accept": []
+    },
+    {
+     "q": "___ are ready for the lesson. (Us / We)",
+     "answer": "We",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-A1-4",
+   "level": "A1",
+   "title": "الملكية Possessive Adjectives, Possessive Pronouns and 's",
+   "explain": "صفة الملكية تأتي قبل الاسم: my book, your bag, his car, her phone, our school, their house. ضمير الملكية يقف وحده من غير اسم بعده: mine, yours, his, hers, ours, theirs. ولإظهار ملكية شخص نضيف 's بعد الاسم: Ahmed's bag، وفي الجمع المنتهي بـ s نضع فاصلة فقط: the students' books.",
+   "form": "my/your/his/her/our/their + noun · noun + 's · This bag is mine/yours/hers/ours/theirs.",
+   "examples": [
+    {
+     "en": "This is my notebook, and that one is yours.",
+     "ar": "هذا دفتري، وذاك دفترك."
+    },
+    {
+     "en": "My sister's room is small but bright.",
+     "ar": "غرفة أختي صغيرة لكنها مضيئة."
+    },
+    {
+     "en": "Their house is near our school.",
+     "ar": "بيتهم قريب من مدرستنا."
+    }
+   ],
+   "mistake": "✗ This pen is my. → ✓ This pen is mine. لأن my تحتاج اسمًا بعدها. و✗ the bag of Ahmed is new في الكلام اليومي الأفضل: Ahmed's bag is new.",
+   "practice": [
+    {
+     "q": "I left ___ keys at home. (my / mine)",
+     "answer": "my",
+     "accept": []
+    },
+    {
+     "q": "That red car is ___. (her / hers)",
+     "answer": "hers",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-A1-5",
+   "level": "A1",
+   "title": "عادات وحقائق Habits, Routines and Facts — Present Simple in Use",
+   "explain": "نستخدم المضارع البسيط للعادات والروتين والحقائق العامة والجداول الثابتة. مع he/she/it نضيف s أو es إلى الفعل، ومع I/you/we/they يبقى الفعل في صورته الأساسية. كلمات مثل always وusually وevery day وoften إشارات قوية لهذا الزمن، وتأتي ظروف التكرار قبل الفعل الرئيسي غالبًا.",
+   "form": "I/you/we/they + verb · he/she/it + verb-s/es · always/usually/often + verb",
+   "examples": [
+    {
+     "en": "I get up at six every day.",
+     "ar": "أستيقظ في الساعة السادسة كل يوم."
+    },
+    {
+     "en": "The sun rises in the east.",
+     "ar": "تشرق الشمس من الشرق."
+    },
+    {
+     "en": "She usually studies after dinner.",
+     "ar": "هي تذاكر عادة بعد العشاء."
+    }
+   ],
+   "mistake": "✗ He go to school by bus. → ✓ He goes to school by bus. لا تنسَ s مع he/she/it، وgo تصبح goes.",
+   "practice": [
+    {
+     "q": "My father ___ (work) in a hospital.",
+     "answer": "works",
+     "accept": []
+    },
+    {
+     "q": "They ___ (play) football on Fridays.",
+     "answer": "play",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-A1-6",
+   "level": "A1",
+   "title": "ترتيب الكلمات الأساسي Basic Word Order",
+   "explain": "ترتيب الجملة الإنجليزية ثابت غالبًا: فاعل ثم فعل ثم مفعول، ثم المكان ثم الزمان. الصفة تأتي قبل الاسم، ولا نضع الظرف بين الفعل والمفعول عادة. هذا الترتيب يختلف عن العربية التي تسمح بمرونة أكبر، لذلك حافظ على الفاعل قبل الفعل في الجملة الخبرية.",
+   "form": "Subject + Verb + Object + Place + Time · adjective + noun",
+   "examples": [
+    {
+     "en": "She reads a story at home every night.",
+     "ar": "هي تقرأ قصة في البيت كل ليلة."
+    },
+    {
+     "en": "We bought fresh bread from the market yesterday.",
+     "ar": "اشترينا خبزًا طازجًا من السوق أمس."
+    },
+    {
+     "en": "The teacher explained the lesson clearly.",
+     "ar": "شرح المعلم الدرس بوضوح."
+    }
+   ],
+   "mistake": "✗ Reads she a story. → ✓ She reads a story. و✗ I bought yesterday a pen. → ✓ I bought a pen yesterday.",
+   "practice": [
+    {
+     "q": "Choose the correct order: (She English speaks well / She speaks English well)",
+     "answer": "She speaks English well",
+     "accept": [
+      "she speaks english well"
+     ]
+    },
+    {
+     "q": "Put in order: a letter / wrote / he → He ___ a letter.",
+     "answer": "wrote",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-A1-7",
+   "level": "A1",
+   "title": "الأمر والاقتراح Imperatives and Let's",
+   "explain": "صيغة الأمر تبدأ بالفعل في صورته الأساسية من غير فاعل، ونستخدمها للتعليمات والطلبات المباشرة، ونخففها بـ please. النفي يكون بـ Don't + فعل. ولاقتراح فعل نشارك فيه معًا نقول Let's + فعل، ونفي الاقتراح Let's not + فعل.",
+   "form": "Verb + ... (please) · Don't + verb · Let's + verb · Let's not + verb",
+   "examples": [
+    {
+     "en": "Open your book, please.",
+     "ar": "افتح كتابك من فضلك."
+    },
+    {
+     "en": "Don't run in the classroom.",
+     "ar": "لا تجرِ داخل الفصل."
+    },
+    {
+     "en": "Let's practise English together.",
+     "ar": "هيا نتدرب على الإنجليزية معًا."
+    }
+   ],
+   "mistake": "✗ You open the door please في التعليمات المباشرة الأفضل: Open the door, please. و✗ Let's to go. → ✓ Let's go.",
+   "practice": [
+    {
+     "q": "___ touch that wire; it is dangerous. (Don't / Doesn't)",
+     "answer": "Don't",
+     "accept": [
+      "Do not"
+     ]
+    },
+    {
+     "q": "___ start the lesson now. (Let's / Let)",
+     "answer": "Let's",
+     "accept": [
+      "Let us"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G2-A1-8",
+   "level": "A1",
+   "title": "الترقيم الأساسي Basic Punctuation",
+   "explain": "تبدأ كل جملة بحرف كبير وتنتهي بنقطة أو علامة استفهام أو تعجب. أسماء الأشخاص والأماكن والأيام والشهور واللغات تبدأ بحرف كبير، وضمير I يُكتب كبيرًا دائمًا. الفاصلة تفصل بين عناصر القائمة أو أجزاء الجملة، ولا نضع فاصلة قبل and في قائمة بسيطة من عنصرين.",
+   "form": "Capital letter ... . / ? / ! · I · names of people, places, days, languages",
+   "examples": [
+    {
+     "en": "Ahmed lives in Egypt and speaks Arabic.",
+     "ar": "يعيش أحمد في مصر ويتحدث العربية."
+    },
+    {
+     "en": "Are you ready for the test on Monday?",
+     "ar": "هل أنت مستعد للاختبار يوم الاثنين؟"
+    },
+    {
+     "en": "I bought pens, notebooks and a ruler.",
+     "ar": "اشتريت أقلامًا ودفاتر ومسطرة."
+    }
+   ],
+   "mistake": "✗ i live in cairo. → ✓ I live in Cairo. و✗ Where do you live. → ✓ Where do you live?",
+   "practice": [
+    {
+     "q": "Choose the correct sentence: (i am from egypt. / I am from Egypt.)",
+     "answer": "I am from Egypt.",
+     "accept": [
+      "i am from egypt"
+     ]
+    },
+    {
+     "q": "Add the end mark: What is your name___",
+     "answer": "?",
+     "accept": [
+      "question mark"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G2-A1-9",
+   "level": "A1",
+   "title": "الوجود والمكان There is, There are and Place Phrases",
+   "explain": "نستخدم There is للحديث عن وجود شيء مفرد أو غير معدود، وThere are للجمع. بعدها يأتي الاسم ثم عبارة المكان غالبًا بحرف جر مثل in أو on أو next to أو behind. في السؤال نقدّم Is/Are، وفي النفي نضيف not، ويمكن اختصار there is إلى there's في الكلام.",
+   "form": "There is + singular/uncountable · There are + plural · Is/Are there ...? · There isn't/aren't ...",
+   "examples": [
+    {
+     "en": "There is a mosque next to our house.",
+     "ar": "يوجد مسجد بجوار بيتنا."
+    },
+    {
+     "en": "There are three windows in this room.",
+     "ar": "توجد ثلاث نوافذ في هذه الغرفة."
+    },
+    {
+     "en": "Is there any milk in the fridge?",
+     "ar": "هل يوجد أي حليب في الثلاجة؟"
+    }
+   ],
+   "mistake": "✗ There is many people here. → ✓ There are many people here. لأن people جمع. و✗ It is a book on the desk للوجود الأفضل: There is a book on the desk.",
+   "practice": [
+    {
+     "q": "There ___ two chairs near the door. (is / are)",
+     "answer": "are",
+     "accept": []
+    },
+    {
+     "q": "___ there a pharmacy near here? (Is / Are)",
+     "answer": "Is",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-A2-1",
+   "level": "A2",
+   "title": "أفعال تحدث الآن ومؤقتًا Actions Happening Now — Present Continuous in Use",
+   "explain": "المضارع المستمر يصف فعلًا يحدث الآن أو حول وقت الكلام، أو وضعًا مؤقتًا يختلف عن العادة. كلمات مثل now وtoday وthis week وLook! وListen! تشير إليه. بعض أفعال الحالة مثل know وwant وlove لا تُستخدم في المستمر عادة لأنها تصف حالة لا حدثًا جاريًا.",
+   "form": "am/is/are + verb-ing · now / right now / this week / Look! / Listen!",
+   "examples": [
+    {
+     "en": "Listen! The baby is crying.",
+     "ar": "استمع! الطفل يبكي."
+    },
+    {
+     "en": "I am studying hard this week.",
+     "ar": "أنا أذاكر بجد هذا الأسبوع."
+    },
+    {
+     "en": "She is working from home today.",
+     "ar": "هي تعمل من البيت اليوم."
+    }
+   ],
+   "mistake": "✗ I am knowing the answer. → ✓ I know the answer. و✗ Look! It rains. → ✓ Look! It is raining.",
+   "practice": [
+    {
+     "q": "Be quiet. The students ___ (take) a test now.",
+     "answer": "are taking",
+     "accept": [
+      "'re taking"
+     ]
+    },
+    {
+     "q": "He ___ (not / listen) to me at the moment.",
+     "answer": "is not listening",
+     "accept": [
+      "isn't listening",
+      "is not listening"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G2-A2-2",
+   "level": "A2",
+   "title": "ماضٍ منتهٍ وأفعال شاذة Finished Past and Irregular Verbs — Past Simple in Use",
+   "explain": "الماضي البسيط لحدث انتهى في وقت محدد في الماضي مثل yesterday وlast night وin 2020. الأفعال المنتظمة تضيف ed، أما الشاذة فتتغير صورتها ويجب حفظ أهمها: go–went, see–saw, buy–bought, teach–taught. في النفي والسؤال نستخدم did مع الفعل الأساسي من غير أي تغيير.",
+   "form": "verb-ed / irregular past · yesterday / last week / ago · did + base verb",
+   "examples": [
+    {
+     "en": "We visited our grandparents last Friday.",
+     "ar": "زرنا أجدادنا يوم الجمعة الماضي."
+    },
+    {
+     "en": "She bought a new phone two days ago.",
+     "ar": "اشترت هاتفًا جديدًا قبل يومين."
+    },
+    {
+     "en": "They did not come to the lesson yesterday.",
+     "ar": "لم يأتوا إلى الدرس أمس."
+    }
+   ],
+   "mistake": "✗ I goed to school. → ✓ I went to school. و✗ Did you went? → ✓ Did you go? لأن did تحمل الماضي والفعل بعدها أساسي.",
+   "practice": [
+    {
+     "q": "He ___ (teach) us English last year.",
+     "answer": "taught",
+     "accept": []
+    },
+    {
+     "q": "___ you see the match last night? (Did / Do)",
+     "answer": "Did",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-A2-3",
+   "level": "A2",
+   "title": "الماضي المستمر والمقاطعة Past Continuous and Interruptions",
+   "explain": "الماضي المستمر يصف فعلًا كان جاريًا في لحظة ماضية، وغالبًا يقطعه حدث قصير في الماضي البسيط بعد when. نستخدم while قبل الفعل المستمر الطويل، وwhen قبل الحدث القصير غالبًا. يمكن أن يصف أيضًا فعلين طويلين كانا يحدثان في الوقت نفسه.",
+   "form": "was/were + verb-ing · was/were + verb-ing + when + past simple · while + past continuous",
+   "examples": [
+    {
+     "en": "I was sleeping when the phone rang.",
+     "ar": "كنت نائمًا عندما رن الهاتف."
+    },
+    {
+     "en": "While she was cooking, he was setting the table.",
+     "ar": "بينما كانت تطبخ، كان هو يجهز المائدة."
+    },
+    {
+     "en": "At eight last night, we were watching the news.",
+     "ar": "في الثامنة ليلة أمس، كنا نشاهد الأخبار."
+    }
+   ],
+   "mistake": "✗ When I was arriving, he left. → ✓ When I arrived, he left. لأن الوصول حدث قصير. و✗ They was playing → ✓ They were playing.",
+   "practice": [
+    {
+     "q": "She ___ (read) when I called her.",
+     "answer": "was reading",
+     "accept": []
+    },
+    {
+     "q": "While we ___ (walk) home, it started to rain.",
+     "answer": "were walking",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-A2-4",
+   "level": "A2",
+   "title": "كميات دقيقة Quantifiers: a few, a little, enough and too",
+   "explain": "a few تعني عددًا قليلًا لكنه موجود وتأتي مع المعدود الجمع، وa little تعني كمية قليلة مع غير المعدود. من دون a تصبح few/little ذات معنى سلبي: بالكاد يوجد. enough تعني كافيًا وتأتي قبل الاسم وبعد الصفة، أما too فتعني أكثر من اللازم وتأتي قبل الصفة أو الظرف، وtoo much/many قبل الاسم.",
+   "form": "a few + plural · a little + uncountable · enough + noun / adjective + enough · too + adjective · too much/many + noun",
+   "examples": [
+    {
+     "en": "I have a few friends in this city.",
+     "ar": "لديّ عدد قليل من الأصدقاء في هذه المدينة."
+    },
+    {
+     "en": "There is a little sugar in my tea.",
+     "ar": "يوجد قليل من السكر في الشاي الخاص بي."
+    },
+    {
+     "en": "This bag is too heavy, but we have enough time.",
+     "ar": "هذه الحقيبة ثقيلة أكثر من اللازم، لكن لدينا وقت كافٍ."
+    }
+   ],
+   "mistake": "✗ I have a little friends. → ✓ I have a few friends. و✗ The box is enough big. → ✓ The box is big enough.",
+   "practice": [
+    {
+     "q": "We have very ___ water left; we need more. (little / few)",
+     "answer": "little",
+     "accept": []
+    },
+    {
+     "q": "He is old ___ to drive a car. (enough / too)",
+     "answer": "enough",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-A2-5",
+   "level": "A2",
+   "title": "the وغياب الأداة The and Zero Article",
+   "explain": "نستخدم the عندما يكون الشيء معروفًا أو وحيدًا أو ذُكر من قبل، ونستخدم a/an عند ذكره أول مرة أو لتصنيفه. لا نستخدم أداة مع الأسماء العامة في الجمع أو غير المعدودة عند الكلام عمومًا، ولا قبل أسماء اللغات والرياضات والوجبات غالبًا. نقول go to school بمعنى الذهاب للتعلم، وgo to the school بمعنى الذهاب إلى مبنى المدرسة لسبب آخر.",
+   "form": "a/an = واحد غير محدد · the = معروف/وحيد/مذكور قبلًا · zero article = معنى عام",
+   "examples": [
+    {
+     "en": "I saw a film last night. The film was exciting.",
+     "ar": "شاهدت فيلمًا ليلة أمس. كان الفيلم مثيرًا."
+    },
+    {
+     "en": "Cats are independent animals.",
+     "ar": "القطط حيوانات مستقلة."
+    },
+    {
+     "en": "She plays football and speaks English well.",
+     "ar": "هي تلعب كرة القدم وتتحدث الإنجليزية جيدًا."
+    }
+   ],
+   "mistake": "✗ The life is beautiful بمعنى عام → ✓ Life is beautiful. و✗ I play the football → ✓ I play football.",
+   "practice": [
+    {
+     "q": "___ sun rises in the east. (A / The)",
+     "answer": "The",
+     "accept": []
+    },
+    {
+     "q": "He goes to ___ school by bus every day. (the / — no article)",
+     "answer": "— no article",
+     "accept": [
+      "no article",
+      "zero article",
+      "-"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G2-A2-6",
+   "level": "A2",
+   "title": "مقارنة التساوي As...as and Irregular Comparison",
+   "explain": "للمقارنة المتساوية نستخدم as + صفة أو ظرف + as، ولعدم التساوي not as ... as. بعض الصفات مقارنتها وتفضيلها شاذة: good–better–best، bad–worse–worst، far–farther/further–farthest/furthest. لا نجمع بين more وer في الكلمة نفسها، ولا نستخدم than مع as...as.",
+   "form": "as + adjective/adverb + as · not as ... as · good–better–best · bad–worse–worst",
+   "examples": [
+    {
+     "en": "This exercise is as easy as the first one.",
+     "ar": "هذا التمرين سهل مثل الأول."
+    },
+    {
+     "en": "My new phone is better than my old one.",
+     "ar": "هاتفي الجديد أفضل من القديم."
+    },
+    {
+     "en": "Today is the worst day of the week for traffic.",
+     "ar": "اليوم هو أسوأ يوم في الأسبوع من حيث المرور."
+    }
+   ],
+   "mistake": "✗ She is more better than me. → ✓ She is better than me. و✗ He is as tall than his brother. → ✓ He is as tall as his brother.",
+   "practice": [
+    {
+     "q": "Your bag is not as heavy ___ mine. (as / than)",
+     "answer": "as",
+     "accept": []
+    },
+    {
+     "q": "This is the ___ (good) result in the class.",
+     "answer": "best",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-A2-7",
+   "level": "A2",
+   "title": "حروف جر الحركة Prepositions of Movement",
+   "explain": "حروف جر الحركة توضح اتجاه الفعل لا مكانه فقط: to نحو وجهة، into إلى داخل، out of إلى خارج، across عبر سطح، through من خلال مكان مغلق أو ممر، along بمحاذاة، past متجاوزًا، towards باتجاه دون وصول مؤكد. اختر الحرف بحسب مسار الحركة، وتذكّر أن arrive يأخذ in/at لا to.",
+   "form": "go/come/walk/run + to/into/out of/across/through/along/past/towards + place",
+   "examples": [
+    {
+     "en": "She walked across the bridge to the station.",
+     "ar": "مشيت عبر الجسر إلى المحطة."
+    },
+    {
+     "en": "The cat jumped out of the box.",
+     "ar": "قفزت القطة خارج الصندوق."
+    },
+    {
+     "en": "We drove through a long tunnel.",
+     "ar": "قدنا السيارة عبر نفق طويل."
+    }
+   ],
+   "mistake": "✗ We arrived to Cairo. → ✓ We arrived in Cairo. و✗ He entered into the room غالبًا الأفضل: He entered the room.",
+   "practice": [
+    {
+     "q": "The ball rolled ___ the table and stopped under it. (across / under)",
+     "answer": "across",
+     "accept": []
+    },
+    {
+     "q": "They walked ___ the river for two kilometres. (along / into)",
+     "answer": "along",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-A2-8",
+   "level": "A2",
+   "title": "أسئلة التأكيد القصيرة Question Tags — Basics",
+   "explain": "سؤال التأكيد القصير يأتي في نهاية الجملة لطلب الموافقة أو التأكد. إذا كانت الجملة مثبتة جاء السؤال منفيًا، وإذا كانت منفية جاء مثبتًا، ونكرر الفعل المساعد والضمير المناسب. مع I am يكون السؤال aren't I، ومع الأمر نستخدم will you غالبًا، ومع Let's نستخدم shall we.",
+   "form": "positive statement, negative tag? · negative statement, positive tag? · auxiliary + pronoun",
+   "examples": [
+    {
+     "en": "You are ready, aren't you?",
+     "ar": "أنت مستعد، أليس كذلك؟"
+    },
+    {
+     "en": "She doesn't like tea, does she?",
+     "ar": "هي لا تحب الشاي، أليس كذلك؟"
+    },
+    {
+     "en": "Let's start now, shall we?",
+     "ar": "هيا نبدأ الآن، ما رأيك؟"
+    }
+   ],
+   "mistake": "✗ He is happy, isn't he? صحيحة، أما ✗ He is happy, is he? فليست سؤال تأكيد معتادًا. و✗ I am late, amn't I? → ✓ I am late, aren't I?",
+   "practice": [
+    {
+     "q": "They can swim, ___ they? (can't / can)",
+     "answer": "can't",
+     "accept": [
+      "cannot",
+      "can not"
+     ]
+    },
+    {
+     "q": "It was cold yesterday, ___ it? (wasn't / was)",
+     "answer": "wasn't",
+     "accept": [
+      "was not"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G2-A2-9",
+   "level": "A2",
+   "title": "أفعال مركبة يومية Everyday Phrasal Verbs",
+   "explain": "الفعل المركب يتكون من فعل وحرف أو ظرف، ومعناه الكلي قد يختلف عن معنى كل جزء وحده، مثل get up يستيقظ وlook for يبحث عن وturn off يطفئ. تعلّم الفعل المركب داخل جملة كاملة، ولاحظ هل يأخذ مفعولًا أم لا، لأن بعضها لا يحتاج مفعولًا مثل wake up.",
+   "form": "verb + particle = معنى جديد · get up / wake up / look for / turn on/off / put on / take off",
+   "examples": [
+    {
+     "en": "I get up early and put on my uniform.",
+     "ar": "أستيقظ مبكرًا وأرتدي زيّي."
+    },
+    {
+     "en": "Please turn off the lights before you leave.",
+     "ar": "من فضلك أطفئ الأنوار قبل أن تغادر."
+    },
+    {
+     "en": "She is looking for her keys.",
+     "ar": "هي تبحث عن مفاتيحها."
+    }
+   ],
+   "mistake": "✗ I look my keys. → ✓ I look for my keys. و✗ Turn off it في الأفعال القابلة للفصل مع ضمير الأفضل: Turn it off.",
+   "practice": [
+    {
+     "q": "It is cold. ___ your coat. (Put on / Take off)",
+     "answer": "Put on",
+     "accept": []
+    },
+    {
+     "q": "The plane ___ at seven in the morning. (takes off / gets up)",
+     "answer": "takes off",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-B1-1",
+   "level": "B1",
+   "title": "خبرة ونتيجة حاضرة Experience and Present Result — Present Perfect in Use",
+   "explain": "المضارع التام يربط الماضي بالحاضر: خبرة في الحياة من غير وقت محدد، أو حدث قريب له نتيجة ظاهرة الآن، أو شيء بدأ في الماضي وما زال مستمرًا مع for وsince. لا نستخدمه مع وقت ماضٍ محدد مثل yesterday، بل نستخدم الماضي البسيط. كلمات ever وnever وalready وyet وjust إشارات شائعة.",
+   "form": "have/has + past participle · ever/never/already/yet/just · for + مدة · since + نقطة بداية",
+   "examples": [
+    {
+     "en": "I have visited Alexandria twice.",
+     "ar": "زرت الإسكندرية مرتين."
+    },
+    {
+     "en": "She has just finished her homework.",
+     "ar": "لقد أنهت واجبها للتو."
+    },
+    {
+     "en": "We have lived here since 2020.",
+     "ar": "نعيش هنا منذ عام 2020."
+    }
+   ],
+   "mistake": "✗ I have seen him yesterday. → ✓ I saw him yesterday. و✗ She has went home. → ✓ She has gone home.",
+   "practice": [
+    {
+     "q": "___ you ever eaten sushi? (Have / Did)",
+     "answer": "Have",
+     "accept": []
+    },
+    {
+     "q": "He has known me ___ ten years. (for / since)",
+     "answer": "for",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-B1-2",
+   "level": "B1",
+   "title": "مدة مستمرة حتى الآن Duration up to Now — Present Perfect Continuous",
+   "explain": "المضارع التام المستمر يركز على مدة نشاط بدأ في الماضي وما زال مستمرًا أو توقف قبل قليل وترك أثرًا. نستخدمه كثيرًا مع for وsince وall day، خصوصًا مع أفعال النشاط مثل study وwork وrain. أما أفعال الحالة مثل know وown فنستخدم معها المضارع التام البسيط.",
+   "form": "have/has been + verb-ing · for/since/all morning · التركيز على المدة والاستمرار",
+   "examples": [
+    {
+     "en": "I have been studying English for three hours.",
+     "ar": "أذاكر الإنجليزية منذ ثلاث ساعات."
+    },
+    {
+     "en": "It has been raining since morning.",
+     "ar": "المطر ينهمر منذ الصباح."
+    },
+    {
+     "en": "Your eyes are red. Have you been crying?",
+     "ar": "عيناك حمراوان. هل كنت تبكي؟"
+    }
+   ],
+   "mistake": "✗ I have been knowing him for years. → ✓ I have known him for years. و✗ She is studying since 2022 → ✓ She has been studying since 2022.",
+   "practice": [
+    {
+     "q": "They ___ (wait) for the bus for twenty minutes.",
+     "answer": "have been waiting",
+     "accept": [
+      "'ve been waiting"
+     ]
+    },
+    {
+     "q": "He has been working here ___ last June. (for / since)",
+     "answer": "since",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-B1-3",
+   "level": "B1",
+   "title": "حدث أسبق في الماضي Earlier Past — Past Perfect Simple",
+   "explain": "الماضي التام يوضح أن حدثًا وقع قبل حدث آخر أو قبل لحظة في الماضي، فيساعد على ترتيب الأحداث عند الحكاية. غالبًا يأتي مع when أو before أو after أو already. إذا كان ترتيب الأحداث واضحًا بكلمات مثل first وthen فقد يكفي الماضي البسيط، لكن الماضي التام يجعل الأسبقية صريحة.",
+   "form": "had + past participle · الحدث الأسبق في الماضي التام، والحدث اللاحق في الماضي البسيط",
+   "examples": [
+    {
+     "en": "The train had left before we arrived.",
+     "ar": "كان القطار قد غادر قبل أن نصل."
+    },
+    {
+     "en": "She was tired because she had worked all day.",
+     "ar": "كانت متعبة لأنها عملت طوال اليوم."
+    },
+    {
+     "en": "After he had finished, he called me.",
+     "ar": "بعد أن انتهى، اتصل بي."
+    }
+   ],
+   "mistake": "✗ When I arrived, the film already started بمعنى أنه بدأ قبل وصولي الأوضح: the film had already started. و✗ I had went → ✓ I had gone.",
+   "practice": [
+    {
+     "q": "By the time we got home, Mum ___ (cook) dinner.",
+     "answer": "had cooked",
+     "accept": [
+      "'d cooked"
+     ]
+    },
+    {
+     "q": "He had never flown before he ___ (travel) to Turkey.",
+     "answer": "travelled",
+     "accept": [
+      "traveled"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G2-B1-4",
+   "level": "B1",
+   "title": "وعود وعروض وتوقعات Promises, Offers and Predictions with Will",
+   "explain": "نستخدم will لقرار يُتخذ لحظة الكلام، وللعروض والوعود والطلبات المهذبة والتوقعات العامة عن المستقبل. يأتي بعدها الفعل الأساسي من غير to، ونفيها will not أو won't. أما الخطة المقررة قبل الكلام فغالبًا نستخدم going to، والترتيب المؤكد بموعد نستخدم المضارع المستمر.",
+   "form": "will + base verb · won't + base verb · Will you ...? للطلب المهذب",
+   "examples": [
+    {
+     "en": "I will help you with your bag.",
+     "ar": "سأساعدك في حمل حقيبتك."
+    },
+    {
+     "en": "Don't worry; I won't tell anyone.",
+     "ar": "لا تقلق؛ لن أخبر أحدًا."
+    },
+    {
+     "en": "I think our team will win tomorrow.",
+     "ar": "أعتقد أن فريقنا سيفوز غدًا."
+    }
+   ],
+   "mistake": "✗ I will to call you. → ✓ I will call you. و✗ Will you to open the window? → ✓ Will you open the window?",
+   "practice": [
+    {
+     "q": "The phone is ringing. I ___ answer it. (will / am going to yesterday)",
+     "answer": "will",
+     "accept": [
+      "'ll"
+     ]
+    },
+    {
+     "q": "We ___ not be late, I promise. (will / are)",
+     "answer": "will",
+     "accept": [
+      "'ll"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G2-B1-5",
+   "level": "B1",
+   "title": "التزام ونصيحة واحتمال Modals for Obligation, Advice and Possibility",
+   "explain": "الأفعال الناقصة modals تعبّر عن المعنى لا الزمن وحده: must وhave to للالتزام، should وought to للنصيحة، may وmight للاحتمال أو الإذن الرسمي، can وcould للقدرة أو الطلب. يأتي بعدها فعل أساسي من غير to ما عدا ought to وhave to. تذكّر أن mustn't تعني ممنوعًا، أما don't have to فتعني غير ملزم.",
+   "form": "must/should/may/might/can/could + base verb · ought to + base verb · have to + base verb",
+   "examples": [
+    {
+     "en": "You should rest if you feel ill.",
+     "ar": "ينبغي أن ترتاح إذا شعرت بالمرض."
+    },
+    {
+     "en": "Students must wear the school uniform.",
+     "ar": "يجب على الطلاب ارتداء الزي المدرسي."
+    },
+    {
+     "en": "It might rain later, so take an umbrella.",
+     "ar": "قد تمطر لاحقًا، فخذ مظلة."
+    }
+   ],
+   "mistake": "✗ You must to stop. → ✓ You must stop. و✗ You don't have to smoke هنا بمعنى المنع خطأ؛ الصحيح: You mustn't smoke.",
+   "practice": [
+    {
+     "q": "You ___ see a doctor about that cough. (should / musts)",
+     "answer": "should",
+     "accept": []
+    },
+    {
+     "q": "Visitors ___ not enter this room; it is forbidden. (must / don't have to)",
+     "answer": "must",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-B1-6",
+   "level": "B1",
+   "title": "أسئلة المبني للمجهول Passive Questions",
+   "explain": "في سؤال المبني للمجهول نقدّم الفعل المساعد من be على الفاعل، ونبقي التصريف الثالث بعد الفاعل. الزمن يظهر في صورة be: Is it made? وWas it built? وHas it been finished? نستخدم هذا السؤال عندما يهمنا الشيء أو الحدث أكثر من الفاعل، أو عندما لا نعرف الفاعل.",
+   "form": "Wh-word + be + subject + past participle? · be + subject + past participle?",
+   "examples": [
+    {
+     "en": "When was this bridge built?",
+     "ar": "متى بُني هذا الجسر؟"
+    },
+    {
+     "en": "Is English spoken in your school?",
+     "ar": "هل تُتحدث الإنجليزية في مدرستك؟"
+    },
+    {
+     "en": "Has the room been cleaned yet?",
+     "ar": "هل نُظفت الغرفة بعد؟"
+    }
+   ],
+   "mistake": "✗ When built this bridge? → ✓ When was this bridge built? و✗ Is the homework done by you yesterday? الأصح زمنيًا: Was the homework done yesterday?",
+   "practice": [
+    {
+     "q": "Where ___ these shoes made? (are / is)",
+     "answer": "are",
+     "accept": []
+    },
+    {
+     "q": "___ the window broken last night? (Was / Did)",
+     "answer": "Was",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-B1-7",
+   "level": "B1",
+   "title": "شرط الحقائق والقواعد Zero Conditional for Facts and Rules",
+   "explain": "الشرط الصفري يعبّر عن حقيقة علمية أو قاعدة عامة تحدث دائمًا عند تحقق الشرط، ونستخدم المضارع البسيط في الجزأين. يمكن استبدال when بـ if عندما يكون الحدث مؤكد الحدوث في العادة. لا نستخدم will في جزء النتيجة لأننا لا نتكلم عن مستقبل محدد بل عن قانون ثابت.",
+   "form": "If/When + present simple, present simple",
+   "examples": [
+    {
+     "en": "If you heat ice, it melts.",
+     "ar": "إذا سخّنت الثلج، فإنه يذوب."
+    },
+    {
+     "en": "When the sun sets, it gets dark.",
+     "ar": "عندما تغرب الشمس، يحل الظلام."
+    },
+    {
+     "en": "If students arrive late, they wait outside.",
+     "ar": "إذا وصل الطلاب متأخرين، ينتظرون في الخارج."
+    }
+   ],
+   "mistake": "✗ If you heat water, it will boils. → ✓ If you heat water, it boils. و✗ If it rains, the ground gets wet صحيحة كقاعدة عامة.",
+   "practice": [
+    {
+     "q": "If you mix blue and yellow, you ___ green. (get / will gets)",
+     "answer": "get",
+     "accept": []
+    },
+    {
+     "q": "When I ___ (feel) tired, I go to bed early.",
+     "answer": "feel",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-B1-8",
+   "level": "B1",
+   "title": "روابط الجمل الأساسية Basic Conjunctions: because, so, when and if",
+   "explain": "أدوات الربط توضح العلاقة بين الأفكار: because للسبب، so للنتيجة، when للوقت، if للشرط، but للتناقض، and للإضافة. بعد because تأتي جملة كاملة، أما because of فيأتي بعدها اسم. لا تبدأ النتيجة بـ because، ورتّب السبب والنتيجة بحسب المعنى الذي تريد إبرازه.",
+   "form": "result + because + clause · cause, so + result · because of + noun",
+   "examples": [
+    {
+     "en": "I stayed at home because I was ill.",
+     "ar": "بقيت في البيت لأنني كنت مريضًا."
+    },
+    {
+     "en": "It was raining, so we took a taxi.",
+     "ar": "كان المطر ينهمر، فأخذنا سيارة أجرة."
+    },
+    {
+     "en": "Call me when you arrive.",
+     "ar": "اتصل بي عندما تصل."
+    }
+   ],
+   "mistake": "✗ Because I was ill, so I stayed at home. → ✓ Because I was ill, I stayed at home. / I stayed at home because I was ill. و✗ because of I was ill → ✓ because I was ill.",
+   "practice": [
+    {
+     "q": "The road was closed ___ of the accident. (because / so)",
+     "answer": "because",
+     "accept": []
+    },
+    {
+     "q": "She studied hard, ___ she passed the exam. (so / because)",
+     "answer": "so",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-B1-9",
+   "level": "B1",
+   "title": "كلام يومي مهذب Polite Everyday English and Mild Slang",
+   "explain": "الكلام اليومي المهذب يعتمد على عبارات قصيرة وودودة مثل please وthank you وexcuse me وsorry وcould you...؟ وبعض كلمات الشارع الخفيفة مثل cool بمعنى رائع وkids بمعنى أطفال أو شباب وhang out بمعنى يقضي وقتًا مع الأصدقاء. استخدم العامية مع الأصدقاء فقط، وتجنبها في الامتحان والمقابلات والكتابة الرسمية.",
+   "form": "Could you ... please? · Excuse me / Sorry / Thanks a lot · cool / hang out / kids = كلام غير رسمي",
+   "examples": [
+    {
+     "en": "Excuse me, could you help me, please?",
+     "ar": "عفوًا، هل يمكنك مساعدتي من فضلك؟"
+    },
+    {
+     "en": "Thanks a lot; that was really kind of you.",
+     "ar": "شكرًا جزيلًا؛ كان ذلك لطفًا كبيرًا منك."
+    },
+    {
+     "en": "We usually hang out after school on Thursdays.",
+     "ar": "نقضي وقتًا معًا عادة بعد المدرسة أيام الخميس."
+    }
+   ],
+   "mistake": "✗ Give me your pen في طلب مهذب الأفضل: Could you give me your pen, please? و✗ كتابة gonna وwanna في إجابة رسمية؛ اكتب going to وwant to.",
+   "practice": [
+    {
+     "q": "Choose the polite request: (Give me water. / Could I have some water, please?)",
+     "answer": "Could I have some water, please?",
+     "accept": [
+      "could i have some water please"
+     ]
+    },
+    {
+     "q": "'Hang out' means ___. (spend time together / hang clothes)",
+     "answer": "spend time together",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-B2-1",
+   "level": "B2",
+   "title": "مدة قبل لحظة ماضية Past Perfect Continuous",
+   "explain": "الماضي التام المستمر يركز على مدة نشاط كان مستمرًا حتى لحظة معينة في الماضي، وغالبًا يفسر حالة ظهرت عند تلك اللحظة مثل التعب أو البلل. نستخدمه مع for وsince وall day، ونقارنه بالماضي التام البسيط الذي يركز على إتمام الحدث أو نتيجته لا على مدته.",
+   "form": "had been + verb-ing + for/since · التركيز على المدة قبل لحظة ماضية",
+   "examples": [
+    {
+     "en": "She was exhausted because she had been working all night.",
+     "ar": "كانت منهكة لأنها كانت تعمل طوال الليل."
+    },
+    {
+     "en": "They had been waiting for an hour when the bus arrived.",
+     "ar": "كانوا ينتظرون منذ ساعة عندما وصلت الحافلة."
+    },
+    {
+     "en": "His shoes were muddy; he had been playing football.",
+     "ar": "كان حذاؤه متسخًا بالطين؛ فقد كان يلعب كرة القدم."
+    }
+   ],
+   "mistake": "✗ I had been knowing her for years. → ✓ I had known her for years. لأن know فعل حالة. و✗ She had been work → ✓ She had been working.",
+   "practice": [
+    {
+     "q": "We ___ (drive) for five hours before we stopped.",
+     "answer": "had been driving",
+     "accept": [
+      "'d been driving"
+     ]
+    },
+    {
+     "q": "He was out of breath because he ___ (run).",
+     "answer": "had been running",
+     "accept": [
+      "'d been running"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G2-B2-2",
+   "level": "B2",
+   "title": "حدث جارٍ في المستقبل Future Continuous",
+   "explain": "المستقبل المستمر يصف حدثًا سيكون جاريًا في لحظة محددة في المستقبل، مثل this time tomorrow. يفيد أيضًا للسؤال المهذب عن خطط شخص من دون ضغط، وللأحداث المتوقعة في سياقها الطبيعي. لا تستخدمه مع أفعال الحالة، ولا تخلط بينه وبين قرار لحظي بـ will.",
+   "form": "will be + verb-ing · this time tomorrow / at 8 tonight / all day tomorrow",
+   "examples": [
+    {
+     "en": "This time tomorrow, we will be flying to Istanbul.",
+     "ar": "في مثل هذا الوقت غدًا، سنكون في الطائرة إلى إسطنبول."
+    },
+    {
+     "en": "At nine tonight, I will be revising chemistry.",
+     "ar": "في التاسعة الليلة، سأكون أراجع الكيمياء."
+    },
+    {
+     "en": "Will you be using your car this evening?",
+     "ar": "هل ستستخدم سيارتك هذا المساء؟"
+    }
+   ],
+   "mistake": "✗ I will be knowing the result tomorrow. → ✓ I will know the result tomorrow. و✗ She will be work at noon → ✓ She will be working at noon.",
+   "practice": [
+    {
+     "q": "Don't call at seven; we ___ (have) dinner then.",
+     "answer": "will be having",
+     "accept": [
+      "'ll be having"
+     ]
+    },
+    {
+     "q": "This time next week, he ___ (sit) his final exam.",
+     "answer": "will be sitting",
+     "accept": [
+      "'ll be sitting"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G2-B2-3",
+   "level": "B2",
+   "title": "إتمام قبل موعد نهائي Future Perfect",
+   "explain": "المستقبل التام يعبّر عن حدث سيكون قد اكتمل قبل لحظة أو حدث في المستقبل، وغالبًا يأتي مع by وby the time وbefore. التركيز هنا على الإتمام قبل الموعد النهائي، لا على لحظة البدء. في جملة by the time نستخدم المضارع البسيط للحدث المستقبلي الثاني، لا will.",
+   "form": "will have + past participle + by + time · by the time + present simple",
+   "examples": [
+    {
+     "en": "By June, she will have finished the course.",
+     "ar": "بحلول شهر 6، ستكون قد أنهت الدورة."
+    },
+    {
+     "en": "We will have saved enough money by next year.",
+     "ar": "سنكون قد ادخرنا مالًا كافيًا بحلول العام المقبل."
+    },
+    {
+     "en": "By the time you arrive, dinner will have been cooked.",
+     "ar": "بحلول وقت وصولك، سيكون العشاء قد طُبخ."
+    }
+   ],
+   "mistake": "✗ By tomorrow, I will finished the report. → ✓ By tomorrow, I will have finished the report. و✗ by the time you will arrive → ✓ by the time you arrive.",
+   "practice": [
+    {
+     "q": "By 2030, they ___ (build) the new hospital.",
+     "answer": "will have built",
+     "accept": [
+      "'ll have built"
+     ]
+    },
+    {
+     "q": "She will have left ___ the time we get there. (by / until)",
+     "answer": "by",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-B2-4",
+   "level": "B2",
+   "title": "اختيار الشرط المناسب Choosing the Right Conditional (0–3)",
+   "explain": "اختر نوع الشرط بحسب واقعية الموقف وزمنه: الصفري لحقيقة عامة، الأول لمستقبل محتمل، الثاني لموقف حاضر أو مستقبلي غير واقعي أو متخيل، الثالث لماضٍ لم يحدث ونتخيل نتيجته المختلفة، والمختلط Mixed Conditional يربط شرطًا ماضيًا بنتيجة حاضرة أو العكس. انتبه إلى أن were تُستخدم مع I/he/she في الشرط الثاني الرسمي، وأن would have تأتي في نتيجة الشرط الثالث.",
+   "form": "0: If + present, present · 1: If + present, will · 2: If + past, would · 3: If + had + p.p., would have + p.p. · Mixed: If + had + p.p., would + base (نتيجة حاضرة)",
+   "examples": [
+    {
+     "en": "If it rains tomorrow, we will stay at home.",
+     "ar": "إذا أمطرت غدًا، سنبقى في البيت."
+    },
+    {
+     "en": "If I were rich, I would travel the world.",
+     "ar": "لو كنت غنيًا، لسافرت حول العالم."
+    },
+    {
+     "en": "If you had studied, you would have passed.",
+     "ar": "لو كنت ذاكرت، لكنت نجحت."
+    },
+    {
+     "en": "If I had saved money last year, I would be travelling now.",
+     "ar": "لو كنت ادخرت المال العام الماضي، لكنت مسافرًا الآن."
+    }
+   ],
+   "mistake": "✗ If I would have money, I would buy it. → ✓ If I had money, I would buy it. و✗ If she had left earlier, she would catch the train → ✓ she would have caught the train.",
+   "practice": [
+    {
+     "q": "If he ___ (listen) to me, he would not have made that mistake.",
+     "answer": "had listened",
+     "accept": [
+      "'d listened"
+     ]
+    },
+    {
+     "q": "If I ___ you, I would apologise. (was / were)",
+     "answer": "were",
+     "accept": [
+      "was"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G2-B2-5",
+   "level": "B2",
+   "title": "أوامر وطلبات منقولة Reported Commands and Requests",
+   "explain": "عند نقل أمر أو طلب نستخدم فعلًا ناقلًا مثل tell أو ask ثم مفعولًا ثم مصدرًا بـ to، وفي النفي not to. نختار tell للأمر المباشر، وask للطلب، وadvise للنصيحة، وwarn للتحذير. لا نستخدم said me to، ولا نضع علامات تنصيص لأننا ننقل المعنى لا النص الحرفي.",
+   "form": "tell/ask/advise/warn + person + (not) to + base verb",
+   "examples": [
+    {
+     "en": "The teacher told us to open our books.",
+     "ar": "قال لنا المعلم أن نفتح كتبنا."
+    },
+    {
+     "en": "She asked me not to be late.",
+     "ar": "طلبت مني ألا أتأخر."
+    },
+    {
+     "en": "The doctor advised him to rest for a week.",
+     "ar": "نصحه الطبيب بأن يرتاح لمدة أسبوع."
+    }
+   ],
+   "mistake": "✗ He said me to wait. → ✓ He told me to wait. و✗ She asked to me help her → ✓ She asked me to help her.",
+   "practice": [
+    {
+     "q": "Mum told me ___ (not / touch) the hot pan.",
+     "answer": "not to touch",
+     "accept": []
+    },
+    {
+     "q": "He asked her ___ (close) the window.",
+     "answer": "to close",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-B2-6",
+   "level": "B2",
+   "title": "وصل بحروف جر وwhose Relative Clauses with Prepositions and Whose",
+   "explain": "نستخدم whose للملكية قبل الاسم داخل جملة الوصل، سواء للعاقل أو غير العاقل في الأسلوب الحديث. عندما يرتبط حرف جر بفعل داخل جملة الوصل يمكن تركه في النهاية في الكلام اليومي: the man I talked to، أو تقديمه قبل whom في الأسلوب الرسمي: the man to whom I talked. لا نكرر ضميرًا بعد أداة الوصل.",
+   "form": "whose + noun · the person (who/that) I spoke to · formal: the person to whom I spoke",
+   "examples": [
+    {
+     "en": "I met a student whose father is a doctor.",
+     "ar": "قابلت طالبًا والده طبيب."
+    },
+    {
+     "en": "This is the house that we lived in.",
+     "ar": "هذا هو البيت الذي عشنا فيه."
+    },
+    {
+     "en": "She is the teacher to whom I sent the email.",
+     "ar": "هي المعلمة التي أرسلت إليها البريد الإلكتروني."
+    }
+   ],
+   "mistake": "✗ The boy who his bag is red → ✓ The boy whose bag is red. و✗ the man who I talked to him → ✓ the man who I talked to.",
+   "practice": [
+    {
+     "q": "That is the woman ___ son won the prize. (whose / who)",
+     "answer": "whose",
+     "accept": []
+    },
+    {
+     "q": "The chair ___ you are sitting on is broken. (that / whose)",
+     "answer": "that",
+     "accept": [
+      "which"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G2-B2-7",
+   "level": "B2",
+   "title": "الجيرند فاعلًا والمصدر للغرض Gerund as Subject and Infinitive of Purpose",
+   "explain": "يمكن أن يكون الجيرند فاعلًا للجملة ويعامل معاملة المفرد: Swimming is healthy. أما المصدر بـ to فيعبّر كثيرًا عن الغرض أو الهدف: I came to learn. بعد حروف الجر نستخدم الجيرند، وبعد صفات مثل happy وready وeasy نستخدم المصدر غالبًا. انتبه إلى الفرق بين stop doing يتوقف عن فعل، وstop to do يتوقف ليفعل شيئًا آخر.",
+   "form": "verb-ing + is ... · to + base verb = لكي/بهدف · preposition + verb-ing · adjective + to + base verb",
+   "examples": [
+    {
+     "en": "Reading every day improves your vocabulary.",
+     "ar": "القراءة كل يوم تحسّن مفرداتك."
+    },
+    {
+     "en": "I went to the library to borrow a dictionary.",
+     "ar": "ذهبت إلى المكتبة لأستعير قاموسًا."
+    },
+    {
+     "en": "She is good at solving problems.",
+     "ar": "هي بارعة في حل المشكلات."
+    }
+   ],
+   "mistake": "✗ To reading is useful كفاعل عام الأفضل: Reading is useful. و✗ I came here for learn → ✓ I came here to learn.",
+   "practice": [
+    {
+     "q": "___ (Learn) a language takes time and patience.",
+     "answer": "Learning",
+     "accept": []
+    },
+    {
+     "q": "He saved money ___ buy a laptop. (to / for to)",
+     "answer": "to",
+     "accept": [
+      "in order to"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G2-B2-8",
+   "level": "B2",
+   "title": "أفعال مركبة قابلة وغير قابلة للفصل Separable and Inseparable Phrasal Verbs",
+   "explain": "في الفعل المركب القابل للفصل يمكن وضع المفعول الاسم قبل الحرف أو بعده، لكن الضمير يأتي قبل الحرف حتمًا: turn it off. أما غير القابل للفصل فيبقى معًا ويأتي المفعول بعده: look after the baby وlook after her. بعض الأفعال المركبة لها ثلاثة أجزاء مثل put up with يتحمل وlook forward to يتطلع إلى، ويأتي بعد to جيرند.",
+   "form": "separable: turn off the light / turn the light off / turn it off · inseparable: look after her",
+   "examples": [
+    {
+     "en": "Please pick up your clothes. / Please pick them up.",
+     "ar": "من فضلك التقط ملابسك. / التقطها."
+    },
+    {
+     "en": "Who looks after your little brother?",
+     "ar": "من يعتني بأخيك الصغير؟"
+    },
+    {
+     "en": "I look forward to meeting you soon.",
+     "ar": "أتطلع إلى لقائك قريبًا."
+    }
+   ],
+   "mistake": "✗ Turn off it. → ✓ Turn it off. و✗ I look forward to meet you → ✓ I look forward to meeting you لأن to هنا حرف جر.",
+   "practice": [
+    {
+     "q": "The meeting was put ___. We will hold it next week. (off / after)",
+     "answer": "off",
+     "accept": []
+    },
+    {
+     "q": "She turned ___ the job because the salary was low. (down / after)",
+     "answer": "down",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-B2-9",
+   "level": "B2",
+   "title": "النفي والأسئلة عبر الأزمنة Negation and Questions Across Tenses",
+   "explain": "يبقى الفعل الرئيسي في صورته الأساسية بعد do/does/did في النفي والسؤال، بينما تحمل الأداة المساعدة الزمن والفاعل. في الأزمنة التامة والمستمرة والمبني للمجهول نقدّم أول فعل مساعد فقط في السؤال. لا نستخدم نفيين في الجملة القياسية، فلا نقول I don't know nothing بل I don't know anything.",
+   "form": "do/does/did + subject + base verb? · subject + do/does/did + not + base verb · أول مساعد يتصدر السؤال",
+   "examples": [
+    {
+     "en": "Did she finish the report yesterday?",
+     "ar": "هل أنهت التقرير أمس؟"
+    },
+    {
+     "en": "He does not drive to work.",
+     "ar": "هو لا يقود السيارة إلى العمل."
+    },
+    {
+     "en": "Have they been waiting long?",
+     "ar": "هل ينتظرون منذ وقت طويل؟"
+    }
+   ],
+   "mistake": "✗ Does he goes to school? → ✓ Does he go to school? و✗ I didn't saw him → ✓ I didn't see him.",
+   "practice": [
+    {
+     "q": "___ she speak French? (Does / Do)",
+     "answer": "Does",
+     "accept": []
+    },
+    {
+     "q": "They ___ not understand the question. (did / does)",
+     "answer": "did",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-C1-1",
+   "level": "C1",
+   "title": "مدة حتى لحظة مستقبلية Future Perfect Continuous",
+   "explain": "المستقبل التام المستمر يركز على مدة نشاط سيظل مستمرًا حتى لحظة محددة في المستقبل، ويأتي غالبًا مع by وfor وsince. الفرق بينه وبين المستقبل التام البسيط أن المستمر يبرز طول المدة والاستمرار، بينما البسيط يبرز إتمام الحدث أو عدد المرات. لا يُستخدم عادة مع أفعال الحالة.",
+   "form": "will have been + verb-ing + for/by · التركيز على مدة حتى نقطة مستقبلية",
+   "examples": [
+    {
+     "en": "By December, I will have been learning English for two years.",
+     "ar": "بحلول شهر 12، سأكون أتعلم الإنجليزية منذ سنتين."
+    },
+    {
+     "en": "She will have been working here for a decade by 2030.",
+     "ar": "ستكون تعمل هنا منذ عشر سنوات بحلول عام 2030."
+    },
+    {
+     "en": "By midnight, they will have been travelling for twelve hours.",
+     "ar": "بحلول منتصف الليل، سيكونون مسافرين منذ اثنتي عشرة ساعة."
+    }
+   ],
+   "mistake": "✗ By June, I will have been knowing him for years. → ✓ I will have known him for years. و✗ will have been work → ✓ will have been working.",
+   "practice": [
+    {
+     "q": "By next month, we ___ (live) here for five years.",
+     "answer": "will have been living",
+     "accept": [
+      "'ll have been living"
+     ]
+    },
+    {
+     "q": "At six, she will have been studying ___ four hours. (for / since)",
+     "answer": "for",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-C1-2",
+   "level": "C1",
+   "title": "مبني مجهول تقريري Reporting Passives",
+   "explain": "المبني للمجهول التقريري ينقل رأيًا أو معلومة من مصدر غير محدد بأسلوب رسمي وحذر. الصيغة الأولى: It is said/believed/thought that...، والثانية: فاعل + is said/believed to + مصدر. عند الإشارة إلى حدث سابق للقول نستخدم المصدر التام to have + تصريف ثالث.",
+   "form": "It is said/believed that + clause · subject + is said/believed to + base verb / to have + p.p.",
+   "examples": [
+    {
+     "en": "It is believed that the bridge is unsafe.",
+     "ar": "يُعتقد أن الجسر غير آمن."
+    },
+    {
+     "en": "The company is expected to announce higher profits.",
+     "ar": "من المتوقع أن تعلن الشركة عن أرباح أعلى."
+    },
+    {
+     "en": "He is thought to have left the country last week.",
+     "ar": "يُعتقد أنه غادر البلاد الأسبوع الماضي."
+    }
+   ],
+   "mistake": "✗ It is said that he is honest صحيحة، أما ✗ He is said that he is honest فخاطئة؛ الصحيح: He is said to be honest. و✗ is believed to left → ✓ is believed to have left.",
+   "practice": [
+    {
+     "q": "The missing documents are believed ___ (destroy) in the fire.",
+     "answer": "to have been destroyed",
+     "accept": []
+    },
+    {
+     "q": "___ is reported that prices will rise again. (It / There)",
+     "answer": "It",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-C1-3",
+   "level": "C1",
+   "title": "روابط التباين والسبب والنتيجة Linkers for Contrast, Cause and Result",
+   "explain": "اختر الرابط بحسب العلاقة والتركيب الذي يليه: although وeven though يليهما جملة، despite وin spite of يليهما اسم أو جيرند، because يليها سبب في جملة، due to يليها اسم، therefore وconsequently يبدآن نتيجة في جملة جديدة أو بعد فاصلة منقوطة. لا تجمع although مع but في الجملة نفسها في الإنجليزية القياسية.",
+   "form": "although/even though + clause · despite/in spite of + noun/verb-ing · because + clause · due to + noun · therefore/consequently + result",
+   "examples": [
+    {
+     "en": "Although it was expensive, we bought the equipment.",
+     "ar": "رغم أنه كان غاليًا، اشترينا المعدات."
+    },
+    {
+     "en": "Despite the rain, the match continued.",
+     "ar": "رغم المطر، استمرت المباراة."
+    },
+    {
+     "en": "The road was icy; therefore, drivers slowed down.",
+     "ar": "كان الطريق جليديًا؛ لذلك أبطأ السائقون."
+    }
+   ],
+   "mistake": "✗ Although it was late, but we continued. → ✓ Although it was late, we continued. و✗ Despite it rained → ✓ Despite the rain / Although it rained.",
+   "practice": [
+    {
+     "q": "___ working hard, she did not pass. (Despite / Although)",
+     "answer": "Despite",
+     "accept": [
+      "In spite of"
+     ]
+    },
+    {
+     "q": "He missed the bus; ___, he arrived late. (therefore / because)",
+     "answer": "therefore",
+     "accept": [
+      "consequently",
+      "as a result"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G2-C1-4",
+   "level": "C1",
+   "title": "متلازمات فعل وحرف جر Verb + Preposition Collocations",
+   "explain": "كثير من الأفعال ترتبط بحرف جر ثابت يجب حفظه مع الفعل كوحدة واحدة: depend on, consist of, apologise for, apply for, succeed in, prevent someone from. بعد حرف الجر يأتي اسم أو جيرند، ولا نترجم الحرف من العربية حرفيًا. تعلّم المتلازمة داخل مثال كامل يقلل أخطاء مثل discuss about.",
+   "form": "depend on · consist of · apologise for · apply for · succeed in + verb-ing · prevent ... from + verb-ing",
+   "examples": [
+    {
+     "en": "Our success depends on careful planning.",
+     "ar": "يعتمد نجاحنا على التخطيط الدقيق."
+    },
+    {
+     "en": "She apologised for arriving late.",
+     "ar": "اعتذرت عن وصولها متأخرة."
+    },
+    {
+     "en": "The team succeeded in solving the problem.",
+     "ar": "نجح الفريق في حل المشكلة."
+    }
+   ],
+   "mistake": "✗ We discussed about the plan. → ✓ We discussed the plan. و✗ It depends of the weather → ✓ It depends on the weather.",
+   "practice": [
+    {
+     "q": "The course consists ___ five units. (of / from)",
+     "answer": "of",
+     "accept": []
+    },
+    {
+     "q": "He applied ___ a scholarship last month. (for / to)",
+     "answer": "for",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-C1-5",
+   "level": "C1",
+   "title": "تعبيرات اصطلاحية في السياق Common Idioms in Context",
+   "explain": "التعبير الاصطلاحي معناه الكلي لا يُفهم من ترجمة كل كلمة، لذلك يُحفظ مع موقف يوضح استخدامه. من الأمثلة الشائعة: break the ice يخفف التوتر في بداية لقاء، piece of cake شيء سهل جدًا، under the weather يشعر بتوعك، hit the books يبدأ المذاكرة بجد. استخدم التعبيرات باعتدال وفي السياق غير الرسمي المناسب.",
+   "form": "break the ice · a piece of cake · under the weather · hit the books · cost an arm and a leg",
+   "examples": [
+    {
+     "en": "A short game helped break the ice at the workshop.",
+     "ar": "ساعدت لعبة قصيرة على تخفيف التوتر في بداية الورشة."
+    },
+    {
+     "en": "The first exercise was a piece of cake.",
+     "ar": "كان التمرين الأول سهلًا جدًا."
+    },
+    {
+     "en": "I am feeling under the weather today.",
+     "ar": "أشعر بتوعك اليوم."
+    }
+   ],
+   "mistake": "✗ ترجمة piece of cake حرفيًا في هذا السياق خطأ؛ معناها «سهل جدًا». و✗ الإكثار من التعبيرات في تقرير رسمي يجعل الأسلوب غير مناسب.",
+   "practice": [
+    {
+     "q": "'Cost an arm and a leg' means ___. (be very expensive / hurt your body)",
+     "answer": "be very expensive",
+     "accept": [
+      "very expensive",
+      "cost a lot"
+     ]
+    },
+    {
+     "q": "Exams are near, so I need to hit the ___. (books / road)",
+     "answer": "books",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-C1-6",
+   "level": "C1",
+   "title": "نفي وأسئلة منفية متقدمة Advanced Negation and Negative Questions",
+   "explain": "السؤال المنفي يعبّر غالبًا عن دهشة أو توقع أو طلب تأكيد: Haven't you finished yet? والإجابة تعتمد على الحقيقة لا على صيغة السؤال. كلمات مثل hardly وscarcely وrarely وnever تحمل معنى النفي فلا نضيف not أخرى. انتبه إلى الفرق بين not all ليست كلها، وnone لا شيء منها إطلاقًا.",
+   "form": "Haven't/Isn't/Didn't + subject ...? · hardly/rarely/never + فعل مثبت الصيغة · not all ≠ none",
+   "examples": [
+    {
+     "en": "Haven't you seen this film before?",
+     "ar": "ألم تشاهد هذا الفيلم من قبل؟"
+    },
+    {
+     "en": "She hardly ever complains.",
+     "ar": "هي نادرًا ما تشتكي."
+    },
+    {
+     "en": "Not all students passed the test.",
+     "ar": "لم ينجح كل الطلاب في الاختبار."
+    }
+   ],
+   "mistake": "✗ She doesn't hardly ever complain. → ✓ She hardly ever complains. و✗ I don't know nothing في القياسية → ✓ I don't know anything.",
+   "practice": [
+    {
+     "q": "___ you coming with us? I thought you were. (Aren't / Are)",
+     "answer": "Aren't",
+     "accept": [
+      "Are you not"
+     ]
+    },
+    {
+     "q": "He ___ ever eats meat. (hardly / doesn't hardly)",
+     "answer": "hardly",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-C1-7",
+   "level": "C1",
+   "title": "صفات متدرجة ومطلقة Gradable and Ungradable Adjectives",
+   "explain": "الصفات المتدرجة مثل big وtired وinteresting تقبل very وrather وmore لأن لها درجات. الصفات المطلقة أو القصوى مثل huge وexhausted وfascinating تحمل معنى قويًا أصلًا، فتناسبها absolutely وcompletely وtotally أكثر من very. اختيار الظرف المناسب يجعل كلامك طبيعيًا ودقيقًا في الشدة.",
+   "form": "very/rather/quite + gradable adjective · absolutely/completely + ungradable adjective",
+   "examples": [
+    {
+     "en": "The room is very big.",
+     "ar": "الغرفة كبيرة جدًا."
+    },
+    {
+     "en": "The room is absolutely huge.",
+     "ar": "الغرفة ضخمة تمامًا."
+    },
+    {
+     "en": "I was completely exhausted after the journey.",
+     "ar": "كنت منهكًا تمامًا بعد الرحلة."
+    }
+   ],
+   "mistake": "✗ very exhausted في الاستخدام الدقيق الأفضل: absolutely/completely exhausted. و✗ absolutely big → ✓ very big أو absolutely huge.",
+   "practice": [
+    {
+     "q": "The film was absolutely ___. (fascinating / interesting)",
+     "answer": "fascinating",
+     "accept": []
+    },
+    {
+     "q": "It is ___ cold today; take a coat. (very / absolutely)",
+     "answer": "very",
+     "accept": [
+      "rather",
+      "quite"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G2-C1-8",
+   "level": "C1",
+   "title": "صفة وحرف جر Adjective + Preposition Patterns",
+   "explain": "كثير من الصفات ترتبط بحرف جر محدد: interested in, good at, afraid of, responsible for, different from, married to, keen on. بعد حرف الجر يأتي اسم أو جيرند. احفظ الصفة مع حرفها ومثالها، ولا تترجم الحرف من العربية، فالإنجليزية تقول good at English لا good in English بهذا المعنى.",
+   "form": "interested in · good/bad at · afraid of · responsible for · different from · keen on + noun/verb-ing",
+   "examples": [
+    {
+     "en": "She is interested in learning Turkish.",
+     "ar": "هي مهتمة بتعلم التركية."
+    },
+    {
+     "en": "He is responsible for training new staff.",
+     "ar": "هو مسؤول عن تدريب الموظفين الجدد."
+    },
+    {
+     "en": "This method is different from the old one.",
+     "ar": "هذه الطريقة مختلفة عن القديمة."
+    }
+   ],
+   "mistake": "✗ I am good in maths. → ✓ I am good at maths. و✗ She is married with a doctor → ✓ She is married to a doctor.",
+   "practice": [
+    {
+     "q": "Are you afraid ___ spiders? (of / from)",
+     "answer": "of",
+     "accept": []
+    },
+    {
+     "q": "They are keen ___ playing chess. (on / in)",
+     "answer": "on",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-C1-9",
+   "level": "C1",
+   "title": "مصدر تام ومستمر Perfect and Continuous Infinitives",
+   "explain": "المصدر البسيط to do يشير غالبًا إلى حدث في الزمن نفسه أو بعده، والمصدر المستمر to be doing يركز على حدث جارٍ وقت الإشارة إليه، والمصدر التام to have done يشير إلى حدث سابق. تظهر هذه الصيغ بعد أفعال مثل seem وappear وclaim وبعد الصفات، وتساعد على ترتيب الأحداث بدقة من غير جملة زمنية طويلة.",
+   "form": "to + base · to be + verb-ing · to have + past participle · to have been + verb-ing",
+   "examples": [
+    {
+     "en": "She seems to be working hard today.",
+     "ar": "يبدو أنها تعمل بجد اليوم."
+    },
+    {
+     "en": "He claims to have met the president.",
+     "ar": "يدّعي أنه قابل الرئيس."
+    },
+    {
+     "en": "They appear to have been waiting for hours.",
+     "ar": "يبدو أنهم ينتظرون منذ ساعات."
+    }
+   ],
+   "mistake": "✗ He claims to met her yesterday. → ✓ He claims to have met her yesterday. و✗ She seems be tired → ✓ She seems to be tired.",
+   "practice": [
+    {
+     "q": "The house appears ___ (be) empty.",
+     "answer": "to be",
+     "accept": []
+    },
+    {
+     "q": "She is proud ___ (pass) the exam last year.",
+     "answer": "to have passed",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-C2-1",
+   "level": "C2",
+   "title": "ترقيم متقدم Advanced Punctuation",
+   "explain": "الفاصلة المنقوطة تربط جملتين مستقلتين وثيقتي الصلة، والنقطتان الرأسيتان تقدّمان شرحًا أو قائمة أو اقتباسًا، والشرطة الطويلة تضيف تعليقًا أو مقاطعة بأسلوب أخف من القوسين. لا تضع فاصلة بين الفاعل والفعل، ولا تستخدم الفاصلة وحدها لربط جملتين مستقلتين في الكتابة الرسمية.",
+   "form": "clause; clause · clause: list/explanation · clause — comment — clause",
+   "examples": [
+    {
+     "en": "The task was difficult; however, we completed it on time.",
+     "ar": "كانت المهمة صعبة؛ ومع ذلك أكملناها في الوقت المحدد."
+    },
+    {
+     "en": "Bring three things: a notebook, a pen and your ID card.",
+     "ar": "أحضر ثلاثة أشياء: دفترًا وقلمًا وبطاقة هويتك."
+    },
+    {
+     "en": "The result — surprising to everyone — changed our plans.",
+     "ar": "النتيجة — التي فاجأت الجميع — غيّرت خططنا."
+    }
+   ],
+   "mistake": "✗ The students, passed the exam. → ✓ The students passed the exam. و✗ It was late, we went home في الرسمية → ✓ It was late, so we went home. / It was late; we went home.",
+   "practice": [
+    {
+     "q": "Choose the correct punctuation: (She was tired; she went to bed. / She was tired, she went to bed.)",
+     "answer": "She was tired; she went to bed.",
+     "accept": [
+      "she was tired; she went to bed"
+     ]
+    },
+    {
+     "q": "Which mark introduces a list? (colon / semicolon)",
+     "answer": "colon",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-C2-2",
+   "level": "C2",
+   "title": "ترتيب المعلومات والتركيز Information Order and End Focus",
+   "explain": "تميل الإنجليزية إلى وضع المعلومة المعروفة في بداية الجملة والمعلومة الجديدة أو الأهم في نهايتها، وهو ما يسمى التركيز في النهاية. كما تفضل وضع العناصر الطويلة والمعقدة في النهاية حتى لا تعيق فهم الجملة. إعادة ترتيب المعلومات لا تغيّر الحقيقة، لكنها تغيّر ما يبرز للقارئ وما يبدو طبيعيًا في السياق.",
+   "form": "known information → new/important information · short elements before long, complex elements",
+   "examples": [
+    {
+     "en": "The new library was opened by the minister last week.",
+     "ar": "افتتح الوزير المكتبة الجديدة الأسبوع الماضي."
+    },
+    {
+     "en": "What surprised us most was her calm answer.",
+     "ar": "أكثر ما فاجأنا كان إجابتها الهادئة."
+    },
+    {
+     "en": "I gave the documents to the officer in charge of admissions.",
+     "ar": "أعطيت المستندات إلى الموظف المسؤول عن القبول."
+    }
+   ],
+   "mistake": "✗ I gave to the officer in charge of admissions the documents ترتيب ثقيل؛ الأفضل وضع المفعول القصير أولًا: I gave the documents to the officer in charge of admissions.",
+   "practice": [
+    {
+     "q": "Choose the natural order: (She sent to her teacher a long email. / She sent a long email to her teacher.)",
+     "answer": "She sent a long email to her teacher.",
+     "accept": [
+      "she sent a long email to her teacher"
+     ]
+    },
+    {
+     "q": "In end focus, the most important new information usually comes ___. (at the end / in the middle)",
+     "answer": "at the end",
+     "accept": [
+      "at end",
+      "last"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G2-C2-3",
+   "level": "C2",
+   "title": "أفعال مركبة مقابل رسمية Phrasal Verbs and Formal Alternatives",
+   "explain": "كثير من الأفعال المركبة شائع في الكلام والكتابة العامة، بينما تفضل الكتابة الأكاديمية والرسمية فعلًا واحدًا أدق: put off مقابل postpone، find out مقابل discover، deal with مقابل address/handle، bring about مقابل cause. الاختيار ليس صوابًا وخطأ مطلقًا، بل ملاءمة للسجل والجمهور، وبعض الأفعال المركبة مقبول تمامًا في الكتابة الحديثة.",
+   "form": "put off = postpone · find out = discover · deal with = address · bring about = cause · look into = investigate",
+   "examples": [
+    {
+     "en": "The meeting was postponed until Monday.",
+     "ar": "أُجّل الاجتماع حتى يوم الاثنين."
+    },
+    {
+     "en": "Researchers discovered a new pattern in the data.",
+     "ar": "اكتشف الباحثون نمطًا جديدًا في البيانات."
+    },
+    {
+     "en": "The report addresses the problem of water waste.",
+     "ar": "يتناول التقرير مشكلة هدر المياه."
+    }
+   ],
+   "mistake": "✗ في بحث أكاديمي: The change brought about a lot of stuff أسلوب ضعيف؛ الأفضل: The change caused significant economic disruption. و✗ postpone off → ✓ postpone / put off.",
+   "practice": [
+    {
+     "q": "Choose the formal alternative to 'look into': (investigate / look at)",
+     "answer": "investigate",
+     "accept": []
+    },
+    {
+     "q": "'Put off' is closest in meaning to ___. (postpone / cancel forever)",
+     "answer": "postpone",
+     "accept": [
+      "delay"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G2-C2-4",
+   "level": "C2",
+   "title": "تعبيرات اصطلاحية دقيقة Nuanced Idioms and Fixed Expressions",
+   "explain": "في المستوى المتقدم لا يكفي معرفة معنى التعبير، بل درجته وسجله وسياقه: a blessing in disguise نعمة في صورة مشكلة، bite the bullet يتحمل موقفًا صعبًا بشجاعة، the ball is in your court الدور عليك لاتخاذ الخطوة التالية، once in a blue moon نادرًا جدًا. استخدم تعبيرًا واحدًا مناسبًا بدل حشد تعبيرات كثيرة يبدو مصطنعًا.",
+   "form": "a blessing in disguise · bite the bullet · the ball is in your court · once in a blue moon · by the book",
+   "examples": [
+    {
+     "en": "Losing that job was a blessing in disguise; it led to a better one.",
+     "ar": "كان فقدان تلك الوظيفة نعمة مقنّعة؛ فقد أدى إلى وظيفة أفضل."
+    },
+    {
+     "en": "I have made my offer, so the ball is in your court.",
+     "ar": "قدمت عرضي، فالدور عليك الآن."
+    },
+    {
+     "en": "We eat out once in a blue moon.",
+     "ar": "نأكل خارج البيت نادرًا جدًا."
+    }
+   ],
+   "mistake": "✗ ترجمة the ball is in your court حرفيًا تفسد المعنى؛ المقصود أن الخطوة التالية مسؤولية الطرف الآخر. و✗ استخدام تعبيرات كثيرة في فقرة واحدة يضعف الأسلوب.",
+   "practice": [
+    {
+     "q": "'Once in a blue moon' means ___. (very rarely / every month)",
+     "answer": "very rarely",
+     "accept": [
+      "rarely",
+      "very seldom"
+     ]
+    },
+    {
+     "q": "He decided to bite the ___ and tell his boss the truth. (bullet / book)",
+     "answer": "bullet",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-C2-5",
+   "level": "C2",
+   "title": "متلازمات أكاديمية Academic Collocations",
+   "explain": "المتلازمة هي كلمات تتوافق طبيعيًا معًا، واختيار الفعل الصحيح مع الاسم يميز الكتابة المتقدمة: conduct research, draw a conclusion, raise a question, play a role, meet a deadline, pose a challenge. لا تترجم الفعل من العربية حرفيًا، واحفظ الاسم مع أفعاله الشائعة وصفاته في أمثلة من مجالك.",
+   "form": "conduct research · draw a conclusion · raise a question · play a role · meet a deadline · pose a challenge",
+   "examples": [
+    {
+     "en": "The study raises an important question about access.",
+     "ar": "تثير الدراسة سؤالًا مهمًا عن إمكانية الوصول."
+    },
+    {
+     "en": "We need to meet the deadline for the application.",
+     "ar": "نحتاج إلى الالتزام بالموعد النهائي للتقديم."
+    },
+    {
+     "en": "Education plays a central role in development.",
+     "ar": "يلعب التعليم دورًا محوريًا في التنمية."
+    }
+   ],
+   "mistake": "✗ make a research → ✓ conduct/do research. و✗ do a conclusion → ✓ draw/reach a conclusion.",
+   "practice": [
+    {
+     "q": "Scientists ___ research into renewable energy. (conduct / make a)",
+     "answer": "conduct",
+     "accept": [
+      "do"
+     ]
+    },
+    {
+     "q": "This decision may ___ a serious challenge. (pose / play)",
+     "answer": "pose",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-C2-6",
+   "level": "C2",
+   "title": "لغة الشارع والسجل Slang, Register and Appropriateness",
+   "explain": "لغة الشارع تتغير بسرعة وتختلف بحسب البلد والعمر والمجموعة، وفهمها مفيد للاستماع والأفلام، لكن استخدامها يحتاج حذرًا. كلمات مثل awesome وcool مقبولة على نطاق واسع في الكلام غير الرسمي، أما الاختصارات والشتائم والتعبيرات المحلية الضيقة فقد تبدو غير مهنية أو مسيئة. في المقابلة والامتحان والبريد الرسمي اختر الإنجليزية القياسية الواضحة.",
+   "form": "informal: cool / awesome / hang out · formal: excellent / impressive / spend time together · تجنب الشتائم والاختصارات في الرسمي",
+   "examples": [
+    {
+     "en": "That was an awesome performance.",
+     "ar": "كان ذلك أداءً رائعًا."
+    },
+    {
+     "en": "We were impressed by the performance.",
+     "ar": "أُعجبنا بالأداء."
+    },
+    {
+     "en": "Let us meet to discuss the proposal.",
+     "ar": "لنتقابل لمناقشة المقترح."
+    }
+   ],
+   "mistake": "✗ كتابة Hey, gonna send u the file في بريد رسمي؛ الأفضل: I am writing to send you the file. و✗ تقليد عامية لا تعرف درجتها قد يسيء من دون قصد.",
+   "practice": [
+    {
+     "q": "Choose the formal version: (I wanna ask about the course. / I would like to ask about the course.)",
+     "answer": "I would like to ask about the course.",
+     "accept": [
+      "i would like to ask about the course"
+     ]
+    },
+    {
+     "q": "Slang is safest ___. (with close friends / in a job interview)",
+     "answer": "with close friends",
+     "accept": []
+    }
+   ]
+  },
+  {
+   "id": "G2-C2-7",
+   "level": "C2",
+   "title": "روابط دقيقة للاستنتاج والتنازل Subtle Linkers for Concession and Inference",
+   "explain": "روابط المستوى المتقدم تضبط علاقة الأفكار بدقة: nevertheless وnonetheless تقدّمان تنازلًا بمعنى رغم ذلك، hence وthus تشيران إلى نتيجة منطقية، whereas وwhile تقارنان بين موقفين، insofar as تحدد حدود صحة الكلام. يأتي بعد nevertheless جملة كاملة، ولا تُستخدم despite بالتركيب نفسه لأنها تحتاج اسمًا أو جيرند.",
+   "form": "nevertheless/nonetheless + clause · hence/thus + result · whereas/while + contrast · insofar as + clause",
+   "examples": [
+    {
+     "en": "The evidence is limited; nevertheless, it is useful.",
+     "ar": "الأدلة محدودة؛ ومع ذلك فهي مفيدة."
+    },
+    {
+     "en": "Demand rose sharply; hence, prices increased.",
+     "ar": "ارتفع الطلب بشدة؛ ومن ثم زادت الأسعار."
+    },
+    {
+     "en": "He prefers working alone, whereas his sister enjoys teamwork.",
+     "ar": "يفضل العمل وحده، بينما تستمتع أخته بالعمل الجماعي."
+    }
+   ],
+   "mistake": "✗ Despite, the plan worked. → ✓ Nevertheless, the plan worked. / Despite the problems, the plan worked. و✗ whereas بمعنى لأن خطأ؛ معناها بينما للمقارنة.",
+   "practice": [
+    {
+     "q": "The method is expensive; ___, it saves time. (nevertheless / despite)",
+     "answer": "nevertheless",
+     "accept": [
+      "nonetheless",
+      "however"
+     ]
+    },
+    {
+     "q": "She is cautious, ___ her brother takes risks. (whereas / because)",
+     "answer": "whereas",
+     "accept": [
+      "while"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G2-C2-8",
+   "level": "C2",
+   "title": "تصريفات شاذة وبدائل Rare Irregular and Variant Verb Forms",
+   "explain": "بعض الأفعال لها صورتان مقبولتان في الماضي أو التصريف الثالث بحسب اللهجة أو الأسلوب: learnt/learned, burnt/burned, dreamed/dreamt، وغالبًا تميل البريطانية إلى t في بعضها والأمريكية إلى ed، مع فروق دقيقة في الاستخدام. أفعال أخرى يتغير معناها بحسب الصيغة، مثل hung بمعنى علّق شيئًا وhanged بمعنى أُعدم شنقًا في السياق القانوني. اختر صورة واحدة واتسق معها في النص.",
+   "form": "learnt/learned · burnt/burned · dreamed/dreamt · hang–hung–hung (شيء) / hang–hanged–hanged (إعدام)",
+   "examples": [
+    {
+     "en": "She learned English through daily practice.",
+     "ar": "تعلمت الإنجليزية بالممارسة اليومية."
+    },
+    {
+     "en": "They hung the picture above the desk.",
+     "ar": "علّقوا الصورة فوق المكتب."
+    },
+    {
+     "en": "The toast was burnt, so we made fresh slices.",
+     "ar": "احترق الخبز المحمص، فأعددنا شرائح جديدة."
+    }
+   ],
+   "mistake": "✗ They hanged the picture. → ✓ They hung the picture. و✗ خلط learnt وlearned في النص نفسه من غير سبب يضعف الاتساق.",
+   "practice": [
+    {
+     "q": "He ___ the map on the wall. (hung / hanged)",
+     "answer": "hung",
+     "accept": []
+    },
+    {
+     "q": "Choose a correct past form of 'learn': (learned / learnned)",
+     "answer": "learned",
+     "accept": [
+      "learnt"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G2-C2-9",
+   "level": "C2",
+   "title": "تراكيب غير شخصية وإبعاد Impersonal Structures and Distancing",
+   "explain": "التراكيب غير الشخصية تقلل التركيز على المتكلم وتقدّم الحكم بحذر وموضوعية: It appears that..., It is widely recognised that..., There seems to be...، واستخدام المبني للمجهول أو الاسم بدل الفعل. هذا الأسلوب مناسب للبحث والتقارير، لكن الإفراط فيه يجعل الكلام غامضًا، فوضّح الفاعل عندما تكون المسؤولية مهمة.",
+   "form": "It appears/seems that ... · It is recognised that ... · There seems to be ... · passive/nominal style",
+   "examples": [
+    {
+     "en": "It appears that demand is increasing.",
+     "ar": "يبدو أن الطلب يتزايد."
+    },
+    {
+     "en": "There seems to be a problem with the data.",
+     "ar": "يبدو أن هناك مشكلة في البيانات."
+    },
+    {
+     "en": "It is widely recognised that early support improves outcomes.",
+     "ar": "من المعترف به على نطاق واسع أن الدعم المبكر يحسّن النتائج."
+    }
+   ],
+   "mistake": "✗ It seems to be a problem with the data تركيب غير دقيق هنا؛ الأفضل: There seems to be a problem with the data. و✗ إخفاء الفاعل عند محاسبة مسؤول محدد يضعف الوضوح.",
+   "practice": [
+    {
+     "q": "___ seems to be a mistake in the report. (There / It is)",
+     "answer": "There",
+     "accept": []
+    },
+    {
+     "q": "It ___ that prices are falling. (appears / appear)",
+     "answer": "appears",
+     "accept": []
+    }
+   ]
   }
  ],
  "exercises": [
