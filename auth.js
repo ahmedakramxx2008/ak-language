@@ -13,14 +13,45 @@ const ar=()=>{const b=bridge();return !b||b.get().lang==='ar'};
 const t=(a,e)=>ar()?a:e;
 let fb=null,user=null,profile=null,ready=false,loadError=false,syncTimer=null,syncing=false,pendingSync=false,hydratedUid=null;
 let myMemberships=[],myClasses=[],classMembers={};
+const PENDING_ROLE_KEY='ak_pending_role_v1';
+let authEpoch=0,hydratePromise=null,hydrateUid=null;
+let syncState='idle',syncError='',lastSyncAt='';
+function setSyncState(state,error=''){
+  syncState=state;syncError=error;
+  if(state==='ok')lastSyncAt=new Date().toLocaleTimeString(ar()?'ar-EG':'en-GB',{hour:'2-digit',minute:'2-digit'});
+  const el=document.getElementById('syncStatus');if(el)el.textContent=syncStatusText();
+}
+function syncStatusText(){
+  if(syncState==='syncing')return t('جاري حفظ تقدمك في حسابك…','Saving your progress to your account…');
+  if(syncState==='error')return t('آخر حفظ سحابي ما نجحش. تقدمك محفوظ على الجهاز، وهنحاول تاني مع أي تغيير أو تحديث للصفحة.','The last cloud save failed. Your progress is saved on this device and we will retry on the next change or refresh.');
+  if(syncState==='ok')return t('تقدمك محفوظ في حسابك','Your progress is saved to your account')+(lastSyncAt?' · '+lastSyncAt:'');
+  return t('تقدمك بيتحفظ في حسابك تلقائيًا بعد كل تغيير.','Your progress saves to your account automatically after each change.');
+}
+function savePendingRole(email,name,role){
+  try{localStorage.setItem(PENDING_ROLE_KEY,JSON.stringify({
+    email:String(email||'').trim().toLowerCase(),name:String(name||'').slice(0,80),
+    role:role==='teacher'?'teacher':'student',createdAt:Date.now()}))}catch(e){}
+}
+function pendingRoleFor(u){
+  try{const x=JSON.parse(localStorage.getItem(PENDING_ROLE_KEY)||'null');
+    if(x&&u&&x.email===String(u.email||'').trim().toLowerCase()
+      &&['student','teacher'].includes(x.role))return x;
+  }catch(e){}
+  return null;
+}
+function clearPendingRole(u){
+  const x=pendingRoleFor(u);if(x)try{localStorage.removeItem(PENDING_ROLE_KEY)}catch(e){}
+}
 
 function summaryOf(S){
-  const mastered=Object.values(S.words||{}).filter(w=>w&&w.mastered).length;
-  const certs=Object.keys(S.certs||{});
-  const days=Object.keys(S.days||{}).filter(d=>S.days[d]>0).sort();
-  return {level:S.level||'',answers:+S.answers||0,mastered,certs,
-    exitBest:Object.fromEntries(Object.entries(S.exitBest||{}).map(([k,v])=>[k,+v||0])),
-    lastActive:days.length?days[days.length-1]:''};
+  const LEVELS=['A1','A2','B1','B2','C1','C2'];
+  const clamp=(v,min,max)=>{const n=Number(v);return Number.isFinite(n)?Math.round(Math.min(max,Math.max(min,n))):min};
+  const mastered=Math.min(540,Object.values(S.words||{}).filter(w=>w&&w.mastered).length);
+  const certs=LEVELS.filter(lv=>S.certs&&S.certs[lv]);
+  const days=Object.keys(S.days||{}).filter(d=>/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d)&&S.days[d]>0).sort();
+  const exitBest={};for(const lv of LEVELS)if(S.exitBest&&lv in S.exitBest)exitBest[lv]=clamp(S.exitBest[lv],0,100);
+  return {level:LEVELS.includes(S.level)?S.level:'',answers:clamp(S.answers,0,1000000),mastered,certs,
+    exitBest,lastActive:days.length?days[days.length-1]:''};
 }
 function cloudState(S){
   const c=JSON.parse(JSON.stringify(S));
@@ -57,12 +88,12 @@ function mergeState(local,cloud,sanitize){
 }
 function authErrorAr(code){
   const m={
-   'auth/email-already-in-use':t('الإيميل ده مسجل قبل كده. سجّل دخول، أو استخدم «نسيت كلمة السر».','This email is already registered. Sign in or reset your password.'),
+   'auth/email-already-in-use':t('ما قدرناش نعمل الحساب بالإيميل ده. لو عندك حساب سجّل دخول أو استخدم «نسيت كلمة السر».','We could not create an account with this email. If you already have one, sign in or reset your password.'),
    'auth/invalid-email':t('الإيميل مش مكتوب صح.','That email looks invalid.'),
-   'auth/weak-password':t('كلمة السر ضعيفة. خليها 8 حروف أو أرقام على الأقل.','Weak password. Use at least 8 characters.'),
-   'auth/invalid-credential':t('الإيميل أو كلمة السر غلط.','Wrong email or password.'),
-   'auth/wrong-password':t('كلمة السر غلط.','Wrong password.'),
-   'auth/user-not-found':t('مفيش حساب بالإيميل ده. اعمل حساب جديد.','No account with this email. Create one.'),
+   'auth/weak-password':t('كلمة السر ضعيفة. خليها 10 رموز على الأقل وفيها حروف وأرقام.','Weak password. Use at least 10 characters with letters and numbers.'),
+   'auth/invalid-credential':t('بيانات الدخول مش صحيحة. اتأكد من الإيميل وكلمة السر.','Sign-in details are not correct. Check your email and password.'),
+   'auth/wrong-password':t('بيانات الدخول مش صحيحة. اتأكد من الإيميل وكلمة السر.','Sign-in details are not correct. Check your email and password.'),
+   'auth/user-not-found':t('بيانات الدخول مش صحيحة. اتأكد من الإيميل وكلمة السر.','Sign-in details are not correct. Check your email and password.'),
    'auth/too-many-requests':t('محاولات كتير. استنى شوية وجرّب تاني.','Too many attempts. Wait a bit and retry.'),
    'auth/network-request-failed':t('مشكلة في النت. اتأكد من الاتصال وجرّب تاني.','Network problem. Check your connection and retry.'),
    'permission-denied':t('مش مسموح بالعملية دي لحسابك.','This action is not allowed for your account.'),
@@ -88,17 +119,25 @@ function gate(){
   if(loadError){app.innerHTML=`<section class="register-wrap"><div class="card register-card">
     <p class="eyebrow">AK Language</p><h1>${t('تعذر تحميل تسجيل الدخول','Sign-in could not load')}</h1>
     <p class="muted">${t('المحتوى مش هيفتح من غير حساب. اتأكد من النت وجرّب تاني.','Content will not open without an account. Check your connection and retry.')}</p>
-    <button class="btn" onclick="location.reload()">${t('إعادة المحاولة','Retry')}</button></div></section>`;return}
+    <button class="btn" data-reload="1">${t('إعادة المحاولة','Retry')}</button></div></section>`;return}
   if(!ready){app.innerHTML=`<section class="register-wrap"><div class="card register-card">
     <p class="eyebrow">AK Language</p><h1>${t('جاري التحميل…','Loading…')}</h1></div></section>`;return}
   if(user&&!user.emailVerified){verifyScreen(app);return}
   if(user&&user.emailVerified&&!profile){app.innerHTML=`<section class="register-wrap"><div class="card register-card">
     <p class="eyebrow">AK Language</p><h1>${t('تعذر تحميل حسابك','Your account could not load')}</h1>
     <p class="muted">${t('تقدمك المحلي محفوظ زي ما هو. اتأكد من النت وجرّب تاني.','Your local progress is untouched. Check your connection and retry.')}</p>
-    <p class="row"><button class="btn" onclick="location.reload()">${t('إعادة المحاولة','Retry')}</button>
+    <p class="row"><button class="btn" data-reload="1">${t('إعادة المحاولة','Retry')}</button>
     <button class="btn ghost2" id="auOut2">${t('تسجيل الخروج','Sign out')}</button></p></div></section>`;
-    document.getElementById('auOut2').onclick=()=>signOut();return}
-  authScreen(app);
+    document.getElementById('auOut2').onclick=()=>signOut();bindReload(app);return}
+  authScreen(app);bindReload(app);
+}
+function bindReload(root){root.querySelectorAll('[data-reload]').forEach(b=>b.onclick=()=>location.reload())}
+function cooldown(key,seconds){
+  const k='ak_cooldown_'+key,now=Date.now();
+  try{const last=+localStorage.getItem(k)||0;
+    if(now-last<seconds*1000)return Math.ceil((seconds*1000-(now-last))/1000);
+    localStorage.setItem(k,String(now));}catch(e){}
+  return 0;
 }
 function msg(id,text,ok){const el=document.getElementById(id);if(el){el.textContent=text;el.className='auth-msg '+(ok?'ok':'bad')}}
 function authScreen(app){
@@ -107,10 +146,10 @@ function authScreen(app){
   <p class="eyebrow">AK Language</p><h1>${t('سجّل عشان تبدأ','Sign in to start')}</h1>
   <p class="muted">${t('التسجيل بالإيميل وكلمة سر مطلوب قبل الدروس والاختبارات، عشان تقدمك يتحفظ في حسابك وتكمل من أي جهاز.','Email and password registration is required before lessons and tests, so your progress is saved to your account on any device.')}</p>
   <div class="auth-tabs" role="tablist">
-    <button type="button" id="tabLogin" class="btn">${t('عندي حساب','I have an account')}</button>
-    <button type="button" id="tabSignup" class="btn ghost2">${t('حساب جديد','New account')}</button>
+    <button type="button" id="tabLogin" class="btn" role="tab" aria-selected="true" aria-controls="authForm">${t('عندي حساب','I have an account')}</button>
+    <button type="button" id="tabSignup" class="btn ghost2" role="tab" aria-selected="false" aria-controls="authForm">${t('حساب جديد','New account')}</button>
   </div>
-  <form id="authForm" novalidate>
+  <form id="authForm" role="tabpanel" novalidate>
     <div id="signupFields" hidden>
       <label for="auName">${t('اسمك','Your name')}</label>
       <input id="auName" maxlength="80" autocomplete="name" value="${esc(S.name||'')}">
@@ -132,7 +171,7 @@ function authScreen(app){
     document.getElementById('tabLogin').className='btn'+(m==='login'?'':' ghost2');
     document.getElementById('tabSignup').className='btn'+(m==='signup'?'':' ghost2');
     document.getElementById('auSubmit').textContent=m==='signup'?t('إنشاء الحساب','Create account'):t('تسجيل الدخول','Sign in');
-    document.getElementById('auPass').autocomplete=m==='signup'?'new-password':'current-password'};
+    document.getElementById('auPass').autocomplete=m==='signup'?'new-password':'current-password';document.getElementById('tabLogin').setAttribute('aria-selected',m==='login');document.getElementById('tabSignup').setAttribute('aria-selected',m==='signup')};
   document.getElementById('tabLogin').onclick=()=>setMode('login');
   document.getElementById('tabSignup').onclick=()=>setMode('signup');
   document.getElementById('authForm').onsubmit=async e=>{
@@ -145,10 +184,12 @@ function authScreen(app){
         const name=document.getElementById('auName').value.trim();
         const role=document.getElementById('auRole').value;
         if(!name)throw{code:'name-required'};
-        if(pass.length<8)throw{code:'auth/weak-password'};
+        if(pass.length<10||!/[A-Za-z]/.test(pass)||!/[0-9]/.test(pass))throw{code:'auth/weak-password'};
+        savePendingRole(email,name,role);
         const cred=await fb.A.createUserWithEmailAndPassword(fb.auth,email,pass);
         await fb.A.updateProfile(cred.user,{displayName:name}).catch(()=>{});
         await saveProfileDoc(cred.user,name,role);
+        clearPendingRole(cred.user);
         await fb.A.sendEmailVerification(cred.user);
         msg('authMsg',t('بعتنالك إيميل تفعيل. افتحه ودوس لينك التفعيل، وبعدين ارجع هنا.','We sent a verification email. Open it, tap the link, then come back.'),true);
       }else{
@@ -161,6 +202,8 @@ function authScreen(app){
   document.getElementById('auForgot').onclick=async()=>{
     const email=document.getElementById('auEmail').value.trim();
     if(!email){msg('authMsg',t('اكتب إيميلك الأول، وبعدين دوس «نسيت كلمة السر».','Write your email first, then tap “Forgot your password”.'));return}
+    const wait=cooldown('reset',60);
+    if(wait){msg('authMsg',t(`استنى ${wait} ثانية قبل طلب لينك استرجاع تاني.`,`Wait ${wait} seconds before requesting another reset link.`));return}
     try{await fb.A.sendPasswordResetEmail(fb.auth,email);
       msg('authMsg',t('لو الإيميل ده مسجل عندنا، هيوصله لينك استرجاع كلمة السر. شوف البريد الوارد والمهملات.','If this email is registered, a password reset link is on its way. Check inbox and spam.'),true);
     }catch(err){msg('authMsg',authErrorAr(err&&err.code))}
@@ -181,6 +224,8 @@ function verifyScreen(app){
       else msg('authMsg',t('لسه مش متفعل. دوس لينك التفعيل في الإيميل الأول.','Not verified yet. Tap the link in the email first.'));
     }catch(err){msg('authMsg',authErrorAr(err&&err.code))}};
   document.getElementById('auResend').onclick=async()=>{
+    const wait=cooldown('verify',60);
+    if(wait){msg('authMsg',t(`استنى ${wait} ثانية قبل طلب لينك تفعيل تاني.`,`Wait ${wait} seconds before requesting another verification link.`));return}
     try{await fb.A.sendEmailVerification(user);msg('authMsg',t('اتبعت لينك تفعيل جديد.','A new verification link was sent.'),true)}
     catch(err){msg('authMsg',authErrorAr(err&&err.code))}};
   document.getElementById('auOut').onclick=()=>signOut();
@@ -193,12 +238,28 @@ async function saveProfileDoc(u,name,role){
 }
 async function hydrate(){
   if(!user||!user.emailVerified||hydratedUid===user.uid)return;
+  if(hydratePromise&&hydrateUid===user.uid)return hydratePromise;
+  const uid=user.uid,epoch=authEpoch;
+  hydrateUid=uid;
+  hydratePromise=hydrateOnce(uid,epoch).finally(()=>{
+    if(hydrateUid===uid){hydratePromise=null;hydrateUid=null}});
+  return hydratePromise;
+}
+async function hydrateOnce(uid,epoch){
+  const stillCurrent=()=>authEpoch===epoch&&user&&user.uid===uid&&user.emailVerified;
+  if(!stillCurrent())return;
   const b=bridge(),{doc,getDoc,setDoc,serverTimestamp}=fb.F;
   const ref=doc(fb.db,'users',user.uid);
   let snap=await getDoc(ref);
+  if(!stillCurrent())return;
   if(!snap.exists()){
-    await saveProfileDoc(user,user.displayName||b.get().name||'','student');
+    const pending=pendingRoleFor(user);
+    await saveProfileDoc(user,(pending&&pending.name)||user.displayName||b.get().name||'',
+      pending?pending.role:'student');
+    if(!stillCurrent())return;
+    clearPendingRole(user);
     snap=await getDoc(ref);
+    if(!stillCurrent())return;
   }
   profile=snap.data();
   const localOwner=localStorage.getItem(OWNER_KEY);
@@ -220,29 +281,36 @@ async function hydrate(){
   await setDoc(ref,{name:merged.name,email:user.email||profile.email||'',
     summary:summaryOf(merged),stateJson:cloudState(merged),
     stateUpdatedAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
-  localStorage.setItem(OWNER_KEY,user.uid);
-  hydratedUid=user.uid;
+  if(!stillCurrent())return;
+  localStorage.setItem(OWNER_KEY,uid);
+  hydratedUid=uid;setSyncState('ok');
   await refreshMemberships();
+  if(!stillCurrent()){profile=null;hydratedUid=null}
 }
 function schedule(){
   if(!canEnter()||hydratedUid!==user.uid)return;
+  setSyncState('syncing');
   clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,2500);
 }
 async function syncNow(){
   if(!canEnter()||hydratedUid!==user.uid)return;
   if(syncing){pendingSync=true;return}
-  syncing=true;
+  syncing=true;setSyncState('syncing');
   try{
     const b=bridge(),S=b.get(),{doc,setDoc,updateDoc,serverTimestamp}=fb.F;
     const summary=summaryOf(S);
     await setDoc(doc(fb.db,'users',user.uid),{name:S.name||profile.name||'',
       summary,stateJson:cloudState(S),stateUpdatedAt:serverTimestamp(),
       updatedAt:serverTimestamp()},{merge:true});
+    let membershipFailed=false;
     for(const m of myMemberships){
       await updateDoc(doc(fb.db,'memberships',m.id),
-        {studentName:S.name||m.studentName,summary,updatedAt:serverTimestamp()}).catch(()=>{});
+        {studentName:(S.name||m.studentName||'').slice(0,80),summary,updatedAt:serverTimestamp()})
+        .catch(()=>{membershipFailed=true});
     }
-  }catch(e){/* local cache remains; next save retries */}
+    if(membershipFailed)throw new Error('membership-sync-failed');
+    setSyncState('ok');
+  }catch(e){setSyncState('error',e&&e.code||'sync-failed')}
   syncing=false;
   if(pendingSync){pendingSync=false;schedule()}
 }
@@ -264,6 +332,7 @@ async function refreshMemberships(){
   }
 }
 async function signOut(){
+  authEpoch++;
   await syncNow().catch(()=>{});
   hydratedUid=null;profile=null;myMemberships=[];myClasses=[];classMembers={};
   await fb.A.signOut(fb.auth).catch(()=>{});
@@ -284,6 +353,7 @@ function mount(){
   let html=`<div class="card"><h2>${t('حسابي','My account')}</h2>
   <p>${esc(profile.name||S.name)} · <span dir="ltr">${esc(user.email||'')}</span> · ${isTeacher?t('معلم','Teacher'):t('طالب','Student')}</p>
   <p class="muted small">${t('تقدمك محفوظ في حسابك وبيتزامن تلقائيًا. صورتك على جهازك بس ومش بتتبعت للمعلم.','Your progress is saved to your account and syncs automatically. Your photo stays on your device and is not sent to the teacher.')}</p>
+  <p id="syncStatus" class="muted small" role="status">${esc(syncStatusText())}</p>
   <p><button class="btn ghost2" id="cloudOut">${t('تسجيل الخروج','Sign out')}</button></p>
   <p id="cloudMsg" class="auth-msg" role="alert"></p></div>`;
   if(!isTeacher){
@@ -295,6 +365,7 @@ function mount(){
     <button class="btn" id="joinBtn">${t('اطلب الانضمام','Request to join')}</button></p></div>`;
   }else{
     html+=`<div class="card"><h2>${t('لوحة المعلم','Teacher dashboard')}</h2>
+    <p class="muted small"><b>${t('تنبيه مهم:','Important:')}</b> ${t('الأرقام اللي تحت تقدم مُبلّغ من حساب الطالب — ليس دليلًا رسميًا وحده. التقدم بيتحسب في متصفح الطالب، فما تعتمدش عليه لوحده في قرارات رسمية أو شهادات من غير تحقق إضافي.','The numbers below are progress reported from the student account — not official evidence on their own. Progress is calculated in the student browser, so do not rely on it alone for official decisions or certificates without additional verification.')}</p>
     <label for="className">${t('اسم فصل جديد','New class name')}</label>
     <p class="row"><input id="className" maxlength="80" style="max-width:320px">
     <button class="btn" id="createClass">${t('اعمل فصل','Create class')}</button></p>`;
@@ -304,7 +375,9 @@ function mount(){
       const approved=members.filter(m=>m.status==='approved');
       html+=`<h3>${esc(c.name)}</h3>
       <p>${t('كود الفصل','Class code')}: <b dir="ltr">${esc(c.code)}</b>
-      <button class="btn ghost2" data-copy="${esc(c.code)}">${t('انسخ الكود','Copy code')}</button></p>
+      <button class="btn ghost2" data-copy="${esc(c.code)}">${t('انسخ الكود','Copy code')}</button>
+      <button class="btn ghost2" data-toggle-class="${esc(c.id)}" data-code="${esc(c.code)}" data-active="${c.active===false?'0':'1'}">${c.active===false?t('فعّل كود الفصل','Enable class code'):t('أوقف كود الفصل','Disable class code')}</button></p>
+      ${c.active===false?`<p class="muted small">${t('كود الفصل موقوف حاليًا، ومفيش طلبات انضمام جديدة هتتقبل بيه.','This class code is currently disabled; no new join requests can use it.')}</p>`:''}
       <p class="muted small">${t('الطالب يدخل الكود، وطلب انضمامه يوصلك هنا. ما حدش يدخل فصلك إلا بموافقتك.','Students enter the code and their join request appears here. Nobody enters your class without your approval.')}</p>`;
       const rejected=members.filter(m=>m.status==='rejected');
       if(rejected.length)html+=`<h4>${t('طلبات مرفوضة','Rejected requests')}</h4>`+rejected.map(m=>
@@ -335,6 +408,8 @@ function mount(){
   if(joinBtn)joinBtn.onclick=async()=>{
     const code=document.getElementById('joinCode').value.trim().toUpperCase();
     if(!validClassCode(code)){msg('cloudMsg',t('كود الفصل 8 حروف وأرقام. اتأكد منه من معلمك.','A class code is 8 letters/digits. Check it with your teacher.'));return}
+    const waitJoin=cooldown('join',20);
+    if(waitJoin){msg('cloudMsg',t(`استنى ${waitJoin} ثانية قبل محاولة انضمام تانية.`,`Wait ${waitJoin} seconds before another join attempt.`));return}
     joinBtn.disabled=true;
     try{
       const {doc,getDoc,setDoc,serverTimestamp}=fb.F;
@@ -363,6 +438,8 @@ function mount(){
   if(createBtn)createBtn.onclick=async()=>{
     const name=document.getElementById('className').value.trim();
     if(!name){msg('cloudMsg',t('اكتب اسم الفصل الأول.','Write the class name first.'));return}
+    const waitCreate=cooldown('create-class',20);
+    if(waitCreate){msg('cloudMsg',t(`استنى ${waitCreate} ثانية قبل إنشاء فصل تاني.`,`Wait ${waitCreate} seconds before creating another class.`));return}
     createBtn.disabled=true;
     try{
       const {doc,getDoc,setDoc,collection,serverTimestamp}=fb.F;
@@ -381,6 +458,14 @@ function mount(){
     }catch(err){msg('cloudMsg',authErrorAr(err&&err.code))}
     finally{createBtn.disabled=false}
   };
+  panel.querySelectorAll('[data-toggle-class]').forEach(b=>b.onclick=async()=>{
+    const next=b.dataset.active!=='1';
+    try{const {doc,updateDoc,serverTimestamp}=fb.F;
+      await updateDoc(doc(fb.db,'classes',b.dataset.toggleClass),{active:next,updatedAt:serverTimestamp()});
+      await updateDoc(doc(fb.db,'classCodes',b.dataset.code),{active:next});
+      await refreshMemberships();mount();
+      msg('cloudMsg',next?t('اتفعّل كود الفصل.','Class code enabled.'):t('اتوقف كود الفصل. الطلاب المقبولين لسه في الفصل.','Class code disabled. Approved students remain in the class.'),true);
+    }catch(err){msg('cloudMsg',authErrorAr(err&&err.code))}});
   panel.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{
     if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.copy);
     msg('cloudMsg',t('اتنسخ كود الفصل.','Class code copied.'),true)});
@@ -403,6 +488,7 @@ window.AKCloud={canEnter,gate,mount,schedule,syncNow,signOut,
 
 loadFirebase().then(()=>{
   fb.A.onAuthStateChanged(fb.auth,async u=>{
+    if((user&&user.uid)!==(u&&u.uid))authEpoch++;
     user=u;
     if(u&&u.emailVerified){
       try{await hydrate()}catch(e){profile=null}
