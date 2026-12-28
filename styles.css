@@ -157,3 +157,20 @@ nav button.nav-certs.active{background:var(--sand-d)}nav button.nav-progress.act
 .table-wrap{overflow-x:auto}
 .class-table{width:100%;border-collapse:collapse;margin:.8rem 0}
 .class-table th,.class-table td{border:1px solid var(--line,#e5ddcb);padding:.5rem .6rem;text-align:start;white-space:nowrap}
+
+/* Claude review fixes 2026-12-28: mobile header/nav, stats, word card, lessons spacing */
+.word-card{text-align:center}
+.word-card .w,.word-card .ipa,.word-card .word-meaning,.word-card .en{text-align:center;margin-inline:auto}
+.lessons-tools{gap:.9rem;margin:1rem 0 1.2rem}
+.lessons-tools input{flex:1 1 220px}
+#wList{margin-top:1rem}
+@media(max-width:760px){
+  .top{flex-wrap:nowrap;gap:.5rem;padding:.45rem .7rem}
+  .brand{font-size:1.15rem}
+  nav{order:0;width:auto;margin-inline-start:auto;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:52vw}
+  nav::-webkit-scrollbar{display:none}
+  nav button{flex:0 0 auto;padding:.3rem .5rem;font-size:.9rem}
+  #langToggle{margin-inline-start:0;flex:0 0 auto}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:.9rem 1.2rem;text-align:center}
+  .stats>div{text-align:center}
+}

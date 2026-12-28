@@ -339,7 +339,7 @@ st.due=d.toLocaleDateString('en-CA');if(ok&&prod&&!st.prodDays.includes(today())
 st.mastered=st.prodDays.length>=2&&st.stage>=3;S.words[word]=st;save()}
 function tabWords(){const ws=C.words.filter(w=>w.level===curLevel);
 body().innerHTML=`<p class="muted">${ws.length} ${t('كلمة في المستوى','words in level')} ${curLevel} · ${t('المتقن','mastered')} ${mastered(curLevel)}/${ws.length}</p>
-<div class="row"><button class="btn" id="quizBtn">${t('تدريب كلمات','Word practice')}</button>
+<div class="row lessons-tools"><button class="btn" id="quizBtn">${t('تدريب كلمات','Word practice')}</button>
 <input id="wSearch" placeholder="${t('ابحث بالعربي أو الإنجليزي','Search Arabic or English')}" style="max-width:320px"></div><div id="wList"></div>`;
 const list=q=>{const f=ws.filter(w=>!q||w.word.includes(q.toLowerCase())||(w.meaning||'').includes(q));
 $('#wList').innerHTML='<div class="grid">'+f.map(w=>`<div class="card"><div class="row"><span class="en" style="font-size:1.35rem">${esc(w.word)}</span>${starBtn(w.word)}
@@ -616,9 +616,15 @@ function translateEnSentence(input,enMap,dialect){
         const np=translateNP(i);if(np){parts.push(np.ar);i=np.next;continue}
       }
       if(['in','on','at','to','from','with','without','about','for','by','near','behind','between','under','over','before','after','during','into'].includes(w)){
-        const prep=enWordAr(w,dialect,enMap)||w;
+        let prep=enWordAr(w,dialect,enMap)||w;
         const np=translateNP(i+1);
-        if(np){parts.push(prep+' '+np.ar);i=np.next;continue}
+        if(np){
+          // مؤسسات معروفة بعد to/in/at بتتعرف عربيًا: to school = المدرسة
+          const inst=['school','university','hospital','market','office','library','mosque','church','work','home'];
+          let ar=np.ar;
+          if(inst.includes(toks[i+1])&&!/^ال/.test(ar))ar='ال'+ar;
+          if(w==='to'&&dialect==='eg'&&inst.includes(toks[i+1]))prep='';
+          parts.push((prep?prep+' ':'')+ar);i=np.next;continue}
         parts.push(prep);i++;continue;
       }
       const a=nounAr(w)||enWordAr(w,dialect,enMap);
@@ -2882,6 +2888,62 @@ function translateArSentence(input,arM){
   let questionMark=false;
   function done(r){if(!r)return null;return{ok:true,text:withTime(r.text),found,note}}
   // ===== أنماط خاصة =====
+  // شرط ثالث عامي/فصيح: لو كنت ذاكرت كان زماني نجحت / لو كنت ذاكرت لنجحت
+  if(toks[0]==='لو'&&['كنت','كنا','كان','كانت','كانوا'].includes(toks[1])){
+    const PP3={eat:'eaten',see:'seen',go:'gone',do:'done',write:'written',take:'taken',give:'given',break:'broken',choose:'chosen',drive:'driven',fly:'flown',forget:'forgotten',speak:'spoken',wake:'woken',wear:'worn',come:'come',run:'run',pass:'passed',study:'studied',succeed:'passed',arrive:'arrived',finish:'finished',help:'helped'};
+    const ppOf=f=>PP3[f.verb.base]||f.verb.past;
+    const condPerson={'كنت':'I','كنا':'we','كان':'he','كانت':'she','كانوا':'they'}[toks[1]];
+    const cf=verbFormAt(2);
+    if(cf){
+      const zi=toks.findIndex((w,i)=>i>2&&w==='كان'&&/^زمان/.test(toks[i+1]||''));
+      if(zi>2){
+        const condComp=cf.next===zi?{en:'',next:zi}:(zi===cf.next+1&&['بدري','متاخر'].includes(toks[cf.next])?{en:toks[cf.next]==='بدري'?'early':'late',next:zi}:parseComplements(cf.next,cf.verb.base));
+        const mainPerson={'زماني':'I','زمانا':'we','زمانه':'he','زمانها':'she','زمانهم':'they','زمانك':'you'}[toks[zi+1]]||condPerson;
+        const mf=verbFormAt(zi+2);
+        if(mf&&condComp&&condComp.next===zi){
+          const mainComp=mf.next===toks.length?{en:'',next:toks.length}:parseComplements(mf.next,mf.verb.base);
+          if(mainComp&&mainComp.next===toks.length)
+            return done({text:'if '+pronEn(condPerson)+' had '+ppOf(cf)+(condComp.en?' '+condComp.en:'')+', '+pronEn(mainPerson)+' would have '+ppOf(mf)+(mainComp.en?' '+mainComp.en:'')});
+        }
+      }
+      // فصيح: لو كنت ذاكرت لنجحت / لكنت نجحت
+      const li=toks.findIndex((w,i)=>i>2&&/^ل/.test(w)&&verbFormAt(i));
+      if(li>2){
+        const condComp=cf.next===li?{en:'',next:li}:parseComplements(cf.next,cf.verb.base);
+        const mf=verbFormAt(li);
+        if(mf&&condComp&&condComp.next===li){
+          const mainComp=mf.next===toks.length?{en:'',next:toks.length}:parseComplements(mf.next,mf.verb.base);
+          if(mainComp&&mainComp.next===toks.length)
+            return done({text:'if '+pronEn(condPerson)+' had '+ppOf(cf)+(condComp.en?' '+condComp.en:'')+', '+pronEn(condPerson)+' would have '+ppOf(mf)+(mainComp.en?' '+mainComp.en:'')});
+        }
+      }
+    }
+  }
+  // نفي اسم فاعل: أنا مش فاهم الدرس ده = I don't understand this lesson
+  {
+    const PART_NEG={'فاهم':'understand','فاهمه':'understand','عارف':'know','عارفه':'know','شايف':'see','سامع':'hear','محتاج':'need','محتاجه':'need','حاسس':'feel','قادر':'can','قادره':'can'};
+    let pi=0,person=null;
+    if(AR_PRON[toks[0]]){person=AR_PRON_PERSON[toks[0]];pi=1}
+    if(toks[pi]==='مش'&&PART_NEG[toks[pi+1]]){
+      const base=PART_NEG[toks[pi+1]];
+      person=person||'I';
+      let rest=toks.slice(pi+2),demo='';
+      if(rest.length>=2&&['ده','دي','دول'].includes(rest[rest.length-1])&&rest[rest.length-2].startsWith('ال')){demo=rest[rest.length-1]==='دول'?'these':'this';rest=rest.slice(0,-1)}
+      const saved=toks;toks=rest;
+      let compEn='';
+      if(rest.length){
+        const np=parseNP(0,{object:true});
+        if(np&&np.next===rest.length)compEn=demo?demo+' '+np.base:np.en;
+        else{const comp=parseComplements(0,base);if(comp&&comp.next===rest.length)compEn=comp.en}
+      }
+      toks=saved;
+      if(!rest.length||compEn){
+        if(base==='can')return done({text:pronEn(person)+" can't"+(compEn?' '+compEn:'')});
+        const aux=(person==='he'||person==='she'||person==='it')?"doesn't":"don't";
+        return done({text:pronEn(person)+' '+aux+' '+base+(compEn?' '+compEn:'')});
+      }
+    }
+  }
   // إنها/إنه + تمطر/صفة
   if(toks[0]==='انها'||toks[0]==='انه'||toks[0]==='انني'||toks[0]==='انك'||toks[0]==='اننا'||toks[0]==='انهم'){
     const rest=toks.slice(1);
@@ -3306,7 +3368,10 @@ $('#trClearHist').onclick=()=>{saveList(HIST_KEY,[]);renderLists()};
 document.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>{inp.value=b.dataset.example;run()});
 renderLists();
 }
-const RULES=[[/\b(She|He|It) (happy|sad|tired|ready|hungry|angry|busy|kind|funny)\b/i,'$1 is $2','الإنجليزي لازم is قبل الصفة: She is happy.'],
+const RULES=[[/\b(he|she|it) don't\b/gi,"$1 doesn't",'مع he/she/it بنستخدم doesn\u2019t مش don\u2019t: She doesn\u2019t like coffee.'],
+[/\b(I|you|we|they) doesn't\b/gi,"$1 don't",'مع I/you/we/they بنستخدم don\u2019t مش doesn\u2019t.'],
+[/\b(doesn't|don't|didn't) (likes|goes|wants|needs|knows|plays|works|studies|watches|has)\b/gi,(m,a,v)=>a+' '+({likes:'like',goes:'go',wants:'want',needs:'need',knows:'know',plays:'play',works:'work',studies:'study',watches:'watch',has:'have'}[v.toLowerCase()]),'بعد don\u2019t/doesn\u2019t/didn\u2019t الفعل بييجي مجرد من غير s: doesn\u2019t like.'],
+[/\b(She|He|It) (happy|sad|tired|ready|hungry|angry|busy|kind|funny)\b/i,'$1 is $2','الإنجليزي لازم is قبل الصفة: She is happy.'],
 [/\b(I) (happy|sad|tired|ready|hungry|angry|busy)\b/i,'$1 am $2','مع I بنستخدم am قبل الصفة.'],
 [/\b(They|We|You) (happy|sad|tired|ready|hungry|angry|busy)\b/i,'$1 are $2','مع they/we/you بنستخدم are قبل الصفة.'],
 [/\bI am (student|teacher|doctor|engineer)\b/i,'I am a $1','قبل المهنة المفردة لازم a/an.'],
