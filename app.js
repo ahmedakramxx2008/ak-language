@@ -482,15 +482,711 @@ for(const w of C.words){if(!en.has(w.word))en.set(w.word,{en:w.word,ar:w.meaning
 if(w.meaning)for(const part of String(w.meaning).replace(/★/g,'').split(/[؛/]/).map(x=>x.trim()).filter(Boolean))addAr(part,{en:w.word,ar:w.meaning,ipa:w.ipa})}
 for(const[k,d]of Object.entries(EXTRA_AR))arM.set(normAr(k),d);
 return{en,arM}}
+/*AR_SENTENCE_START*/
+// طبقة ترجمة جُمل عربية (مصرية وفصحى) قبل الكلمة-بكلمة.
+// قاعدية بالكامل: لا خدمة خارجية، والمجهول لا يُخمَّن — لو الجملة ما اتفهمتش
+// كلها بترجع ok:false والمترجم يقع على الكلمة-بكلمة مع تمييز المجهول.
+const AR_PRON={'انا':'I','احنا':'we','نحن':'we','انت':'you','انتي':'you','انتو':'you','هو':'he','هي':'she','هما':'they','هم':'they','هن':'they'};
+const AR_PRON_PERSON={'انا':'I','احنا':'we','نحن':'we','انت':'you','انتي':'you','انتو':'you','هو':'he','هي':'she','هما':'they','هم':'they','هن':'they'};
+const AR_BE={'I':'am','you':'are','he':'is','she':'is','we':'are','they':'are','it':'is'};
+const AR_WAS={'I':'was','you':'were','he':'was','she':'was','we':'were','they':'were','it':'was'};
+const AR_TIME={'امبارح':'yesterday','امس':'yesterday','بالامس':'yesterday','النهارده':'today','اليوم':'today','بكره':'tomorrow','غدا':'tomorrow','دلوقتي':'now','الان':'now','الصبح':'in the morning','بالليل':'at night','بدري':'early','متاخر':'late'};
+const AR_ADJ={'كبير':'big','صغير':'small','جديد':'new','قديم':'old','حلو':'nice','جميل':'beautiful','سريع':'fast','بطيء':'slow','سهل':'easy','صعب':'difficult','مهم':'important','قوي':'strong','ضعيف':'weak','سعيد':'happy','حزين':'sad','تعبان':'tired','جعان':'hungry','عطشان':'thirsty','مبسوط':'happy','زعلان':'upset','جاهز':'ready','مشغول':'busy','طويل':'long','قصير':'short','غالي':'expensive','رخيص':'cheap','نظيف':'clean','نضيف':'clean','وسخ':'dirty','سخن':'hot','حار':'hot','بارد':'cold','قريب':'near','بعيد':'far','لذيذ':'delicious','وحش':'bad','كويس':'good','تمام':'fine','عظيم':'great','رائع':'wonderful','ممتاز':'excellent','ذكي':'smart','شاطر':'clever','هادي':'quiet','عالي':'high','تقيل':'heavy','خفيف':'light','واسع':'wide','ضيق':'narrow','مليان':'full','فاضي':'empty','غني':'rich','فقير':'poor','ممطر':'rainy','مشمس':'sunny','غائم':'cloudy','غزير':'heavy','اول':'first','اخر':'last','تاني':'other','نفس':'same','كتير':'a lot','قليل':'little','مريض':'sick','عيان':'sick','خايف':'afraid','متاكد':'sure','مهتم':'interested','مختلف':'different','مشهور':'famous','خطير':'dangerous','امن':'safe','حر':'free','مفتوح':'open','مقفول':'closed','مغلق':'closed'};
+const AR_NOUN={'معلمه':'teacher','معلم':'teacher','جو':'weather','بنات':'girls','شركه':'company','حاجه':'thing','رساله':'letter','حديقه':'park','كتب':'books','اخي':'my brother','اخويا':'my brother','اختي':'my sister','امي':'my mother','ابي':'my father','ابويا':'my father','صاحبي':'my friend','صاحبتي':'my friend','احمد':'Ahmed','مريم':'Mariam','محمد':'Mohamed','علي':'Ali','ساره':'Sara','مصر':'Egypt','القاهره':'Cairo','قاهره':'Cairo','قراءه':'reading','كتابه':'writing','انجليزيه':'English','انجليزي':'English','عربي':'Arabic','لغه':'language','مطر':'rain','دنيا':'world','بيت':'house','شغل':'work','عمل':'work','مدرسه':'school','جامعه':'university','سوق':'market','حفله':'party','بحر':'sea','كتاب':'book','طالب':'student','طالبه':'student','دكتور':'doctor','قهوه':'coffee','شاي':'tea','فيلم':'movie','مكتبه':'library','كوره':'football','مطعم':'restaurant','ميه':'water','مدينه':'city','اجابه':'answer','درس':'lesson','ترابيزه':'table','عربيه':'car','فلوس':'money','وقت':'time','باب':'door','اكل':'food','ماء':'water','طعام':'food','سياره':'car','منزل':'house','طاوله':'table','ناس':'people','اطفال':'children','اولاد':'boys','طلاب':'students','معلمين':'teachers','اصدقاء':'friends','اهل':'family','عيله':'family','اخ':'brother','اخت':'sister','اب':'father','ام':'mother','صاحب':'friend','ولد':'boy','بنت':'girl','رجل':'man','امراه':'woman','ست':'woman','طفل':'child','يوم':'day','اسبوع':'week','شهر':'month','سنه':'year','ساعه':'hour','دقيقه':'minute','مكان':'place','بلد':'country','شارع':'street','محل':'shop','مستشفى':'hospital','مسجد':'mosque','كنيسه':'church','مطار':'airport','محطه':'station','فندق':'hotel','متجر':'store','مكتب':'office','غرفه':'room','اوضه':'room','مطبخ':'kitchen','حمام':'bathroom','سرير':'bed','كرسي':'chair','قلم':'pen','ورقه':'paper','شنطه':'bag','موبايل':'phone','تليفون':'phone','كمبيوتر':'computer','علم':'science','تاريخ':'history','رياضه':'sport','موسيقى':'music','اغنيه':'song','قصه':'story','سؤال':'question','كلمه':'word','جمله':'sentence','معنى':'meaning','حياه':'life','حب':'love','سلام':'peace','حرب':'war','نجاح':'success','امتحان':'exam','شمس':'sun','قمر':'moon','نجم':'star','سماء':'sky','ارض':'land','نهر':'river','جبل':'mountain','شجره':'tree','ورده':'flower','قطه':'cat','كلب':'dog','حصان':'horse','طير':'bird','سمكه':'fish'};
+const AR_MASS=new Set(['فلوس','ميه','ماء','شاي','قهوه','اكل','طعام','وقت','انجليزي','انجليزيه','عربي','كوره','مصر','مطر','حب','سلام','علم','موسيقى','رياضه','ناس']);
+const AR_PLURAL=new Set(['بنات','كتب','اولاد','ناس','اطفال','طلاب','معلمين','اصدقاء','اهل']);
+const AR_PERSON_NOUN=new Set(['طالب','طالبه','معلم','معلمه','دكتور','ولد','بنت','رجل','امراه','ست','طفل','صاحب','اخ','اخت','اب','ام','احمد','مريم','محمد','علي','ساره','مهندس','مدرس','مدرسه']);
+const AR_FEM_NOUN=new Set(['معلمه','طالبه','بنت','امراه','ست','اخت','ام','مريم','ساره','بنات']);
+const AR_PLACE_NO_THE=new Set(['مدرسه','شغل','عمل','جامعه']);
+const AR_PART={'ساكن':['live','lives'],'عايش':['live','lives'],'عارف':['know','knows'],'فاهم':['understand','understands'],'قاعد':['sitting','sitting'],'واقف':['standing','standing'],'رايح':['going','going'],'جاي':['coming','coming'],'نايم':['sleeping','sleeping'],'صاحي':['awake','awake'],'شغال':['working','working'],'محتاج':['need','needs'],'قادر':['able','able'],'عاوز':['want','wants'],'عايز':['want','wants'],'لازم':['must','must']};
+function arNormKeys(o){const r={};for(const[k,v]of Object.entries(o))r[normAr(k)]=v;return r}
+const AR_PREP_RAW={'في':'in','على':'on','الي':'to','من':'from','مع':'with','جنب':'next to','قدام':'in front of','ورا':'behind','قبل':'before','بعد':'after','عند':'at','عن':'about','ضد':'against','بدون':'without','زي':'like','تحت':'under','فوق':'above','بين':'between','حول':'around','لدى':'at','لدي':'at'};
+const AR_ADJ_N=arNormKeys(AR_ADJ),AR_NOUN_N=arNormKeys(AR_NOUN),AR_PREP=arNormKeys(AR_PREP_RAW),AR_TIME_N=arNormKeys(AR_TIME),AR_PART_N=arNormKeys(AR_PART);
+const arNormSet=set=>new Set([...set].map(normAr));
+const AR_MASS_N=arNormSet(AR_MASS),AR_PLURAL_N=arNormSet(AR_PLURAL),AR_PERSON_NOUN_N=arNormSet(AR_PERSON_NOUN),AR_FEM_NOUN_N=arNormSet(AR_FEM_NOUN),AR_PLACE_NO_THE_N=arNormSet(AR_PLACE_NO_THE);
+// [base, past, ing, pastStem, bareStem, opts] — opts: fusha, presEn, bareEn, forms{form:[tense,person]}, pastI, pastShe, pastWe, pastThey, bareI, bareHe, bareYou, bareWe, bareThey
+const AR_VERBS=[
+['go','went','going','راح','روح',{pastI:'رحت',pastShe:'راحت',pastWe:'رحنا',pastThey:'راحوا'}],['go','went','going','ذهب','ذهب',{fusha:1}],
+['come','came','coming','جا','يجي',{pastI:'جيت',pastShe:'جات',pastWe:'جينا',pastThey:'جم',bareI:'اجي',bareHe:'ييجي',bareYou:'تيجي',bareWe:'نيجي',bareThey:'ييجوا',presI:'باجي',presHe:'بييجي',presYou:'بتيجي',presWe:'بنيجي',presThey:'بييجوا',futI:'هاجي',futHe:'هييجي',futYou:'هتيجي',futWe:'هنيجي',futThey:'هييجوا'}],
+['come','came','coming','جاء','اتي',{fusha:1,pastI:'جئت',pastShe:'جاءت',pastWe:'جئنا',pastThey:'جاءوا',bareI:'اتي',bareHe:'ياتي',bareYou:'تاتي',bareWe:'ناتي',bareThey:'ياتون'}],
+['see','saw','seeing','شاف','شوف',{pastI:'شفت',pastShe:'شافت',pastWe:'شفنا',pastThey:'شافوا'}],['say','said','saying','قال','قول',{pastI:'قلت',pastShe:'قالت',pastWe:'قلنا',pastThey:'قالوا'}],
+['do','did','doing','عمل','عمل'],['make','made','making','صنع','صنع',{fusha:1}],
+['finish','finished','finishing','خلص','خلص'],['start','started','starting','بدا','بدا'],
+['sleep','slept','sleeping','نام','نام',{pastI:'نمت',pastShe:'نامت',pastWe:'نمنا',pastThey:'ناموا'}],['wake up','woke up','waking up','صحي','صحي'],
+['eat','ate','eating','اكل','اكل'],['drink','drank','drinking','شرب','شرب'],
+['play','played','playing','لعب','لعب'],['study','studied','studying','ذاكر','ذاكر'],
+['study','studied','studying','درس','درس',{fusha:1}],['work','worked','working','اشتغل','اشتغل',{hstem:'شتغل'}],
+['write','wrote','writing','كتب','كتب'],['read','read','reading','قرا','قرا',{pastI:'قريت',pastShe:'قرت',pastWe:'قرينا',pastThey:'قروا'}],
+['understand','understood','understanding','فهم','فهم'],['know','knew','knowing','عرف','عرف'],
+['forget','forgot','forgetting','نسي','نسي'],['remember','remembered','remembering','افتكر','افتكر',{hstem:'فتكر'}],
+['like','liked','liking','حب','حب',{pastI:'حبيت',pastShe:'حبت',pastWe:'حبنا',pastThey:'حبوا',presEn:'love'}],
+['hate','hated','hating','كره','كره'],['buy','bought','buying','اشتري','اشتري',{pastShe:'اشترت',pastWe:'اشترينا',pastThey:'اشتروا',hstem:'شتري'}],
+['sell','sold','selling','باع','بيع',{pastI:'بعت',pastShe:'باعت',pastWe:'بعنا',pastThey:'باعوا'}],['pay','paid','paying','دفع','دفع'],
+['win','won','winning','كسب','كسب'],['lose','lost','losing','خسر','خسر'],
+['arrive','arrived','arriving','وصل','وصل'],['wait','waited','waiting','استني','استني',{pastI:'استنيت',pastShe:'استنت',pastWe:'استنينا',pastThey:'استنوا',hstem:'ستني'}],
+['travel','traveled','traveling','سافر','سافر'],['meet','met','meeting','قابل','قابل'],
+['help','helped','helping','ساعد','ساعد'],['ask','asked','asking','سال','سال'],
+['answer','answered','answering','جاوب','جاوب'],['speak','spoke','speaking','اتكلم','اتكلم',{hstem:'تكلم'}],
+['speak','spoke','speaking','تكلم','تكلم',{fusha:1}],['listen','listened','listening','سمع','سمع'],
+['watch','watched','watching','اتفرج','اتفرج',{hstem:'تفرج'}],['run','ran','running','جري','جري'],
+['walk','walked','walking','مشي','مشي'],['sit','sat','sitting','قعد','قعد'],
+['stand','stood','standing','وقف','وقف'],['return','returned','returning','رجع','رجع'],
+['enter','entered','entering','دخل','دخل'],['leave','left','leaving','خرج','خرج'],
+['open','opened','opening','فتح','فتح'],['close','closed','closing','قفل','قفل'],
+['laugh','laughed','laughing','ضحك','ضحك'],['cry','cried','crying','عيط','عيط'],
+['live','lived','living','سكن','سكن'],['live','lived','living','عاش','عيش',{pastI:'عشت',pastShe:'عاشت',pastWe:'عشنا',pastThey:'عاشوا'}],
+['learn','learned','learning','اتعلم','اتعلم',{hstem:'تعلم'}],['teach','taught','teaching','علم','علم'],
+['give','gave','giving','ادي','ادي',{pastI:'اديت',pastShe:'ادت',pastWe:'ادينا',pastThey:'ادوا',bareI:'ادي',bareHe:'يدي',bareYou:'تدي',bareWe:'ندي',bareThey:'يدوا'}],
+['take','took','taking','خد','خد',{pastI:'خدت',bareI:'اخد',bareHe:'ياخد',bareYou:'تاخد',bareWe:'ناخد',bareThey:'ياخدوا'}],
+['bring','brought','bringing','جاب','جيب',{pastI:'جبت',pastShe:'جابت',pastWe:'جبنا',pastThey:'جابوا'}],['put','put','putting','حط','حط'],
+['try','tried','trying','حاول','حاول'],['continue','continued','continuing','كمل','كمل'],
+['visit','visited','visiting','زار','زور',{pastI:'زرت',pastShe:'زارت',pastWe:'زرنا',pastThey:'زاروا'}],['celebrate','celebrated','celebrating','احتفل','احتفل',{hstem:'حتفل'}],
+['dance','danced','dancing','رقص','رقص'],['sing','sang','singing','غني','غني'],
+['cook','cooked','cooking','طبخ','طبخ'],['drive','drove','driving','ساق','سوق',{pastI:'سقت',pastShe:'ساقت',pastWe:'سقنا',pastThey:'ساقوا'}],
+['swim','swam','swimming','سبح','سبح'],['swim','swam','swimming','عام','عوم',{pastI:'عمت',pastShe:'عامت',pastWe:'عمنا',pastThey:'عاموا'}],
+['think','thought','thinking','فكر','فكر'],['decide','decided','deciding','قرر','قرر'],
+['choose','chose','choosing','اختار','اختار',{pastI:'اخترت',hstem:'ختار'}],['agree','agreed','agreeing','وافق','وافق'],
+['refuse','refused','refusing','رفض','رفض'],['thank','thanked','thanking','شكر','شكر'],
+['greet','greeted','greeting','سلم','سلم'],['invite','invited','inviting','عزم','عزم'],
+['carry','carried','carrying','شال','شيل',{pastI:'شلت',pastShe:'شالت',pastWe:'شلنا',pastThey:'شالوا'}],['find','found','finding','لقي','لاقي',{pastI:'لقيت',pastShe:'لقت',pastWe:'لقينا',pastThey:'لقوا'}],
+['call','called','calling','كلم','كلم'],['rain','rained','raining','مطر','مطر'],
+['need','needed','needing','احتاج','احتاج',{hstem:'حتاج'}],['fear','feared','fearing','خاف','خاف',{pastI:'خفت',pastShe:'خافت',pastWe:'خفنا',pastThey:'خافوا'}],
+['send','sent','sending','ارسل','ارسل',{fusha:1}],['get tired','got tired','getting tired','تعب','تعب'],
+['be happy','was happy','being happy','فرح','فرح'],['get upset','got upset','getting upset','زعل','زعل'],
+['lose','lost','losing','ضيع','ضيع'],['fix','fixed','fixing','صلح','صلح'],
+['clean','cleaned','cleaning','نضف','نضف'],['wash','washed','washing','غسل','غسل'],
+['wear','wore','wearing','لبس','لبس'],['look','looked','looking','بص','بص'],
+['hear','heard','hearing','سمع','سمع'],['feel','felt','feeling','حس','حس'],
+['stay','stayed','staying','فضل','فضل'],['become','became','becoming','بقي','بقي'],
+];
+const AR_BARE_FORMS=new Map();
+const AR_VERB_FORMS=(()=>{
+  const m=new Map();
+  const add=(form,verb,tense,person)=>{form=normAr(form);if(form&&!m.has(form))m.set(form,{verb,tense,person})};
+  for(const v of AR_VERBS){
+    const[base,past,ing,ps,bs,o={}]=v;const verb={base,past,ing,presEn:o.presEn||base,bareEn:o.bareEn||base,fusha:!!o.fusha};
+    add(ps,verb,'past','he');
+    add(o.pastI||ps+'ت',verb,'past',o.fusha?'ambigT':'ambigEg');
+    add(o.pastShe||ps+'ت',verb,'past','she');
+    add(o.pastWe||ps+'نا',verb,'past','we');
+    add(o.pastThey||ps+'وا',verb,'past','they');
+    add(ps+'تي',verb,'past','you');add(ps+'تو',verb,'past','you');
+    const hs=o.hstem||bs;
+    const bare={I:o.bareI||(bs.startsWith('ا')?bs:'ا'+bs),he:o.bareHe||'ي'+hs,you:o.bareYou||'ت'+hs,we:o.bareWe||'ن'+hs,they:o.bareThey||'ي'+hs+'وا'};
+    add(bare.I,verb,'bare','I');add(bare.he,verb,'bare','he');add(bare.you,verb,'bare','youShe');
+    add(bare.we,verb,'bare','we');add(bare.they,verb,'bare','they');
+    for(const[person,form]of Object.entries(bare)){const nf=normAr(form);if(!AR_BARE_FORMS.has(nf))AR_BARE_FORMS.set(nf,{verb,tense:'bare',person:person==='you'?'youShe':person})}
+    add(bare.they.replace(/وا$/,'ون'),verb,'bare','they');
+    add('ت'+bs+'وا',verb,'bare','you');
+    // مضارع مصري: بروح/بيروح/بتروح/بنروح/بيروحوا
+    add(o.presI||'ب'+hs,verb,'pres','I');add(o.presHe||'بي'+hs,verb,'pres','he');
+    add(o.presYou||'بت'+hs,verb,'pres','youShe');add(o.presWe||'بن'+hs,verb,'pres','we');add(o.presThey||'بي'+hs+'وا',verb,'pres','they');
+    // مستقبل مصري: هروح/هيروح/هتروح/هنروح/هيروحوا
+    add(o.futI||'ه'+hs,verb,'future','I');add(o.futHe||'هي'+hs,verb,'future','he');
+    add(o.futYou||'هت'+hs,verb,'future','youShe');add(o.futWe||'هن'+hs,verb,'future','we');add(o.futThey||'هي'+hs+'وا',verb,'future','they');
+    add('س'+bare.I,verb,'future','I');add('س'+bare.he,verb,'future','he');
+    add('س'+bare.you,verb,'future','youShe');add('س'+bare.we,verb,'future','we');add('س'+bare.they,verb,'future','they');
+    if(o.forms)for(const[f,[t,p]]of Object.entries(o.forms))add(f,verb,t,p);
+  }
+  return m;
+})();
+function arCleanEn(en){return String(en||'').split('/')[0].trim().replace(/^(the|a|an)\s+/i,'').replace(/[,;].*$/,'').trim()}
+function arVerbEn(verb,tense,person){
+  const base=(tense==='pres')?verb.presEn:verb.bareEn;
+  if(tense==='past')return verb.past;
+  if(tense==='future')return 'will '+base;
+  if(person==='he'||person==='she'||person==='it'){
+    if(base==='go')return 'goes';if(base==='do')return 'does';if(base==='have')return 'has';
+    if(/(s|x|z|ch|sh)$/.test(base))return base+'es';
+    if(/[^aeiou]y$/.test(base))return base.slice(0,-1)+'ies';
+    return base+'s';
+  }
+  return base;
+}
+function translateArSentence(input,arM){
+  const raw=String(input||'').trim();if(!raw)return{ok:false};
+  const isQ=/[؟?]/.test(raw);
+  let toks=raw.replace(/[.,!?؟،؛:"«»()]/g,' ').split(/\s+/).filter(Boolean).map(normAr);
+  if(!toks.length)return{ok:false};
+  const found=[];let note='';
+  const lookup=w=>{const d=arM&&arM.get(w);if(d&&!found.some(x=>x.en===d.en))found.push(d);return d};
+  // عبارات ثابتة
+  const joined=toks.join(' ');
+  const FIXED={'ازاي حالك':'how are you','كيف حالك':'how are you','عامل ايه':'how are you','عامله ايه':'how are you','اخبارك ايه':'how are you','شكرا':'thank you','شكرا جزيلا':'thank you very much','صباح الخير':'good morning','مساء الخير':'good evening','تصبح على خير':'good night','مع السلامه':'goodbye','الى اللقاء':'goodbye','اهلا بيك':'welcome','اهلا وسهلا':'welcome','ان شاء الله':'God willing','الحمد لله':'thank God','مبروك':'congratulations','اسف':'sorry','انا اسف':'I am sorry','من فضلك':'please','لو سمحت':'please','مفيش مشكله':'no problem','كل سنه وانت طيب':'happy birthday','ايه الاخبار':'how are things','يلا بينا':"let's go",'يلا':'let\'s go','استني شويه':'wait a little','هكلمك بعدين':"I'll talk to you later",'وحشتني':'I missed you','تسلم ايدك':'thank you','ولا يهمك':"don't worry about it",'حصل خير':'no harm done','من عينيا':'with pleasure','علي راسي':'with pleasure','يا صاحبي':'hey my friend','يا عم':'hey man','ربنا يخليك':'may God keep you','معلش':'sorry','علي فكره':'by the way','بجد':'really','علي طول':'right away','مش فاهم حاجه':"I don't understand anything",'عاوز اروح':'I want to go'};
+  const FIXED_N=arNormKeys(FIXED);
+  if(FIXED_N[joined])return{ok:true,text:cap(FIXED_N[joined])+(isQ?'?':''),found,note};
+  // تحمل كتابة الشارع: همزة منسية (التطبيع بيغطيها)، ذ/ز، ث/س، د/ذ، ق/أ، حروف مكررة.
+  // لا تخمين بعيد: التصحيح بس لو الصورة البديلة كلمة معروفة والأصلية مش معروفة.
+  const corrections=[];
+  {
+    const known=w=>AR_VERB_FORMS.has(w)||AR_BARE_FORMS.has(w)||AR_PRON[w]||AR_TIME_N[w]||AR_ADJ_N[w]||AR_NOUN_N[w]||AR_PREP[w]||AR_PART_N[w]||
+      ['مش','ما','لا','لم','لن','سوف','هل','ده','دي','دول','عاوز','عايز','عاوزه','عايزه','لازم','ممكن','كان','كانت','كنت','كنا','كانوا','عندي','عندك','عنده','عندها','عندنا','عندهم','معايا','معاك','معاه','معاها','معانا','مفيش','فين','اين','امتي','متي','ليه','لماذا','ازاي','كيف','مين','ايه','ماذا','كام','جدا','اوي','كتير','شويه','بس','كمان','لسه','انها','انه','انني','انك','اننا','انهم','بتاعي','بتاعك','بتاعه','بتاعها','بتاعنا','بتاعهم','كل','يوم','اسبوع','بغزاره','حالك','اريد','يريد','تريد','نريد','اقدر','يقدر','تقدر','نقدر','بعدين','شويه','يلا','بينا','عم','صاحبي','فكره','طول','راسي','عينيا','ايدك','تسلم','وحشتني','يهمك','حصل','خير','ربنا','يخليك','معلش','اخبار','عامل','عامله'].includes(w)||(arM&&arM.has(w));
+    const variants=w=>{
+      const out=new Set();
+      const collapsed=w.replace(/(.)\1{2,}/g,'$1');
+      if(collapsed!==w)out.add(collapsed);
+      const swaps=[['ذ','ز'],['ز','ذ'],['ث','س'],['س','ث'],['د','ذ'],['ق','ا'],['ا','ق']];
+      for(let i=0;i<w.length;i++)for(const[a,b]of swaps)if(w[i]===a&&(a!=='ق'&&a!=='ا'||i===0))out.add(w.slice(0,i)+b+w.slice(i+1));
+      return[...out];
+    };
+    toks=toks.map(w=>{
+      if(known(w))return w;
+      const cands=variants(w).filter(known);
+      if(cands.length===1){corrections.push([w,cands[0]]);return cands[0]}
+      return w;
+    });
+    if(corrections.length)note='فهمتها كده: '+corrections.map(([a,b])=>'«'+a+'» يعني «'+b+'»').join('، ')+'.';
+    const joined2=toks.join(' ');
+    if(FIXED_N[joined2])return{ok:true,text:cap(FIXED_N[joined2])+(isQ?'?':''),found,note};
+  }
+  // عبارات شارع في أول/آخر الجملة
+  let discoursePrefix='',discourseSuffix='';
+  if(toks.slice(0,2).join(' ')==='علي فكره'){discoursePrefix='by the way, ';toks=toks.slice(2)}
+  else if(toks[0]==='بجد'){discoursePrefix='really, ';toks=toks.slice(1)}
+  else if(toks.slice(0,2).join(' ')==='يا عم'){discoursePrefix='hey man, ';toks=toks.slice(2)}
+  else if(toks.slice(0,2).join(' ')==='يا صاحبي'){discoursePrefix='hey my friend, ';toks=toks.slice(2)}
+  if(toks.slice(-2).join(' ')==='علي طول'){discourseSuffix=' right away';toks=toks.slice(0,-2)}
+  if(!toks.length&&discoursePrefix)return{ok:true,text:cap(discoursePrefix.replace(/, $/,''))+(isQ?'?':''),found,note};
+  if(FIXED_N[toks.join(' ')])return{ok:true,text:cap(discoursePrefix+FIXED_N[toks.join(' ')])+(isQ?'?':''),found,note};
+  function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+  // استخراج ظرف الزمان لنقله لآخر الجملة الإنجليزية
+  const timeEnd=[];
+  for(let i=0;i<toks.length;i++){
+    if(toks[i]==='كل'&&toks[i+1]==='يوم'){timeEnd.push('every day');toks.splice(i,2);i--;continue}
+    if(toks[i]==='كل'&&toks[i+1]==='اسبوع'){timeEnd.push('every week');toks.splice(i,2);i--;continue}
+    if(AR_TIME_N[toks[i]]&&toks[i]!=='بدري'&&toks[i]!=='متاخر'){timeEnd.push(AR_TIME_N[toks[i]]);toks.splice(i,1);i--}
+  }
+  // بغزارة = heavily (مع المطر)
+  let heavily=false;
+  if(toks.includes('بغزاره')){heavily=true;toks=toks.filter(x=>x!=='بغزاره')}
+  const AR_STOP=new Set(['الي','في','علي','من','مع','ما','مش','لا','لم','لن','ده','دي','هو','هي','انا','احنا','انت','كان','كانت','كنت','عليا']);
+  const nounEn=w=>{
+    if(AR_NOUN_N[w])return AR_NOUN_N[w];
+    if(AR_STOP.has(w)||AR_VERB_FORMS.has(w))return null;
+    const d=lookup(w);if(!d)return null;
+    const en=arCleanEn(d.en);
+    if(!en||en.split(' ').length>3)return null;
+    return en;
+  };
+  const adjEn=w=>{
+    let x=w;if(x.endsWith('ه')&&AR_ADJ_N[x.slice(0,-1)])x=x.slice(0,-1);
+    if(AR_ADJ_N[x])return AR_ADJ_N[x];
+    return null;
+  };
+  const isAdj=w=>!!adjEn(w);
+  const stripAcc=w=>(w.length>2&&w.endsWith('ا')&&!w.endsWith('نا'))?w.slice(0,-1):w;
+  // تحليل عبارة اسمية من الموضع i — يرجع {en,next,person,plural,definite,base} أو null
+  function parseNP(i,opts={}){
+    if(i>=toks.length)return null;
+    let w=toks[i];
+    // ده/دي + اسم معرفة = this + noun
+    if((w==='ده'||w==='دي'||w==='هذا'||w==='هذه')&&toks[i+1]&&toks[i+1].startsWith('ال')){
+      const inner=parseNP(i+1,{...opts,forceDefinite:true});
+      if(inner)return{...inner,en:'this '+inner.base,next:inner.next,demonstrative:true};
+    }
+    let definite=false,base=null,next=i+1,person=false,plural=false,proper=false;
+    if(w.startsWith('ال')&&w.length>2){
+      const stem=w.slice(2);base=nounEn(stem)||nounEn(w);
+      if(!base)return null;definite=true;person=AR_PERSON_NOUN_N.has(stem);plural=AR_PLURAL_N.has(stem);
+      if(AR_NOUN_N[stem]&&/^[A-Z]/.test(AR_NOUN_N[stem]))proper=true;
+      // صفة معرفة بعد اسم معرفة: البيت الكبير
+      let adj=null;
+      if(toks[next]&&toks[next].startsWith('ال')&&isAdj(toks[next].slice(2))){adj=adjEn(toks[next].slice(2));next++}
+      else if(toks[next]&&isAdj(toks[next])&&opts.allowAdjAfterDefinite){adj=adjEn(toks[next]);next++}
+      const core=adj?adj+' '+base:base;
+      let en;
+      if(proper)en=core;
+      else if(opts.place&&AR_PLACE_NO_THE_N.has(stem))en=core;
+      else if(stem==='بيت'&&opts.place)en='home';
+      else if(opts.object&&AR_MASS_N.has(stem))en=core;
+      else en='the '+core;
+      return{en,next,person,plural,definite,base:core,stem};
+    }
+    // اسم + ضمير ملكية لاصق: كتابي/عربيتي/كتابه/كتابها/كتابنا/كتابك
+    const poss=[['ي','my'],['ك','your'],['ه','his'],['ها','her'],['نا','our'],['هم','their']];
+    for(const[suf,possEn]of poss){if(AR_NOUN_N[w])break;
+      if(w.length>suf.length+1&&w.endsWith(suf)){
+        let stem=w.slice(0,-suf.length);
+        if(stem.endsWith('ت'))stem=stem.slice(0,-1)+'ه';
+        const b=nounEn(stem);
+        if(b&&!AR_PRON[w])return{en:possEn+' '+b,next:i+1,person:AR_PERSON_NOUN_N.has(stem),plural:AR_PLURAL_N.has(stem),definite:true,base:b,stem};
+      }
+    }
+    w=stripAcc(w);base=nounEn(w);
+    if(!base)return null;
+    person=AR_PERSON_NOUN_N.has(w)||['اخي','اختي','امي','ابي','ابويا','اخويا','صاحبي','صاحبتي'].includes(w);plural=AR_PLURAL_N.has(w);
+    if(AR_NOUN_N[w]&&/^[A-Z]/.test(AR_NOUN_N[w]))proper=true;
+    // إضافة: كتاب الطالب / باب البيت
+    if(toks[next]&&toks[next].startsWith('ال')&&toks[next].length>3&&nounEn(toks[next].slice(2))&&!isAdj(toks[next].slice(2))){
+      const ownerStem=toks[next].slice(2),owner=nounEn(ownerStem);
+      const en=AR_PERSON_NOUN_N.has(ownerStem)?('the '+owner+"'s "+base):('the '+base+' of the '+owner);
+      return{en,next:next+1,person,plural,definite:true,base,stem:w};
+    }
+    // صفة بعد اسم نكرة: بيت كبير
+    let adj=null;
+    if(toks[next]&&toks[next]!=='كتير'&&isAdj(stripAcc(toks[next]))){adj=adjEn(stripAcc(toks[next]));next++}
+    const core=adj?adj+' '+base:base;
+    let en;
+    if(proper||plural||AR_MASS_N.has(w)||opts.bare||/^(my|your|his|her|our|their)\s/.test(core))en=core;
+    else if(opts.predicate||opts.object||opts.article)en=(/^[aeiou]/i.test(core)?'an ':'a ')+core;
+    else en=core;
+    return{en,next,person,plural,definite,base:core,stem:w};
+  }
+  function parsePrepPhrase(i){
+    let w=toks[i],prep=null,next=i+1;
+    if(AR_PREP[w])prep=AR_PREP[w];
+    else if(w.startsWith('لل')&&w.length>3){prep='to';const np=parseNPAt('ال'+w.slice(2),i+1);return np?{en:prep+' '+np.en,next:np.next}:null}
+    else if(w.startsWith('ل')&&w.length>2&&nounEn(w.slice(1))){prep='to';const np=parseNPAt(w.slice(1),i+1);return np?{en:prep+' '+np.en,next:np.next}:null}
+    else if(w.startsWith('بال')&&w.length>3){prep='with';const np=parseNPAt('ال'+w.slice(2),i+1);return np?{en:prep+' the '+np.base,next:np.next}:null}
+    else if(w.startsWith('ب')&&w.length>2&&nounEn(w.slice(1))){prep='by';const np=parseNPAt(w.slice(1),i+1);return np?{en:prep+' '+np.en,next:np.next}:null}
+    if(!prep)return null;
+    const np=parseNP(next,{place:(w==='الي'||w==='في'),object:true});
+    if(!np)return null;
+    let en=np.en;
+    if(w==='في'&&np.stem==='بيت')return{en:'at home',next:np.next};
+    if(w==='علي'&&np.stem==='مكتب')return{en:'on the desk',next:np.next};
+    if(w==='في'&&(np.stem==='مدرسه'||np.stem==='شغل'||np.stem==='عمل'))return{en:'at '+np.base,next:np.next};
+    if(w==='في'&&AR_NOUN_N[np.stem]&&/^[A-Z]/.test(AR_NOUN_N[np.stem]))return{en:'in '+np.base,next:np.next};
+    return{en:prep+' '+en,next:np.next};
+  }
+  function parseNPAt(word,nextIdx){
+    const saved=toks[nextIdx];toks[nextIdx]=word;
+    const np=parseNP(nextIdx,{place:true,object:true});
+    toks[nextIdx]=saved;
+    return np?{...np,next:nextIdx}:null;
+  }
+  // متممات بعد الفعل: مفعول + حروف جر + ظروف
+  function parseComplements(i,verbBase){
+    const parts=[];let veryMuch=false;
+    while(i<toks.length){
+      const w=toks[i];
+      if(w==='جدا'||w==='اوي'){veryMuch=true;i++;continue}
+      if(w==='كتير'){parts.push('a lot');i++;continue}
+      if(w==='بدري'||w==='متاخر'){parts.push(AR_TIME_N[w]);i++;continue}
+      if(w==='كمان'){parts.push('also');i++;continue}
+      if(w==='بس'){parts.push('only');i++;continue}
+      if(w==='بغزاره'){parts.push('heavily');i++;continue}
+      const pp=parsePrepPhrase(i);
+      if(pp){parts.push(pp.en);i=pp.next;continue}
+      if(verbBase==='like'){
+        const bf=verbFormAt(i,true);
+        if(bf&&bf.tense==='bare'){
+          const rest=parseComplements(bf.next,bf.verb.base);
+          if(rest&&rest.next===toks.length){parts.push('to '+bf.verb.bareEn+(rest.en?' '+rest.en:''));i=rest.next;continue}
+          return null;
+        }
+      }
+      // مية كتير = a lot of water
+      if(toks[i+1]==='كتير'){
+        const np=parseNP(i,{object:true});
+        if(np&&np.next===i+1){parts.push('a lot of '+np.base);i+=2;continue}
+      }
+      const np=parseNP(i,{object:true,place:(verbBase==='go'||verbBase==='come'||verbBase==='return'||verbBase==='travel')});
+      if(np){
+        if((verbBase==='go'||verbBase==='come'||verbBase==='return')&&np.stem){
+          parts.push(np.stem==='بيت'?'home':'to '+np.en);
+        }else parts.push(np.en);
+        i=np.next;continue;
+      }
+      return null;
+    }
+    if(veryMuch)parts.push('very much');
+    return{en:parts.join(' '),next:i};
+  }
+  function verbFormAt(i,preferBare){
+    let w=toks[i];if(!w)return null;
+    if(preferBare&&AR_BARE_FORMS.has(w))return{...AR_BARE_FORMS.get(w),next:i+1,obj:null};
+    // ضمير مفعول لاصق: تساعدني/شفته/بحبك
+    const objSuf=[['ني','me'],['نا','us'],['ها','her'],['هم','them'],['ه','him'],['ك','you']];
+    let direct=AR_VERB_FORMS.get(w);
+    if(direct)return{...direct,next:i+1,obj:null};
+    for(const[suf,obj]of objSuf){
+      if(w.length>suf.length+2&&w.endsWith(suf)){
+        const stem=w.slice(0,-suf.length);
+        const f=AR_VERB_FORMS.get(stem);
+        if(f)return{...f,next:i+1,obj};
+      }
+    }
+    return null;
+  }
+  function resolvePerson(form,subjectPerson,question){
+    if(subjectPerson)return subjectPerson;
+    if(form.person==='ambigT')return'AMBIG';
+    if(form.person==='ambigEg')return question?'you':'I';
+    if(form.person==='youShe')return question?'you':'you';
+    return form.person;
+  }
+  // جملة فعلية كاملة من i، بفاعل اختياري معلوم
+  function parseVerbClause(i,subjectPerson,opts={}){
+    let neg=opts.neg||null;
+    if(toks[i]==='مش'){neg=neg||'not';i++}
+    if(toks[i]==='لا'&&verbFormAt(i+1)){neg='not';i++}
+    if(toks[i]==='لم'&&verbFormAt(i+1)){neg='didnt';i++}
+    if(toks[i]==='لن'&&verbFormAt(i+1)){neg='wont';i++}
+    if(toks[i]==='سوف'&&verbFormAt(i+1)){const f=verbFormAt(i+1);if(f.tense==='bare'){const r=finishVerb(f,subjectPerson,'future',neg,opts);return r}}
+    // ما + فعل ماضي + ش
+    if(toks[i]==='ما'&&toks[i+1]&&toks[i+1].endsWith('ش')){
+      const stem=toks[i+1].slice(0,-1);
+      const f=AR_VERB_FORMS.get(stem);
+      if(f&&f.tense==='past')return finishVerb({...f,next:i+2},subjectPerson,'past','didnt',opts);
+      if(f&&(f.tense==='pres'||f.tense==='bare'))return finishVerb({...f,next:i+2},subjectPerson,'pres','not',opts);
+    }
+    const f=verbFormAt(i);
+    if(!f)return null;
+    // فاعل بعد الفعل (فصحى): ذهب الطالب / كتبت المعلمة
+    if(!subjectPerson&&(f.tense==='past'||f.tense==='bare'||f.tense==='pres')){
+      const np=parseNP(f.next,{});
+      if(np&&(np.person||np.plural)&&np.next<=toks.length){
+        const after=parseComplements(np.next,f.verb.base);
+        if(after&&after.next===toks.length&&after.en){
+          const person=np.plural?'they':(AR_FEM_NOUN_N.has(np.stem)?'she':'he');
+          const subj=np.en;
+          const verbEn=negVerb(f,person,neg);
+          return{text:subj+' '+verbEn+(f.obj?' '+f.obj:'')+(after.en?' '+after.en:''),person};
+        }
+      }
+    }
+    return finishVerb(f,subjectPerson,f.tense,neg,opts);
+  }
+  function negVerb(f,person,neg){
+    const base=f.verb.bareEn;
+    if(neg==='didnt')return "didn't "+base;
+    if(neg==='wont')return "won't "+base;
+    if(neg==='not'){
+      if(f.tense==='future')return "won't "+base;
+      if(f.tense==='past')return "didn't "+base;
+      return (person==='he'||person==='she'||person==='it')?"doesn't "+base:"don't "+base;
+    }
+    return arVerbEn(f.verb,f.tense==='bare'?'pres':f.tense,person);
+  }
+  function finishVerb(f,subjectPerson,tense,neg,opts={}){
+    const person=resolvePerson(f,subjectPerson,opts.question);
+    const comp=parseComplements(f.next,f.verb.base);
+    if(!comp||comp.next!==toks.length)return null;
+    const tail=(f.obj?' '+f.obj:'')+(comp.en?' '+comp.en:'');
+    if(person==='AMBIG'){
+      const v=f.verb.past;
+      note=(note?note+' ':'')+'«'+toks[0]+'» ممكن تكون I أو she حسب السياق، فعرضت البديلين من غير تخمين.';
+      return{text:'I '+v+tail+' / she '+v+tail,person:'I',ambiguous:true};
+    }
+    const subj=opts.noSubject?'':(subjectPerson?pronEn(subjectPerson):pronEn(person));
+    const verbEn=negVerb({...f,tense},person,neg);
+    return{text:(subj?subj+' ':'')+verbEn+tail,person};
+  }
+  function pronEn(p){return{I:'I',you:'you',he:'he',she:'she',we:'we',they:'they',it:'it'}[p]||p}
+  function copula(person,neg,past){
+    const be=past?AR_WAS[person]:AR_BE[person];
+    return be+(neg?' not':'');
+  }
+  // محمول بعد فاعل: صفة/اسم/حرف جر/اسم فاعل
+  function parsePredicate(i,person,opts={}){
+    let neg=opts.neg||false;
+    if(toks[i]==='مش'){neg=true;i++}
+    if(i>=toks.length)return null;
+    // اسم فاعل: ساكن/عارف/فاهم/عايشين
+    let w=toks[i],part=null,partPlural=false;
+    if(AR_PART_N[w])part=AR_PART_N[w];
+    else if(w.endsWith('ين')&&AR_PART_N[w.slice(0,-2)]){part=AR_PART_N[w.slice(0,-2)];partPlural=true}
+    if(part&&(w!=='عاوز'&&w!=='عايز'&&w!=='لازم')){
+      if(neg&&toks[i+1]==='حاجه'&&i+2===toks.length){
+        const negEn=(person==='he'||person==='she'||person==='it')?"doesn't "+part[0]:"don't "+part[0];
+        return{text:negEn+' anything'};
+      }
+      const comp=parseComplements(i+1,null);
+      if(!comp||comp.next!==toks.length)return null;
+      const verbEn=(person==='he'||person==='she'||person==='it')?part[1]:part[0];
+      const negEn=neg?((person==='he'||person==='she'||person==='it')?"doesn't "+part[0]:"don't "+part[0]):verbEn;
+      return{text:negEn+(comp.en?' '+comp.en:'')};
+    }
+    // مش عارف حاجة = don't know anything
+    // صفة + أوي/جدا
+    if(isAdj(w)){
+      let adj=adjEn(w),next=i+1;
+      if(toks[next]==='اوي'||toks[next]==='جدا'){adj='very '+adj;next++}
+      if(next!==toks.length)return null;
+      return{text:copula(person,neg,opts.past)+' '+adj};
+    }
+    const pp=parsePrepPhrase(i);
+    if(pp&&pp.next===toks.length)return{text:copula(person,neg,opts.past)+' '+pp.en};
+    const np=parseNP(i,{predicate:true});
+    if(np&&np.next===toks.length)return{text:copula(person,neg,opts.past)+' '+np.en};
+    return null;
+  }
+  function withTime(text){
+    if(timeEnd.length){
+      const t=' '+timeEnd.join(' ');
+      text=text.includes(' / ')?text.split(' / ').map(x=>x+t).join(' / '):text+t;
+    }
+    if(heavily&&!/heavily/.test(text))text+=' heavily';
+    if(discourseSuffix)text+=discourseSuffix;
+    return cap(discoursePrefix+text)+(isQ||questionMark?'?':'');
+  }
+  let questionMark=false;
+  function done(r){if(!r)return null;return{ok:true,text:withTime(r.text),found,note}}
+  // ===== أنماط خاصة =====
+  // إنها/إنه + تمطر/صفة
+  if(toks[0]==='انها'||toks[0]==='انه'||toks[0]==='انني'||toks[0]==='انك'||toks[0]==='اننا'||toks[0]==='انهم'){
+    const rest=toks.slice(1);
+    if(rest.length===1&&(rest[0]==='تمطر'||rest[0]==='بتمطر'||rest[0]==='يمطر')){
+      return done({text:'it is raining'});
+    }
+    if(rest.length===1&&isAdj(rest[0])){
+      const adj=adjEn(rest[0]);
+      if(toks[0]==='انها'){note=(note?note+' ':'')+'«إنها» ممكن تكون she أو it حسب المقصود، فعرضت البديلين.';return done({text:'she is '+adj+' / it is '+adj})}
+      if(toks[0]==='انه'){note=(note?note+' ':'')+'«إنه» ممكن تكون he أو it حسب المقصود، فعرضت البديلين.';return done({text:'he is '+adj+' / it is '+adj})}
+      const p={'انني':'I','انك':'you','اننا':'we','انهم':'they'}[toks[0]];
+      return done({text:pronEn(p)+' '+AR_BE[p]+' '+adj});
+    }
+    toks=rest; // إنها + جملة: كمّل كجملة عادية
+    if(toks.length===1&&(toks[0]==='تمطر'||toks[0]==='بتمطر'))return done({text:'it is raining'});
+  }
+  // طقس: بتمطر / تمطر / الدنيا بتمطر / الجو ممطر
+  if(toks.length===1&&(toks[0]==='بتمطر'||toks[0]==='تمطر'))return done({text:'it is raining'});
+  if(toks.length===1&&toks[0]==='بغزاره')return done({text:'heavily'});
+  if(toks.length===1&&toks[0]==='انها'){note='«إنها» ممكن تكون she أو it حسب المقصود.';return done({text:'she / it'})}
+  if(toks.length===1&&toks[0]==='انه'){note='«إنه» ممكن تكون he أو it حسب المقصود.';return done({text:'he / it'})}
+  if(toks.join(' ')==='الدنيا بتمطر'||toks.join(' ')==='الدنيا تمطر')return done({text:'it is raining'});
+  // مفيش + اسم
+  if(toks[0]==='مفيش'){
+    const np=parseNP(1,{object:true});
+    if(np&&np.next===toks.length)return done({text:'there is no '+np.base});
+  }
+  // عندي/معايا/عنده... + اسم، ونفيها ما عنديش
+  const HAVE={'عندي':'I','معايا':'I','عندك':'you','معاك':'you','عنده':'he','معاه':'he','عندها':'she','معاها':'she','عندنا':'we','معانا':'we','عندهم':'they','معاهم':'they'};
+  if(toks[0]==='ما'&&toks[1]&&toks[1].endsWith('ش')&&HAVE[toks[1].slice(0,-1)]){
+    const person=HAVE[toks[1].slice(0,-1)];
+    const np=parseNP(2,{object:true});
+    if(np&&np.next===toks.length){
+      const aux=(person==='he'||person==='she')?"doesn't":"don't";
+      return done({text:pronEn(person)+' '+aux+' have '+(np.stem==='وقت'?'time':np.en.replace(/^a |^an /,''))});
+    }
+  }
+  if(HAVE[toks[0]]){
+    const person=HAVE[toks[0]];
+    const np=parseNP(1,{object:true});
+    if(np&&np.next===toks.length)return done({text:pronEn(person)+' '+((person==='he'||person==='she')?'has':'have')+' '+np.en});
+  }
+  // أسئلة
+  const WH={'فين':'where','اين':'where','امتي':'when','متي':'when','ليه':'why','لماذا':'why','ازاي':'how','كيف':'how','مين':'who','من':'who','ايه':'what','ماذا':'what','كام':'how many'};
+  if(toks[0]==='هل'){
+    questionMark=true;toks=toks.slice(1);
+    const f=verbFormAt(0);
+    if(f){
+      const person=resolvePerson(f,null,true)==='youShe'?'you':resolvePerson(f,null,true);
+      const comp=parseComplements(f.next,f.verb.base);
+      if(comp&&comp.next===toks.length){
+        const aux=(person==='he'||person==='she')?'does':'do';
+        return done({text:aux+' '+pronEn(person)+' '+f.verb.bareEn+(f.obj?' '+f.obj:'')+(comp.en?' '+comp.en:'')});
+      }
+    }
+  }
+  if(WH[toks[0]]&&toks.length>1){
+    const wh=WH[toks[0]];questionMark=true;
+    const rest=toks.slice(1);
+    if((wh==='who'||wh==='what')&&rest.length===1&&(rest[0]==='ده'||rest[0]==='دي'))return done({text:wh+' is this'});
+    if(wh==='how'&&(rest[0]==='حالك'||rest[0]==='حالكم')){toks=rest.slice(1);return done({text:'how are you'})}
+    // ليه إنت زعلان / لماذا أنت حزين
+    if(AR_PRON[rest[0]]){
+      const person=AR_PRON_PERSON[rest[0]];const saved=toks;toks=rest;
+      const pred=parsePredicate(1,person);
+      toks=saved;
+      if(pred)return done({text:wh+' '+AR_BE[person]+' '+pronEn(person)+' '+pred.text.replace(new RegExp('^'+AR_BE[person]+' '),'')});
+      const vc=parseVerbClause(1,person,{question:true});
+      toks=saved;
+      if(vc)return done({text:wh+' '+vc.text});
+    }
+    const saved=toks;toks=rest;
+    const f=verbFormAt(0);
+    if(f){
+      const person=(f.person==='ambigT'||f.person==='ambigEg'||(f.tense==='past'&&f.person==='I'))?'you':(f.person==='youShe'?'you':f.person);
+      const comp=parseComplements(f.next,f.verb.base);
+      toks=saved;
+      if(comp&&comp.next===rest.length){
+        if(f.tense==='past')return done({text:wh+' did '+pronEn(person)+' '+f.verb.bareEn+(comp.en?' '+comp.en:'')});
+        if(f.tense==='future')return done({text:wh+' will '+pronEn(person)+' '+f.verb.bareEn+(comp.en?' '+comp.en:'')});
+        const aux=(person==='he'||person==='she')?'does':'do';
+        return done({text:wh+' '+aux+' '+pronEn(person)+' '+f.verb.bareEn+(comp.en?' '+comp.en:'')});
+      }
+    }
+    toks=saved;
+  }
+  if(toks[toks.length-1]==='ايه'&&(toks.includes('عايز')||toks.includes('عاوز'))){
+    questionMark=true;
+    const person=toks[0]==='هي'?'she':toks[0]==='هو'?'he':'you';
+    return done({text:'what do '+pronEn(person)+' want'});
+  }
+  // سؤال بكلمة استفهام في الآخر: إنت رحت فين / بتذاكر إيه
+  if(toks.length>1&&WH[toks[toks.length-1]]){
+    const wh=WH[toks[toks.length-1]];questionMark=true;
+    const body=toks.slice(0,-1);const saved=toks;toks=body;
+    let subj=null,start=0;
+    if(AR_PRON[body[0]]){subj=AR_PRON_PERSON[body[0]];start=1}
+    const f=verbFormAt(start);
+    if(f){
+      const person=subj||((f.person==='ambigT'||f.person==='ambigEg')?'you':(f.person==='youShe'?'you':f.person));
+      const comp=parseComplements(f.next,f.verb.base);
+      toks=saved;
+      if(comp&&comp.next===body.length){
+        if(f.tense==='past')return done({text:wh+' did '+pronEn(person)+' '+f.verb.bareEn+(comp.en?' '+comp.en:'')});
+        if(f.tense==='future')return done({text:wh+' will '+pronEn(person)+' '+f.verb.bareEn+(comp.en?' '+comp.en:'')});
+        // مضارع مصري في سؤال إيه = are you ...ing
+        return done({text:wh+' '+AR_BE[person]+' '+pronEn(person)+' '+f.verb.ing+(comp.en?' '+comp.en:'')});
+      }
+    }
+    toks=saved;
+  }
+  // كان/كنت + مضارع أو محمول
+  const WAS={'كنت':'I','كان':'he','كانت':'she','كنا':'we','كانوا':'they'};
+  let subjectPerson=null,start=0;
+  if(AR_PRON[toks[0]]){subjectPerson=AR_PRON_PERSON[toks[0]];start=1}
+  if(WAS[toks[start]]){
+    const person=subjectPerson||WAS[toks[start]];
+    const f=verbFormAt(start+1,true);
+    if(f&&(f.tense==='pres'||f.tense==='bare')){
+      const comp=parseComplements(f.next,f.verb.base);
+      if(comp&&comp.next===toks.length)return done({text:pronEn(person)+' '+AR_WAS[person]+' '+f.verb.ing+(comp.en?' '+comp.en:'')});
+    }
+    const pred=parsePredicate(start+1,person,{past:true});
+    if(pred)return done({text:pronEn(person)+' '+pred.text});
+  }
+  // لازم/ممكن/عاوز/عايز/أقدر + فعل أو اسم
+  const wantAt=(toks[start]==='عاوز'||toks[start]==='عايز'||toks[start]==='عاوزه'||toks[start]==='عايزه')?start:-1;
+  if(toks[start]==='لازم'||toks[start]==='ممكن'||wantAt>=0||verbFormAt(start)?.verb.base==='fear'&&false){
+    const kind=toks[start]==='لازم'?'must':(toks[start]==='ممكن'?'can':'want');
+    const f=verbFormAt(start+1,true);
+    if(f&&(f.tense==='bare'||f.tense==='pres')){
+      const person=subjectPerson||(f.person==='youShe'?(kind==='can'?'you':'you'):f.person);
+      const comp=parseComplements(f.next,f.verb.base);
+      if(comp&&comp.next===toks.length){
+        if(kind==='can'&&!subjectPerson)questionMark=true;
+        const modal=kind==='must'?'must':(kind==='can'?'can':((person==='he'||person==='she')?'wants':'want'));
+        const inf=kind==='want'?'to '+f.verb.bareEn:f.verb.bareEn;
+        if(kind==='can'&&!subjectPerson)return done({text:'can '+pronEn(person)+' '+inf+(f.obj?' '+f.obj:'')+(comp.en?' '+comp.en:'')});
+        return done({text:pronEn(person)+' '+modal+' '+inf+(f.obj?' '+f.obj:'')+(comp.en?' '+comp.en:'')});
+      }
+    }
+    if(kind==='want'){
+      const np=parseNP(start+1,{object:true});
+      if(np&&np.next===toks.length){
+        const person=subjectPerson||'I';
+        return done({text:pronEn(person)+' '+((person==='he'||person==='she')?'wants':'want')+' '+np.en});
+      }
+    }
+  }
+  const WANT_FUSHA={'اريد':'I','يريد':'he','تريد':'you','نريد':'we','يريدون':'they'};
+  if(WANT_FUSHA[toks[start]]){
+    let j=start+1;if(toks[j]==='ان')j++;
+    const f=verbFormAt(j,true);
+    if(f){
+      const person=subjectPerson||WANT_FUSHA[toks[start]];
+      const comp=parseComplements(f.next,f.verb.base);
+      if(comp&&comp.next===toks.length)return done({text:pronEn(person)+' '+((person==='he'||person==='she')?'wants':'want')+' to '+f.verb.bareEn+(comp.en?' '+comp.en:'')});
+    }
+    const np=parseNP(j,{object:true});
+    if(np&&np.next===toks.length){
+      const person=subjectPerson||WANT_FUSHA[toks[start]];
+      return done({text:pronEn(person)+' '+((person==='he'||person==='she')?'wants':'want')+' '+np.en});
+    }
+  }
+  // أقدر/يقدر/تقدر + فعل
+  {
+    const f0=verbFormAt(start);
+    if(f0&&f0.verb.base==='fear'){}
+    const canForms={'اقدر':'I','يقدر':'he','تقدر':'you','نقدر':'we','يقدروا':'they','بقدر':'I','بيقدر':'he','بتقدر':'you'};
+    if(canForms[toks[start]]){
+      const f=verbFormAt(start+1,true);
+      if(f){
+        const person=subjectPerson||canForms[toks[start]];
+        const comp=parseComplements(f.next,f.verb.base);
+        if(comp&&comp.next===toks.length)return done({text:pronEn(person)+' can '+f.verb.bareEn+(comp.en?' '+comp.en:'')});
+      }
+    }
+  }
+  // ده/دي + اسم نكرة = this is a ...
+  if((toks[0]==='ده'||toks[0]==='دي')&&toks.length>1){
+    const np=parseNP(1,{predicate:true});
+    if(np&&np.next===toks.length)return done({text:'this is '+np.en});
+    // ده كتابي
+    const np2=parseNP(1,{});
+    if(np2&&np2.next===toks.length)return done({text:'this is '+np2.en});
+  }
+  // اسم معرفة + ده/دي + محمول: الكتاب ده جديد / الكتاب ده بتاعي
+  {
+    const np=parseNP(0,{});
+    if(np&&(toks[np.next]==='ده'||toks[np.next]==='دي')){
+      const rest=np.next+1;
+      const possMine={'بتاعي':'mine','بتاعك':'yours','بتاعه':'his','بتاعها':'hers','بتاعنا':'ours','بتاعهم':'theirs'};
+      if(possMine[toks[rest]]&&rest+1===toks.length)return done({text:'this '+np.base+' is '+possMine[toks[rest]]});
+      if(isAdj(toks[rest])){
+        let adj=adjEn(toks[rest]),next=rest+1;
+        if(toks[next]==='اوي'||toks[next]==='جدا'){adj='very '+adj;next++}
+        if(next===toks.length)return done({text:'this '+np.base+' is '+adj});
+      }
+      if(rest===toks.length)return done({text:'this '+np.base});
+    }
+  }
+  // فاعل ضمير + محمول أو فعل
+  if(subjectPerson){
+    if(verbFormAt(start)||['مش','ما','لا','لم','لن','سوف'].includes(toks[start])){
+      const vc0=parseVerbClause(start,subjectPerson,{question:isQ});
+      if(vc0)return done(vc0);
+    }
+    const pred=parsePredicate(start,subjectPerson);
+    if(pred)return done({text:pronEn(subjectPerson)+' '+pred.text});
+    const vc=parseVerbClause(start,subjectPerson,{question:isQ});
+    if(vc)return done(vc);
+    // مش + فعل مضارع
+    if(toks[start]==='مش'){
+      const vc2=parseVerbClause(start,subjectPerson,{neg:'not',question:isQ});
+      if(vc2)return done(vc2);
+    }
+  }
+  // فاعل اسم + محمول/فعل: الجو حلو / البنات راحوا / أحمد راح / الكتاب على الترابيزة
+  {
+    const np=parseNP(0,{});
+    if(np&&np.next<toks.length){
+      const person=np.plural?'they':(AR_FEM_NOUN_N.has(np.stem)?'she':'he');
+      const pred=parsePredicate(np.next,person);
+      if(pred)return done({text:np.en+' '+pred.text});
+      const f=verbFormAt(np.next);
+      if(f){
+        const comp=parseComplements(f.next,f.verb.base);
+        if(comp&&comp.next===toks.length){
+          const verbEn=arVerbEn(f.verb,f.tense==='bare'?'pres':f.tense,person);
+          return done({text:np.en+' '+verbEn+(f.obj?' '+f.obj:'')+(comp.en?' '+comp.en:'')});
+        }
+      }
+    }
+  }
+  // مش + اسم فاعل من غير فاعل: مش فاهم حاجة
+  if(toks[0]==='مش'&&AR_PART_N[toks[1]]){
+    const pred=parsePredicate(0,'I');
+    if(pred)return done({text:'I '+pred.text});
+  }
+  // فعل من غير فاعل صريح
+  {
+    const vc=parseVerbClause(0,null,{question:isQ});
+    if(vc)return done(vc);
+  }
+  // عبارة اسمية لوحدها: بيت كبير
+  {
+    const np=parseNP(0,{article:true});
+    if(np&&np.next===toks.length)return done({text:np.en});
+  }
+  return{ok:false,found};
+}
+/*AR_SENTENCE_END*/
 function translator(){app.innerHTML=`<h1>${t('المترجم','Translator')}</h1>
-<p class="muted">${t('ترجمة قاموسية كلمة كلمة للفهم، مش ترجمة مصقولة. الكلمة غير الموجودة بتتميز بوضوح ومش بنخمنها.','Dictionary word-by-word gloss for understanding, not polished translation. Unknown words are marked, never guessed.')}</p>
+<p class="muted">${t('ترجمة قاعدية للجمل الشائعة (مصري وفصحى) وكلمة كلمة لغيرها، مش ترجمة مصقولة ولا ذكاء اصطناعي. الكلمة غير الموجودة بتتميز بوضوح ومش بنخمنها، ونصك ما بيتبعتش لأي خدمة خارجية.','Rule-based translation for common sentences (Egyptian and Fusha) and word-by-word gloss otherwise; not polished translation or AI. Unknown words are marked, never guessed, and your text is never sent to an external service.')}</p>
 <div class="card"><label>${t('اكتب عربي أو إنجليزي','Type Arabic or English')}</label>
 <textarea id="trIn" placeholder="أنا عايز أتعلم إنجليزي كل يوم"></textarea>
 <p><button class="btn" id="trGo">${t('ترجم','Translate')}</button></p><div id="trOut"></div></div>
 <div class="card"><h2>${t('قاموسي الشخصي','My dictionary')}</h2><div id="savedList">${S.saved.map(s=>`<p><span class="en">${esc(s.en)}</span> — ${esc(s.ar)}</p>`).join('')||('<p class="muted">'+t('لسه فاضي.','Still empty.')+'</p>')}</div></div>`;
 $('#trGo').onclick=()=>{const v=$('#trIn').value.trim();if(!v)return;const{en,arM}=dictMaps();const isAr=/[\u0600-\u06FF]/.test(v);
-let parts=[],found=[];
-if(isAr){const toks=v.replace(/[.,!?؟،؛:"]/g,' ').split(/\s+/).filter(Boolean);let i=0;
+let parts=[],found=[],trNote='';
+if(isAr){const sent=translateArSentence(v,arM);
+if(sent.ok){parts=[sent.text];found=sent.found||[];trNote=sent.note||''}
+else{const toks=v.replace(/[.,!?؟،؛:"]/g,' ').split(/\s+/).filter(Boolean);let i=0;
 while(i<toks.length){let matched=false;
 for(let n=Math.min(5,toks.length-i);n>=1;n--){const phrase=normAr(toks.slice(i,i+n).join(' '));
 if(arM.has(phrase)){const d=arM.get(phrase);parts.push(d.en);found.push(d);i+=n;matched=true;break}}
@@ -499,7 +1195,7 @@ let tok=toks[i],nt=normAr(tok),hit=null,prefix='';
 for(const[p,gl]of[['هن','will '],['هت','will '],['هي','will '],['ها','will '],['بال',''],['لل','to/for the '],['وال','and the '],['و','and '],['ف','so '],['ب','with '],['ل','to '],['ال','the ']]){
 if(nt.startsWith(p)&&nt.length>p.length+1&&arM.has(nt.slice(p.length))){hit=arM.get(nt.slice(p.length));prefix=gl;break}}
 if(hit){parts.push(prefix+hit.en);found.push(hit)}else parts.push('«'+tok+' '+t('غير موجودة في القاموس بعد','not in dictionary yet')+'»');
-i++}}
+i++}}}
 else{let rest=' '+v.toLowerCase().replace(/[^a-z' -]/g,' ').replace(/\s+/g,' ').trim()+' ';
 const phraseKeys=[...en.keys()].filter(k=>k.includes(' ')).sort((a,b)=>b.length-a.length);
 while(rest.trim()){const pk=phraseKeys.find(k=>rest.startsWith(' '+k+' '));
@@ -508,7 +1204,7 @@ const tok=rest.trim().split(' ')[0];
 let d=en.get(tok)||en.get(tok.replace(/ies$/,'y'))||en.get(tok.replace(/(ed|ing|es|s)$/,''));
 if(d){parts.push(d.ar);found.push(d)}else parts.push('«'+tok+' '+t('غير موجودة في القاموس بعد','not in dictionary yet')+'»');
 rest=' '+rest.trim().slice(tok.length).trim()+' '}}
-$('#trOut').innerHTML=`<p style="font-size:1.25rem" class="${isAr?'en':''}">${esc(parts.join(' '))}</p>
+$('#trOut').innerHTML=`<p style="font-size:1.25rem" class="${isAr?'en':''}">${esc(parts.join(' '))}</p>${trNote?`<p class="muted">${esc(trNote)}</p>`:''}
 ${found.slice(0,8).map(d=>`<p><span class="en"><b>${esc(d.en)}</b> ${esc(d.ipa||'')}</span> — ${esc(d.ar)}
 <button class="ghost" aria-label="Listen" data-say="${esc(d.en)}">${ICO.speaker}</button>
 <button class="ghost" data-savew="${esc(d.en)}">${t('احفظ','Save')}</button></p>`).join('')}`;
