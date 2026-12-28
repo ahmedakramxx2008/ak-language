@@ -190,3 +190,4 @@ input,textarea,select{min-height:44px}
   .row>.btn,.row>input{flex:1 1 auto}
   .class-table th,.class-table td{padding:.55rem .45rem}
 }
+.learn-lang{display:inline-flex;gap:4px;margin-inline-end:8px}.learn-lang button{border:1px solid var(--border,#d8d2c4);background:transparent;border-radius:999px;padding:6px 12px;cursor:pointer;font:inherit}.learn-lang button.active{background:#7d8f69;color:#fff;border-color:#7d8f69}

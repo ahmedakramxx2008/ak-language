@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s), app=$('#app');
 const LEVELS=['A1','A2','B1','B2','C1','C2'];
 let C=null; // content
 const KEY='ak_public_v1';
-const DEFAULTS=()=>({lang:'ar',level:null,answers:0,days:{},words:{},favs:[],saved:[],errors:[],writing:[],unitsDone:[],exitBest:{},exit:{},certProd:{},prodPrompt:{},certs:{},name:'',photo:'',regDone:false,daily:{},reminder:{enabled:false,time:'19:00',lastNotified:''},speaking:{},settings:{cap:10,session:25},prod:0});
+const DEFAULTS=()=>({lang:'ar',level:null,answers:0,days:{},words:{},favs:[],saved:[],errors:[],writing:[],unitsDone:[],exitBest:{},exit:{},certProd:{},prodPrompt:{},certs:{},name:'',photo:'',regDone:false,daily:{},reminder:{enabled:false,time:'19:00',lastNotified:''},speaking:{},settings:{cap:10,session:25},prod:0,learnLang:'en',fr:{level:null,answers:0,words:{},unitsDone:[],exitBest:{},certs:{},prod:{},placementDone:false}});
 const SAFE_PHOTO_RE=/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const cleanStr=(v,max)=>typeof v==='string'?v.slice(0,max):'';
@@ -65,6 +65,13 @@ function sanitize(o){
    r.reminder.lastNotified=cleanDate(o.reminder.lastNotified);}
  if(isObj(o.settings)){r.settings.cap=cleanInt(o.settings.cap,5,20);
    r.settings.session=cleanInt(o.settings.session,5,120);}
+ r.learnLang=o.learnLang==='fr'?'fr':'en';
+ if(isObj(o.fr)){const f=o.fr;r.fr.level=LEVELS.includes(f.level)?f.level:null;r.fr.answers=cleanInt(f.answers,0,1000000);r.fr.placementDone=!!f.placementDone;
+  if(isObj(f.words))for(const[k,v]of Object.entries(f.words).slice(0,1000))if(k&&k.length<=100&&isObj(v))r.fr.words[k]={stage:cleanInt(v.stage,0,5),mastered:!!v.mastered};
+  r.fr.unitsDone=strList(f.unitsDone,300,100);
+  if(isObj(f.exitBest))for(const lv of LEVELS)if(lv in f.exitBest)r.fr.exitBest[lv]=cleanInt(f.exitBest[lv],0,100);
+  if(isObj(f.certs))for(const lv of LEVELS){const x=f.certs[lv];if(isObj(x)){const id=cleanStr(x.id,80),date=cleanDate(x.date);if(new RegExp('^AK-FR-'+lv+'-\\d{8}-[A-Z0-9]{1,12}$').test(id)&&date)r.fr.certs[lv]={id,date}}}
+  if(isObj(f.prod))for(const lv of LEVELS){const x=f.prod[lv];if(isObj(x))r.fr.prod[lv]={text:cleanStr(x.text,30000),words:cleanInt(x.words,0,10000),date:cleanDate(x.date)}}}
  return r}
 
 function load(){try{return sanitize(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return DEFAULTS()}}
@@ -90,7 +97,7 @@ const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})
 function learn(n=1){S.answers+=n;S.days[today()]=(S.days[today()]||0)+n;save()}
 function streak(){let d=new Date(today()+'T12:00:00'),n=0;if(!S.days[today()])d.setDate(d.getDate()-1);while(S.days[d.toLocaleDateString('en-CA')]){n++;d.setDate(d.getDate()-1)}return n}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function speak(text){try{const u=new SpeechSynthesisUtterance(String(text).replace(/Speaker (one|two)\.?/gi,''));u.lang='en-US';u.rate=.92;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function speak(text,lang){try{const u=new SpeechSynthesisUtterance(String(text).replace(/Speaker (one|two)\.?/gi,''));u.lang=lang||'en-US';u.rate=.92;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 
 // ---- Answer explanations: why the correct answer is right, why the chosen one is wrong ----
 function cleanOpt(x){return String(x??'').replace(/^[A-D]\)\s*/,'').trim()}
@@ -209,8 +216,9 @@ $('#regPhoto').onchange=e=>readPhoto(e.target.files[0],d=>{if(d===null)return al
 function registrationPhotoRefresh(d){$('#regAvatar').innerHTML=`<img class="avatar avatar-lg" src="${esc(d)}" alt="">`}
 const rm=$('#regPhotoRemove');if(rm)rm.onclick=()=>{photo='';S.photo='';save();registration()};
 start.onclick=()=>{const n=nameIn.value.trim();if(!n)return;S.name=n;S.photo=photo;S.regDone=true;save();route='home';render()};}
-function renderNav(){renderProfile();$('#mainNav').innerHTML=NAV.map(([r,a,e])=>`<button data-r="${r}" class="nav-${r} ${route===r?'active':''}">${t(a,e)}</button>`).join('');
-document.querySelectorAll('#mainNav button').forEach(b=>b.onclick=()=>{route=b.dataset.r;render()});
+function renderNav(){renderProfile();$('#mainNav').innerHTML=`<span class="learn-lang" role="group" aria-label="Learning language"><button data-learn="en" class="${S.learnLang!=='fr'?'active':''}">English</button><button data-learn="fr" class="${S.learnLang==='fr'?'active':''}">Français</button></span>`+NAV.map(([r,a,e])=>`<button data-r="${r}" class="nav-${r} ${route===r?'active':''}">${t(a,e)}</button>`).join('');
+document.querySelectorAll('#mainNav [data-learn]').forEach(b=>b.onclick=()=>{S.learnLang=b.dataset.learn;save();route='home';render()});
+document.querySelectorAll('#mainNav [data-r]').forEach(b=>b.onclick=()=>{route=b.dataset.r;render()});
 $('#langToggle').textContent=ar()?'EN':'عربي';
 document.documentElement.lang=S.lang;document.documentElement.dir=ar()?'rtl':'ltr';}
 $('#langToggle').onclick=()=>{S.lang=ar()?'en':'ar';save();if(C)render()};
@@ -3764,7 +3772,1062 @@ $('#resetBtn').onclick=()=>{if(confirm(t('تصفير كل تقدمك على ال
 const lang=S.lang;localStorage.removeItem(KEY);S=load();S.lang=lang;save();route='home';render()}};}
 function render(){if(!C)return;document.body.dataset.route=route;
 if(!window.AKCloud||!AKCloud.canEnter()){if(window.AKCloud)AKCloud.gate();else app.innerHTML='<section class="register-wrap"><div class="card register-card"><p class="eyebrow">AK Language</p><h1>جاري التحميل…</h1></div></section>';return}
-renderNav();({home,lessons,review,translator,assistant,certs,progress}[route]||home)();if(route==='progress'&&window.AKCloud)AKCloud.mount();app.classList.remove('page-enter');void app.offsetWidth;app.classList.add('page-enter');window.scrollTo(0,0)}
+renderNav();if(S.learnLang==='fr'&&window.AKFrench)AKFrench.render(route);else({home,lessons,review,translator,assistant,certs,progress}[route]||home)();if(route==='progress'&&window.AKCloud)AKCloud.mount();app.classList.remove('page-enter');void app.offsetWidth;app.classList.add('page-enter');window.scrollTo(0,0)}
+/* ===== AK Language — Français (original content; dictionaries used only as internal reference for common words; all examples and explanations original) ===== */
+(function(){
+const normFr=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’]/g,"'").replace(/[^a-z0-9' -]/g,' ').replace(/\s+/g,' ').trim();
+const normAr2=s=>String(s||'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ٟ]/g,'').replace(/[.,!?؟،؛:"«»]/g,' ').replace(/\s+/g,' ').trim();
+const FR_PRON={je:['أنا','I'],tu:['انت','you'],il:['هو','he'],elle:['هي','she'],nous:['احنا','we'],vous:['انتو/حضرتك','you'],ils:['هم','they'],elles:['هن','they'],on:['احنا/الناس','we/one']};
+const FR_VERBS={
+'etre':{fr:'être',ar:'يكون',en:'be',forms:['suis','es','est','sommes','êtes','sont'],pp:'été'},
+'avoir':{fr:'avoir',ar:'عنده',en:'have',forms:['ai','as','a','avons','avez','ont'],pp:'eu'},
+'aller':{fr:'aller',ar:'يروح',en:'go',forms:['vais','vas','va','allons','allez','vont'],pp:'allé',aux:'être'},
+'faire':{fr:'faire',ar:'يعمل',en:'do/make',forms:['fais','fais','fait','faisons','faites','font'],pp:'fait'},
+'pouvoir':{fr:'pouvoir',ar:'يقدر',en:'can',forms:['peux','peux','peut','pouvons','pouvez','peuvent'],pp:'pu'},
+'vouloir':{fr:'vouloir',ar:'عايز',en:'want',forms:['veux','veux','veut','voulons','voulez','veulent'],pp:'voulu'},
+'devoir':{fr:'devoir',ar:'لازم',en:'must',forms:['dois','dois','doit','devons','devez','doivent'],pp:'dû'},
+'savoir':{fr:'savoir',ar:'يعرف',en:'know',forms:['sais','sais','sait','savons','savez','savent'],pp:'su'},
+'venir':{fr:'venir',ar:'ييجي',en:'come',forms:['viens','viens','vient','venons','venez','viennent'],pp:'venu',aux:'être'},
+'prendre':{fr:'prendre',ar:'ياخد',en:'take',forms:['prends','prends','prend','prenons','prenez','prennent'],pp:'pris'},
+'manger':{fr:'manger',ar:'ياكل',en:'eat',forms:['mange','manges','mange','mangeons','mangez','mangent'],pp:'mangé'},
+'boire':{fr:'boire',ar:'يشرب',en:'drink',forms:['bois','bois','boit','buvons','buvez','boivent'],pp:'bu'},
+'parler':{fr:'parler',ar:'يتكلم',en:'speak',pp:'parlé'},'aimer':{fr:'aimer',ar:'يحب',en:'like/love',pp:'aimé'},
+'habiter':{fr:'habiter',ar:'يسكن',en:'live',pp:'habité'},'travailler':{fr:'travailler',ar:'يشتغل',en:'work',pp:'travaillé'},
+'etudier':{fr:'étudier',ar:'يذاكر',en:'study',pp:'étudié'},'regarder':{fr:'regarder',ar:'يتفرج',en:'watch',pp:'regardé'},
+'ecouter':{fr:'écouter',ar:'يسمع',en:'listen',pp:'écouté'},'jouer':{fr:'jouer',ar:'يلعب',en:'play',pp:'joué'},
+'acheter':{fr:'acheter',ar:'يشتري',en:'buy',pp:'acheté'},'vendre':{fr:'vendre',ar:'يبيع',en:'sell',pp:'vendu'},
+'ouvrir':{fr:'ouvrir',ar:'يفتح',en:'open',forms:['ouvre','ouvres','ouvre','ouvrons','ouvrez','ouvrent'],pp:'ouvert'},
+'fermer':{fr:'fermer',ar:'يقفل',en:'close',pp:'fermé'},'partir':{fr:'partir',ar:'يمشي/يسافر',en:'leave',forms:['pars','pars','part','partons','partez','partent'],pp:'parti',aux:'être'},
+'arriver':{fr:'arriver',ar:'يوصل',en:'arrive',pp:'arrivé',aux:'être'},'rester':{fr:'rester',ar:'يفضل',en:'stay',pp:'resté',aux:'être'},
+'dormir':{fr:'dormir',ar:'ينام',en:'sleep',forms:['dors','dors','dort','dormons','dormez','dorment'],pp:'dormi'},
+'lire':{fr:'lire',ar:'يقرا',en:'read',forms:['lis','lis','lit','lisons','lisez','lisent'],pp:'lu'},
+'ecrire':{fr:'écrire',ar:'يكتب',en:'write',forms:['écris','écris','écrit','écrivons','écrivez','écrivent'],pp:'écrit'},
+'comprendre':{fr:'comprendre',ar:'يفهم',en:'understand',forms:['comprends','comprends','comprend','comprenons','comprenez','comprennent'],pp:'compris'},
+'apprendre':{fr:'apprendre',ar:'يتعلم',en:'learn',forms:['apprends','apprends','apprend','apprenons','apprenez','apprennent'],pp:'appris'},
+'enseigner':{fr:'enseigner',ar:'يدرّس',en:'teach',pp:'enseigné'},'aider':{fr:'aider',ar:'يساعد',en:'help',pp:'aidé'},
+'chercher':{fr:'chercher',ar:'يدور على',en:'look for',pp:'cherché'},'trouver':{fr:'trouver',ar:'يلاقي',en:'find',pp:'trouvé'},
+'donner':{fr:'donner',ar:'يدي',en:'give',pp:'donné'},'demander':{fr:'demander',ar:'يسأل/يطلب',en:'ask',pp:'demandé'},
+'repondre':{fr:'répondre',ar:'يرد',en:'answer',forms:['réponds','réponds','répond','répondons','répondez','répondent'],pp:'répondu'},
+'penser':{fr:'penser',ar:'يفكر',en:'think',pp:'pensé'},'croire':{fr:'croire',ar:'يصدق/يعتقد',en:'believe',forms:['crois','crois','croit','croyons','croyez','croient'],pp:'cru'},
+'vivre':{fr:'vivre',ar:'يعيش',en:'live',forms:['vis','vis','vit','vivons','vivez','vivent'],pp:'vécu'},
+'rire':{fr:'rire',ar:'يضحك',en:'laugh',forms:['ris','ris','rit','rions','riez','rient'],pp:'ri'},
+'pleurer':{fr:'pleurer',ar:'يعيط',en:'cry',pp:'pleuré'},'courir':{fr:'courir',ar:'يجري',en:'run',forms:['cours','cours','court','courons','courez','courent'],pp:'couru'},
+'marcher':{fr:'marcher',ar:'يمشي',en:'walk',pp:'marché'},'conduire':{fr:'conduire',ar:'يسوق',en:'drive',forms:['conduis','conduis','conduit','conduisons','conduisez','conduisent'],pp:'conduit'},
+'cuisiner':{fr:'cuisiner',ar:'يطبخ',en:'cook',pp:'cuisiné'},'nettoyer':{fr:'nettoyer',ar:'ينضف',en:'clean',pp:'nettoyé'},
+'voyager':{fr:'voyager',ar:'يسافر',en:'travel',pp:'voyagé'},'visiter':{fr:'visiter',ar:'يزور',en:'visit',pp:'visité'},
+'rencontrer':{fr:'rencontrer',ar:'يقابل',en:'meet',pp:'rencontré'},'appeler':{fr:'appeler',ar:'يتصل/ينادي',en:'call',pp:'appelé'},
+'envoyer':{fr:'envoyer',ar:'يبعت',en:'send',forms:['envoie','envoies','envoie','envoyons','envoyez','envoient'],pp:'envoyé'},
+'recevoir':{fr:'recevoir',ar:'يستلم',en:'receive',forms:['reçois','reçois','reçoit','recevons','recevez','reçoivent'],pp:'reçu'},
+'commencer':{fr:'commencer',ar:'يبدأ',en:'start',pp:'commencé'},'finir':{fr:'finir',ar:'يخلص',en:'finish',forms:['finis','finis','finit','finissons','finissez','finissent'],pp:'fini'},
+'choisir':{fr:'choisir',ar:'يختار',en:'choose',forms:['choisis','choisis','choisit','choisissons','choisissez','choisissent'],pp:'choisi'}};
+Object.assign(FR_VERBS,{
+'voir':{fr:'voir',ar:'يشوف',en:'see',forms:['vois','vois','voit','voyons','voyez','voient'],pp:'vu'},
+'dire':{fr:'dire',ar:'يقول',en:'say',forms:['dis','dis','dit','disons','dites','disent'],pp:'dit'},
+'mettre':{fr:'mettre',ar:'يحط',en:'put',forms:['mets','mets','met','mettons','mettez','mettent'],pp:'mis'},
+'sortir':{fr:'sortir',ar:'يخرج',en:'go out',forms:['sors','sors','sort','sortons','sortez','sortent'],pp:'sorti',aux:'être'},
+'rentrer':{fr:'rentrer',ar:'يرجع',en:'come back',pp:'rentré',aux:'être'},
+'monter':{fr:'monter',ar:'يطلع',en:'go up',pp:'monté',aux:'être'},
+'descendre':{fr:'descendre',ar:'ينزل',en:'go down',forms:['descends','descends','descend','descendons','descendez','descendent'],pp:'descendu',aux:'être'},
+'tomber':{fr:'tomber',ar:'يقع',en:'fall',pp:'tombé',aux:'être'},
+'attendre':{fr:'attendre',ar:'يستنى',en:'wait',forms:['attends','attends','attend','attendons','attendez','attendent'],pp:'attendu'},
+'entendre':{fr:'entendre',ar:'يسمع',en:'hear',forms:['entends','entends','entend','entendons','entendez','entendent'],pp:'entendu'},
+'connaitre':{fr:'connaître',ar:'يعرف',en:'know',forms:['connais','connais','connaît','connaissons','connaissez','connaissent'],pp:'connu'},
+'detester':{fr:'détester',ar:'يكره',en:'hate',pp:'détesté'},
+'preferer':{fr:'préférer',ar:'يفضل',en:'prefer',forms:['préfère','préfères','préfère','préférons','préférez','préfèrent'],pp:'préféré'},
+'essayer':{fr:'essayer',ar:'يحاول',en:'try',forms:['essaie','essaies','essaie','essayons','essayez','essaient'],pp:'essayé'},
+'oublier':{fr:'oublier',ar:'ينسى',en:'forget',pp:'oublié'},
+'continuer':{fr:'continuer',ar:'يكمل',en:'continue',pp:'continué'},
+'arreter':{fr:'arrêter',ar:'يوقف',en:'stop',pp:'arrêté'},
+'gagner':{fr:'gagner',ar:'يكسب',en:'win',pp:'gagné'},
+'perdre':{fr:'perdre',ar:'يخسر',en:'lose',forms:['perds','perds','perd','perdons','perdez','perdent'],pp:'perdu'},
+'payer':{fr:'payer',ar:'يدفع',en:'pay',forms:['paie','paies','paie','payons','payez','paient'],pp:'payé'},
+'couter':{fr:'coûter',ar:'يتكلف',en:'cost',pp:'coûté'},
+'pleuvoir':{fr:'pleuvoir',ar:'تمطر',en:'rain',forms:['pleus','pleus','pleut','pleuvons','pleuvez','pleuvent'],pp:'plu'},
+'neiger':{fr:'neiger',ar:'تتلج',en:'snow',pp:'neigé'},
+'falloir':{fr:'falloir',ar:'لازم',en:'be necessary',forms:['faut','faut','faut','faut','faut','faut'],pp:'fallu'},
+'se lever':{fr:'se lever',ar:'يقوم',en:'get up',forms:['lève','lèves','lève','levons','levez','lèvent'],pp:'levé',aux:'être'},
+'se souvenir':{fr:'se souvenir',ar:'يفتكر',en:'remember',forms:['souviens','souviens','souvient','souvenons','souvenez','souviennent'],pp:'souvenu',aux:'être'}});
+function erForms(inf){const stem=inf.replace(/er$/,'');const soft=/[cg]$/.test(stem);return [stem+'e',stem+'es',stem+'e',stem+(soft?'eons':'ons'),stem+'ez',stem+'ent']}
+for(const[k,v]of Object.entries(FR_VERBS))if(!v.forms&&k.endsWith('er'))v.forms=erForms(v.fr);
+const FR_FORM2INF={};const FR_PP2INF={};for(const[k,v]of Object.entries(FR_VERBS)){(v.forms||[]).forEach((f,i)=>{if(!FR_FORM2INF[normFr(f)])FR_FORM2INF[normFr(f)]={inf:k,person:i}});FR_PP2INF[normFr(v.pp)]=k;if(!FR_FORM2INF[normFr(v.pp)])FR_FORM2INF[normFr(v.pp)]={inf:k,pp:true}}
+const FR_FUNC={le:['ال','the'],la:['ال','the'],les:['ال','the'],un:['','a'],une:['','a'],des:['','some'],du:['من/ال','of the/some'],de:['من','of/from'],a:['لـ/في','to/at'],au:['لـ/في ال','to the'],aux:['لـ/في ال','to the'],en:['في','in'],dans:['في','in'],sur:['على','on'],sous:['تحت','under'],avec:['مع','with'],sans:['من غير','without'],pour:['عشان/لـ','for'],chez:['عند','at home of'],pres:['قريب','near'],loin:['بعيد','far'],et:['و','and'],ou:['أو','or'],mais:['بس','but'],parce:['عشان','because'],que:['إن/اللي','that'],qui:['مين/اللي','who'],quoi:['إيه','what'],ou2:['فين','where'],quand:['إمتى','when'],pourquoi:['ليه','why'],comment:['إزاي','how'],combien:['كام','how much/many'],tres:['قوي','very'],beaucoup:['كتير','a lot'],peu:['شوية','a little'],toujours:['دايمًا','always'],souvent:['غالبًا','often'],parfois:['أحيانًا','sometimes'],jamais:['أبدًا','never'],maintenant:["دلوقتي",'now'],"aujourd'hui":['النهاردة','today'],demain:['بكرة','tomorrow'],hier:['امبارح','yesterday'],ici:['هنا','here'],la2:['هناك','there'],oui:['أيوه','yes'],non:['لا','no'],merci:['شكرًا','thanks'],bonjour:['صباح الخير/أهلًا','hello'],bonsoir:['مساء الخير','good evening'],salut:['سلام/أهلًا','hi'],pardon:['آسف/عفوًا','sorry'],sil:['لو سمحت','please']};
+FR_FUNC['où']=['فين','where'];FR_FUNC['là']=['هناك','there'];FR_FUNC['à']=['لـ/في','to/at'];FR_FUNC['près']=['قريب','near'];FR_FUNC['très']=['قوي','very'];FR_FUNC['s\'il']=['لو','if'];
+/* --- French translator engine: original rules, agreement-aware --- */
+const FR_ADJ={
+ grand:{fem:'grande',mpl:'grands',fpl:'grandes',ar:['كبير','كبيرة','كبار'],en:'big',pre:1},
+ petit:{fem:'petite',mpl:'petits',fpl:'petites',ar:['صغير','صغيرة','صغيرين'],en:'small',pre:1},
+ bon:{fem:'bonne',mpl:'bons',fpl:'bonnes',ar:['كويس','كويسة','كويسين'],en:'good',pre:1},
+ mauvais:{fem:'mauvaise',mpl:'mauvais',fpl:'mauvaises',ar:['وحش','وحشة','وحشين'],en:'bad',pre:1},
+ nouveau:{fem:'nouvelle',mpl:'nouveaux',fpl:'nouvelles',ar:['جديد','جديدة','جديدين'],en:'new',pre:1},
+ vieux:{fem:'vieille',mpl:'vieux',fpl:'vieilles',ar:['قديم','قديمة','قديمين'],en:'old',pre:1},
+ beau:{fem:'belle',mpl:'beaux',fpl:'belles',ar:['جميل','جميلة','جميلين'],en:'beautiful',pre:1},
+ jeune:{fem:'jeune',mpl:'jeunes',fpl:'jeunes',ar:['صغير في السن','صغيرة في السن','شباب'],en:'young',pre:1},
+ autre:{fem:'autre',mpl:'autres',fpl:'autres',ar:['تاني','تانية','تانيين'],en:'other',pre:1},
+ meme:{fr:'même',fem:'même',mpl:'mêmes',fpl:'mêmes',ar:['نفس','نفس','نفس'],en:'same',pre:1},
+ premier:{fem:'première',mpl:'premiers',fpl:'premières',ar:['أول','أولى','أوائل'],en:'first',pre:1},
+ dernier:{fem:'dernière',mpl:'derniers',fpl:'dernières',ar:['آخر','أخيرة','آخرين'],en:'last',pre:1},
+ heureux:{fem:'heureuse',mpl:'heureux',fpl:'heureuses',ar:['سعيد','سعيدة','سعيدين'],en:'happy'},
+ content:{fem:'contente',mpl:'contents',fpl:'contentes',ar:['مبسوط','مبسوطة','مبسوطين'],en:'glad'},
+ fatigue:{fr:'fatigué',fem:'fatiguée',mpl:'fatigués',fpl:'fatiguées',ar:['تعبان','تعبانة','تعبانين'],en:'tired'},
+ pret:{fr:'prêt',fem:'prête',mpl:'prêts',fpl:'prêtes',ar:['جاهز','جاهزة','جاهزين'],en:'ready'},
+ malade:{fem:'malade',mpl:'malades',fpl:'malades',ar:['مريض','مريضة','مرضى'],en:'sick'},
+ seul:{fem:'seule',mpl:'seuls',fpl:'seules',ar:['لوحده','لوحدها','لوحدهم'],en:'alone'},
+ facile:{fem:'facile',mpl:'faciles',fpl:'faciles',ar:['سهل','سهلة','سهلين'],en:'easy'},
+ difficile:{fem:'difficile',mpl:'difficiles',fpl:'difficiles',ar:['صعب','صعبة','صعبين'],en:'difficult'},
+ important:{fem:'importante',mpl:'importants',fpl:'importantes',ar:['مهم','مهمة','مهمين'],en:'important'},
+ interessant:{fr:'intéressant',fem:'intéressante',mpl:'intéressants',fpl:'intéressantes',ar:['ممتع','ممتعة','ممتعين'],en:'interesting'},
+ rapide:{fem:'rapide',mpl:'rapides',fpl:'rapides',ar:['سريع','سريعة','سريعين'],en:'fast'},
+ lent:{fem:'lente',mpl:'lents',fpl:'lentes',ar:['بطيء','بطيئة','بطيئين'],en:'slow'},
+ chaud:{fem:'chaude',mpl:'chauds',fpl:'chaudes',ar:['حر','حرة','حرين'],en:'hot'},
+ froid:{fem:'froide',mpl:'froids',fpl:'froides',ar:['برد','بردة','بردين'],en:'cold'},
+ propre:{fem:'propre',mpl:'propres',fpl:'propres',ar:['نضيف','نضيفة','نضاف'],en:'clean'},
+ sale:{fem:'sale',mpl:'sales',fpl:'sales',ar:['وسخ','وسخة','وسخين'],en:'dirty'},
+ cher:{fem:'chère',mpl:'chers',fpl:'chères',ar:['غالي','غالية','غاليين'],en:'expensive'},
+ fort:{fem:'forte',mpl:'forts',fpl:'fortes',ar:['قوي','قوية','أقويا'],en:'strong'},
+ faible:{fem:'faible',mpl:'faibles',fpl:'faibles',ar:['ضعيف','ضعيفة','ضعاف'],en:'weak'},
+ libre:{fem:'libre',mpl:'libres',fpl:'libres',ar:['فاضي','فاضية','فاضيين'],en:'free'},
+ occupe:{fr:'occupé',fem:'occupée',mpl:'occupés',fpl:'occupées',ar:['مشغول','مشغولة','مشغولين'],en:'busy'},
+ sur:{fr:'sûr',fem:'sûre',mpl:'sûrs',fpl:'sûres',ar:['متأكد','متأكدة','متأكدين'],en:'sure'},
+ vrai:{fem:'vraie',mpl:'vrais',fpl:'vraies',ar:['صح','صح','صح'],en:'true'},
+ faux:{fem:'fausse',mpl:'faux',fpl:'fausses',ar:['غلط','غلط','غلط'],en:'false'},
+ rouge:{fem:'rouge',mpl:'rouges',fpl:'rouges',ar:['أحمر','حمرا','حمر'],en:'red'},
+ bleu:{fem:'bleue',mpl:'bleus',fpl:'bleues',ar:['أزرق','زرقا','زرق'],en:'blue'},
+ vert:{fem:'verte',mpl:'verts',fpl:'vertes',ar:['أخضر','خضرا','خضر'],en:'green'},
+ noir:{fem:'noire',mpl:'noirs',fpl:'noires',ar:['أسود','سودا','سود'],en:'black'},
+ blanc:{fem:'blanche',mpl:'blancs',fpl:'blanches',ar:['أبيض','بيضا','بيض'],en:'white'},
+ jaune:{fem:'jaune',mpl:'jaunes',fpl:'jaunes',ar:['أصفر','صفرا','صفر'],en:'yellow'}};
+const FR_ADJ_FORM={};for(const[k,v]of Object.entries(FR_ADJ)){const base=v.fr||k;
+ FR_ADJ_FORM[normFr(base)]={key:k,g:'m',n:'s'};FR_ADJ_FORM[normFr(v.fem)]={key:k,g:'f',n:'s'};
+ FR_ADJ_FORM[normFr(v.mpl)]={key:k,g:'m',n:'p'};FR_ADJ_FORM[normFr(v.fpl)]={key:k,g:'f',n:'p'}}
+const AR_ADJ={};for(const[k,v]of Object.entries(FR_ADJ)){v.ar.forEach((a,i)=>{AR_ADJ[normAr2(a)]={key:k,g:i===1?'f':'m',n:i===2?'p':'s'}})}
+Object.assign(AR_ADJ,{'كبيره':{key:'grand',g:'f',n:'s'},'صغيره':{key:'petit',g:'f',n:'s'},'جديده':{key:'nouveau',g:'f',n:'s'},'قديمه':{key:'vieux',g:'f',n:'s'},'جميله':{key:'beau',g:'f',n:'s'},'حلو':{key:'beau',g:'m',n:'s'},'حلوه':{key:'beau',g:'f',n:'s'},'طويل':{key:'grand',g:'m',n:'s'},'قصير':{key:'petit',g:'m',n:'s'}});
+const FR_NOUN_META={
+ maison:{g:'f',ar:'بيت',arG:'m',en:'house',pl:'maisons',arPl:'بيوت'},ecole:{fr:'école',g:'f',ar:'مدرسة',arG:'f',en:'school',pl:'écoles',arPl:'مدارس'},
+ voiture:{g:'f',ar:'عربية',arG:'f',en:'car',pl:'voitures',arPl:'عربيات'},table:{g:'f',ar:'ترابيزة',arG:'f',en:'table',pl:'tables',arPl:'ترابيزات'},
+ chaise:{g:'f',ar:'كرسي',arG:'m',en:'chair',pl:'chaises',arPl:'كراسي'},chambre:{g:'f',ar:'أوضة',arG:'f',en:'room',pl:'chambres',arPl:'أوض'},
+ porte:{g:'f',ar:'باب',arG:'m',en:'door',pl:'portes',arPl:'أبواب'},fenetre:{fr:'fenêtre',g:'f',ar:'شباك',arG:'m',en:'window',pl:'fenêtres',arPl:'شبابيك'},
+ cuisine:{g:'f',ar:'مطبخ',arG:'m',en:'kitchen',pl:'cuisines',arPl:'مطابخ'},cle:{fr:'clé',g:'f',ar:'مفتاح',arG:'m',en:'key',pl:'clés',arPl:'مفاتيح'},
+ livre:{g:'m',ar:'كتاب',arG:'m',en:'book',pl:'livres',arPl:'كتب'},cahier:{g:'m',ar:'كراسة',arG:'f',en:'notebook',pl:'cahiers',arPl:'كراسات'},
+ stylo:{g:'m',ar:'قلم',arG:'m',en:'pen',pl:'stylos',arPl:'أقلام'},professeur:{g:'m',ar:'مدرس',arG:'m',en:'teacher',pl:'professeurs',arPl:'مدرسين'},
+ mere:{fr:'mère',g:'f',ar:'أم',arG:'f',en:'mother',pl:'mères',arPl:'أمهات'},pere:{fr:'père',g:'m',ar:'أب',arG:'m',en:'father',pl:'pères',arPl:'آباء'},
+ frere:{fr:'frère',g:'m',ar:'أخ',arG:'m',en:'brother',pl:'frères',arPl:'إخوات'},soeur:{fr:'sœur',g:'f',ar:'أخت',arG:'f',en:'sister',pl:'sœurs',arPl:'أخوات'},
+ ami:{g:'m',ar:'صاحب',arG:'m',en:'friend',pl:'amis',arPl:'صحاب'},amie:{g:'f',ar:'صاحبة',arG:'f',en:'friend',pl:'amies',arPl:'صاحبات'},
+ enfant:{g:'m',ar:'طفل',arG:'m',en:'child',pl:'enfants',arPl:'أطفال'},homme:{g:'m',ar:'رجل',arG:'m',en:'man',pl:'hommes',arPl:'رجالة'},
+ femme:{g:'f',ar:'ست',arG:'f',en:'woman',pl:'femmes',arPl:'ستات'},garcon:{fr:'garçon',g:'m',ar:'ولد',arG:'m',en:'boy',pl:'garçons',arPl:'أولاد'},
+ fille:{g:'f',ar:'بنت',arG:'f',en:'girl',pl:'filles',arPl:'بنات'},jardin:{g:'m',ar:'جنينة',arG:'f',en:'garden',pl:'jardins',arPl:'جناين'},
+ lit:{g:'m',ar:'سرير',arG:'m',en:'bed',pl:'lits',arPl:'سراير'},ville:{g:'f',ar:'مدينة',arG:'f',en:'city',pl:'villes',arPl:'مدن'},
+ pays:{g:'m',ar:'بلد',arG:'m',en:'country',pl:'pays',arPl:'بلاد'},rue:{g:'f',ar:'شارع',arG:'m',en:'street',pl:'rues',arPl:'شوارع'},
+ magasin:{g:'m',ar:'محل',arG:'m',en:'shop',pl:'magasins',arPl:'محلات'},marche:{fr:'marché',g:'m',ar:'سوق',arG:'m',en:'market',pl:'marchés',arPl:'أسواق'},
+ travail:{g:'m',ar:'شغل',arG:'m',en:'work',pl:'travaux',arPl:'أشغال'},jour:{g:'m',ar:'يوم',arG:'m',en:'day',pl:'jours',arPl:'أيام'},
+ nuit:{g:'f',ar:'ليل',arG:'m',en:'night',pl:'nuits',arPl:'ليالي'},matin:{g:'m',ar:'صبح',arG:'m',en:'morning',pl:'matins',arPl:'صباحات'},
+ soir:{g:'m',ar:'مسا',arG:'m',en:'evening',pl:'soirs',arPl:'مساءات'},heure:{g:'f',ar:'ساعة',arG:'f',en:'hour',pl:'heures',arPl:'ساعات'},
+ temps:{g:'m',ar:'وقت/جو',arG:'m',en:'time/weather',pl:'temps',arPl:'أوقات'},eau:{g:'f',ar:'مية',arG:'f',en:'water',pl:'eaux',arPl:'مية'},
+ pain:{g:'m',ar:'عيش',arG:'m',en:'bread',pl:'pains',arPl:'عيش'},cafe:{fr:'café',g:'m',ar:'قهوة',arG:'f',en:'coffee',pl:'cafés',arPl:'قهوة'},
+ the:{fr:'thé',g:'m',ar:'شاي',arG:'m',en:'tea',pl:'thés',arPl:'شاي'},lait:{g:'m',ar:'لبن',arG:'m',en:'milk',pl:'laits',arPl:'لبن'},
+ sucre:{g:'m',ar:'سكر',arG:'m',en:'sugar',pl:'sucres',arPl:'سكر'},argent:{g:'m',ar:'فلوس',arG:'f',en:'money',pl:'argents',arPl:'فلوس'},
+ prix:{g:'m',ar:'سعر',arG:'m',en:'price',pl:'prix',arPl:'أسعار'},question:{g:'f',ar:'سؤال',arG:'m',en:'question',pl:'questions',arPl:'أسئلة'},
+ reponse:{fr:'réponse',g:'f',ar:'إجابة',arG:'f',en:'answer',pl:'réponses',arPl:'إجابات'},mot:{g:'m',ar:'كلمة',arG:'f',en:'word',pl:'mots',arPl:'كلمات'},
+ langue:{g:'f',ar:'لغة',arG:'f',en:'language',pl:'langues',arPl:'لغات'},francais:{fr:'français',g:'m',ar:'فرنساوي',arG:'m',en:'French',pl:'français',arPl:'فرنساوي'},
+ arabe:{g:'m',ar:'عربي',arG:'m',en:'Arabic',pl:'arabes',arPl:'عربي'},anglais:{g:'m',ar:'إنجليزي',arG:'m',en:'English',pl:'anglais',arPl:'إنجليزي'},
+ train:{g:'m',ar:'قطر',arG:'m',en:'train',pl:'trains',arPl:'قطارات'},bus:{g:'m',ar:'أوتوبيس',arG:'m',en:'bus',pl:'bus',arPl:'أوتوبيسات'},
+ avion:{g:'m',ar:'طيارة',arG:'f',en:'plane',pl:'avions',arPl:'طيارات'},velo:{fr:'vélo',g:'m',ar:'عجلة',arG:'f',en:'bicycle',pl:'vélos',arPl:'عجل'},
+ telephone:{fr:'téléphone',g:'m',ar:'تليفون',arG:'m',en:'phone',pl:'téléphones',arPl:'تليفونات'},ordinateur:{g:'m',ar:'كمبيوتر',arG:'m',en:'computer',pl:'ordinateurs',arPl:'كمبيوترات'},
+ chien:{g:'m',ar:'كلب',arG:'m',en:'dog',pl:'chiens',arPl:'كلاب'},chat:{g:'m',ar:'قطة',arG:'f',en:'cat',pl:'chats',arPl:'قطط'},
+ toilettes:{g:'f',ar:'حمام',arG:'m',en:'toilets',pl:'toilettes',arPl:'حمامات'},hopital:{fr:'hôpital',g:'m',ar:'مستشفى',arG:'f',en:'hospital',pl:'hôpitaux',arPl:'مستشفيات'},
+ universite:{fr:'université',g:'f',ar:'جامعة',arG:'f',en:'university',pl:'universités',arPl:'جامعات'},examen:{g:'m',ar:'امتحان',arG:'m',en:'exam',pl:'examens',arPl:'امتحانات'},
+ cours:{g:'m',ar:'درس/كورس',arG:'m',en:'lesson/course',pl:'cours',arPl:'دروس'},lecon:{fr:'leçon',g:'f',ar:'درس',arG:'m',en:'lesson',pl:'leçons',arPl:'دروس'},
+ histoire:{g:'f',ar:'قصة/تاريخ',arG:'f',en:'story/history',pl:'histoires',arPl:'قصص'},film:{g:'m',ar:'فيلم',arG:'m',en:'film',pl:'films',arPl:'أفلام'},
+ musique:{g:'f',ar:'مزيكا',arG:'f',en:'music',pl:'musiques',arPl:'مزيكا'},chanson:{g:'f',ar:'أغنية',arG:'f',en:'song',pl:'chansons',arPl:'أغاني'},television:{fr:'télévision',g:'f',ar:'تلفزيون',arG:'m',en:'television',pl:'télévisions',arPl:'تلفزيونات'}};
+const FR_PHRASES={
+ 'bonjour':['صباح الخير','hello'],'bonsoir':['مساء الخير','good evening'],'salut':['أهلًا','hi'],'au revoir':['مع السلامة','goodbye'],
+ 'a demain':['أشوفك بكرة','see you tomorrow'],'bonne nuit':['تصبح على خير','good night'],'bonne chance':['بالتوفيق','good luck'],
+ 'merci':['شكرًا','thanks'],'merci beaucoup':['شكرًا جزيلًا','thank you very much'],"s'il vous plait":['من فضلك','please'],
+ "s'il te plait":['من فضلك','please'],'excusez-moi':['عن إذنك','excuse me'],'pardon':['آسف','sorry'],
+ 'comment allez-vous':['عامل إيه','how are you'],'comment vas-tu':['عامل إيه','how are you'],"ca va":['تمام','fine'],
+ 'je m\'appelle':['اسمي','my name is'],'je ne comprends pas':['أنا مش فاهم','I do not understand'],
+ 'pouvez-vous repeter':['ممكن تعيد','can you repeat'],'ou sont les toilettes':['الحمام فين','where are the toilets'],
+ 'combien ca coute':['بكام ده','how much does it cost'],'je voudrais':['أنا عايز','I would like'],
+ "j'ai faim":['أنا جعان','I am hungry'],"j'ai soif":['أنا عطشان','I am thirsty'],
+ 'je suis fatigue':['أنا تعبان','I am tired'],'il fait chaud':['الجو حر','it is hot'],'il fait froid':['الجو برد','it is cold'],
+ 'il fait beau':['الجو حلو','the weather is nice'],'il pleut':['الدنيا بتمطر','it is raining'],'il neige':['الدنيا بتتلج','it is snowing'],
+ "d'accord":['تمام/موافق','okay'],'bien sur':['أكيد','of course'],'peut-etre':['يمكن','maybe'],
+ 'tout de suite':['حالًا','right away'],'tout le monde':['كل الناس','everybody'],'quelque chose':['حاجة','something'],
+ "quelqu'un":['حد','someone'],'bonne journee':['يومك سعيد','have a nice day'],'felicitations':['مبروك','congratulations'],
+ 'je suis desole':['أنا آسف','I am sorry'],'a bientot':['أشوفك قريب','see you soon'],'bonne annee':['كل سنة وانت طيب','happy new year']};
+const AR_PHRASES={'صباح الخير':'bonjour','مساء الخير':'bonsoir','مع السلامه':'au revoir','اشوفك بكره':'à demain','تصبح علي خير':'bonne nuit',
+ 'بالتوفيق':'bonne chance','شكرا جزيلا':'merci beaucoup','من فضلك':"s'il vous plaît",'عن اذنك':'excusez-moi','عامل ايه':'comment allez-vous',
+ 'مش فاهم':'je ne comprends pas','انا مش فاهم':'je ne comprends pas','ممكن تعيد':'pouvez-vous répéter','الحمام فين':'où sont les toilettes',
+ 'بكام ده':'combien ça coûte','انا جعان':"j'ai faim",'انا عطشان':"j'ai soif",'الجو حر':'il fait chaud','الجو برد':'il fait froid',
+ 'الجو حلو':'il fait beau','الدنيا بتمطر':'il pleut','اكيد':'bien sûr','يمكن':'peut-être','حالا':'tout de suite','كل الناس':'tout le monde',
+ 'مبروك':'félicitations','انا اسف':'je suis désolé','اشوفك قريب':'à bientôt','يومك سعيد':'bonne journée'};
+const EN_PHRASES={'good morning':'bonjour','good evening':'bonsoir','goodbye':'au revoir','see you tomorrow':'à demain','good night':'bonne nuit',
+ 'good luck':'bonne chance','thank you very much':'merci beaucoup','please':"s'il vous plaît",'excuse me':'excusez-moi','how are you':'comment allez-vous',
+ 'i do not understand':'je ne comprends pas',"i don't understand":'je ne comprends pas','can you repeat':'pouvez-vous répéter',
+ 'where are the toilets':'où sont les toilettes','how much does it cost':'combien ça coûte','i am hungry':"j'ai faim",'i am thirsty':"j'ai soif",
+ 'it is hot':'il fait chaud','it is cold':'il fait froid','it is raining':'il pleut','of course':'bien sûr','maybe':'peut-être',
+ 'right away':'tout de suite','everybody':'tout le monde','congratulations':'félicitations','i am sorry':'je suis désolé','see you soon':'à bientôt'};
+const FR_AR_PAST={etre:'كان',avoir:'كان عنده',aller:'راح',faire:'عمل',pouvoir:'قدر',vouloir:'كان عايز',devoir:'كان لازم',savoir:'عرف',venir:'جه',
+ prendre:'خد',manger:'أكل',boire:'شرب',parler:'اتكلم',aimer:'حب',habiter:'سكن',travailler:'اشتغل',etudier:'ذاكر',regarder:'اتفرج',ecouter:'سمع',
+ jouer:'لعب',acheter:'اشترى',vendre:'باع',ouvrir:'فتح',fermer:'قفل',partir:'مشي',arriver:'وصل',rester:'فضل',dormir:'نام',lire:'قرا',ecrire:'كتب',
+ comprendre:'فهم',apprendre:'اتعلم',enseigner:'درّس',aider:'ساعد',chercher:'دور',trouver:'لقى',donner:'ادى',demander:'سأل',repondre:'رد',
+ penser:'فكر',croire:'صدق',vivre:'عاش',rire:'ضحك',pleurer:'عيط',courir:'جرى',marcher:'مشي',conduire:'ساق',cuisiner:'طبخ',nettoyer:'نضف',
+ voyager:'سافر',visiter:'زار',rencontrer:'قابل',appeler:'اتصل',envoyer:'بعت',recevoir:'استلم',commencer:'بدأ',finir:'خلص',choisir:'اختار',
+ voir:'شاف',dire:'قال',mettre:'حط',sortir:'خرج',rentrer:'رجع',monter:'طلع',descendre:'نزل',tomber:'وقع',attendre:'استنى',entendre:'سمع',
+ connaitre:'عرف',detester:'كره',preferer:'فضل',essayer:'حاول',oublier:'نسي',continuer:'كمل',arreter:'وقف',gagner:'كسب',perdre:'خسر',payer:'دفع',
+ couter:'اتكلف',pleuvoir:'مطرت',neiger:'تلجت',falloir:'كان لازم','se lever':'قام','se souvenir':'افتكر'};
+const FR_EN_PAST={etre:'was',avoir:'had',aller:'went',faire:'did',pouvoir:'could',vouloir:'wanted',devoir:'had to',savoir:'knew',venir:'came',
+ prendre:'took',manger:'ate',boire:'drank',parler:'spoke',aimer:'liked',habiter:'lived',travailler:'worked',etudier:'studied',regarder:'watched',
+ ecouter:'listened',jouer:'played',acheter:'bought',vendre:'sold',ouvrir:'opened',fermer:'closed',partir:'left',arriver:'arrived',rester:'stayed',
+ dormir:'slept',lire:'read',ecrire:'wrote',comprendre:'understood',apprendre:'learned',enseigner:'taught',aider:'helped',chercher:'looked for',
+ trouver:'found',donner:'gave',demander:'asked',repondre:'answered',penser:'thought',croire:'believed',vivre:'lived',rire:'laughed',pleurer:'cried',
+ courir:'ran',marcher:'walked',conduire:'drove',cuisiner:'cooked',nettoyer:'cleaned',voyager:'traveled',visiter:'visited',rencontrer:'met',
+ appeler:'called',envoyer:'sent',recevoir:'received',commencer:'started',finir:'finished',choisir:'chose',voir:'saw',dire:'said',mettre:'put',
+ sortir:'went out',rentrer:'came back',monter:'went up',descendre:'went down',tomber:'fell',attendre:'waited',entendre:'heard',connaitre:'knew',
+ detester:'hated',preferer:'preferred',essayer:'tried',oublier:'forgot',continuer:'continued',arreter:'stopped',gagner:'won',perdre:'lost',
+ payer:'paid',couter:'cost',pleuvoir:'rained',neiger:'snowed',falloir:'was necessary','se lever':'got up','se souvenir':'remembered'};
+function arStem(v){let b=String(v.ar||'').split('/')[0].trim();return b.replace(/^ي/,'')}
+function arHabitual(inf,person,gender){const v=FR_VERBS[inf];if(!v)return inf;
+ const ex={etre:['','','','','',''],avoir:['عندي','عندك',gender==='f'?'عندها':'عنده','عندنا','عندكم','عندهم'],
+  vouloir:[gender==='f'&&person===0?'عايزة':'عايز','عايز',gender==='f'?'عايزة':'عايز','عايزين','عايزين','عايزين'],
+  devoir:['لازم','لازم','لازم','لازم','لازم','لازم'],falloir:['لازم','لازم','لازم','لازم','لازم','لازم'],
+  pouvoir:['أقدر','تقدر',gender==='f'?'تقدر':'يقدر','نقدر','تقدروا','يقدروا'],
+  savoir:[gender==='f'&&person===0?'عارفة':'عارف','عارف',gender==='f'?'عارفة':'عارف','عارفين','عارفين','عارفين'],
+  aimer:['بحب','بتحب',gender==='f'?'بتحب':'بيحب','بنحب','بتحبوا','بيحبوا'],
+  habiter:[gender==='f'&&person===0?'ساكنة':'ساكن','ساكن',gender==='f'?'ساكنة':'ساكن','ساكنين','ساكنين','ساكنين'],
+  aller:['بروح','بتروح',gender==='f'?'بتروح':'بيروح','بنروح','بتروحوا','بيروحوا'],
+  venir:['باجي','بتيجي',gender==='f'?'بتيجي':'بييجي','بنيجي','بتيجوا','بييجوا'],
+  manger:['باكل','بتاكل',gender==='f'?'بتاكل':'بياكل','بناكل','بتاكلوا','بياكلوا'],
+  prendre:['باخد','بتاخد',gender==='f'?'بتاخد':'بياخد','بناخد','بتاخدوا','بياخدوا'],
+  donner:['بدي','بتدي',gender==='f'?'بتدي':'بيدي','بندي','بتدوا','بيدوا'],
+  voir:['بشوف','بتشوف',gender==='f'?'بتشوف':'بيشوف','بنشوف','بتشوفوا','بيشوفوا'],
+  dire:['بقول','بتقول',gender==='f'?'بتقول':'بيقول','بنقول','بتقولوا','بيقولوا'],
+  mettre:['بحط','بتحط',gender==='f'?'بتحط':'بيحط','بنحط','بتحطوا','بيحطوا'],
+  pleuvoir:['بتمطر','بتمطر','بتمطر','بتمطر','بتمطر','بتمطر'],neiger:['بتتلج','بتتلج','بتتلج','بتتلج','بتتلج','بتتلج']};
+ if(ex[inf])return ex[inf][person];
+ let s=arStem(v);const je='ب'+s.replace(/^ا(?=[تشتسخ])/,''),tu='بت'+s,il='بي'+s,nous='بن'+s;
+ const pl=x=>x.replace(/[يا]$/,'')+'وا';return[je,tu,gender==='f'?tu:il,nous,'بت'+pl(s),'بي'+pl(s)][person]}
+function arPlain(inf,person,gender){const v=FR_VERBS[inf];if(!v)return inf;
+ const ex={aller:['أروح','تروح',gender==='f'?'تروح':'يروح','نروح','تروحوا','يروحوا'],
+  venir:['آجي','تيجي',gender==='f'?'تيجي':'ييجي','نيجي','تيجوا','ييجوا'],
+  manger:['آكل','تاكل',gender==='f'?'تاكل':'ياكل','ناكل','تاكلوا','ياكلوا'],
+  prendre:['آخد','تاخد',gender==='f'?'تاخد':'ياخد','ناخد','تاخدوا','ياخدوا'],
+  donner:['أدي','تدي',gender==='f'?'تدي':'يدي','ندي','تدوا','يدوا'],
+  voir:['أشوف','تشوف',gender==='f'?'تشوف':'يشوف','نشوف','تشوفوا','يشوفوا'],
+  dire:['أقول','تقول',gender==='f'?'تقول':'يقول','نقول','تقولوا','يقولوا'],
+  mettre:['أحط','تحط',gender==='f'?'تحط':'يحط','نحط','تحطوا','يحطوا'],
+  pouvoir:['أقدر','تقدر',gender==='f'?'تقدر':'يقدر','نقدر','تقدروا','يقدروا'],
+  vouloir:['عايز','عايز',gender==='f'?'عايزة':'عايز','عايزين','عايزين','عايزين'],
+  devoir:['لازم','لازم','لازم','لازم','لازم','لازم'],avoir:['عندي','عندك',gender==='f'?'عندها':'عنده','عندنا','عندكم','عندهم'],
+  etre:['أكون','تكون',gender==='f'?'تكون':'يكون','نكون','تكونوا','يكونوا']};
+ if(ex[inf])return ex[inf][person];
+ let s=arStem(v);const pl=x=>x.replace(/[يا]$/,'')+'وا';
+ return['أ'+s,'ت'+s,(gender==='f'?'ت':'ي')+s,'ن'+s,'ت'+pl(s),'ي'+pl(s)][person]}
+function arFuture(inf,person,gender){let p=arPlain(inf,person,gender);
+ if(inf==='vouloir'||inf==='devoir'||inf==='avoir')return 'هيبقى '+p;
+ return 'ه'+p.replace(/^[أآ]/,'')}
+function arPast(inf,person,gender){let b=FR_AR_PAST[inf]||arStem(FR_VERBS[inf]||{ar:inf});
+ const special={'جه':['جيت','جيت',gender==='f'?'جت':'جه','جينا','جيتوا','جم'],
+  'ادى':['اديت','اديت',gender==='f'?'ادت':'ادى','ادينا','اديتوا','ادوا'],
+  'اشترى':['اشتريت','اشتريت',gender==='f'?'اشترت':'اشترى','اشترينا','اشتريتوا','اشتروا'],
+  'قرا':['قريت','قريت',gender==='f'?'قرت':'قرا','قرينا','قريتوا','قروا'],
+  'مشي':['مشيت','مشيت',gender==='f'?'مشيت':'مشي','مشينا','مشيتوا','مشوا'],
+  'لقى':['لقيت','لقيت',gender==='f'?'لقيت':'لقى','لقينا','لقيتوا','لقوا'],
+  'نسي':['نسيت','نسيت',gender==='f'?'نسيت':'نسي','نسينا','نسيتوا','نسيوا'],
+  'جرى':['جريت','جريت',gender==='f'?'جريت':'جرى','جرينا','جريتوا','جروا'],
+  'كان عنده':['كان عندي','كان عندك',gender==='f'?'كان عندها':'كان عنده','كان عندنا','كان عندكم','كان عندهم'],
+  'كان عايز':['كنت عايز','كنت عايز',gender==='f'?'كانت عايزة':'كان عايز','كنا عايزين','كنتوا عايزين','كانوا عايزين'],
+  'كان لازم':['كان لازم','كان لازم','كان لازم','كان لازم','كان لازم','كان لازم']};
+ if(special[b])return special[b][person];
+ let stem=b.replace(/ا(?=[^ا]{1,2}$)/,''); // شاف->شف، قال->قل، كان->كن، نام->نم، باع->بع، زار->زر
+ if(b==='اتكلم'||b==='اتعلم'||b==='اتفرج'||b==='استلم'||b==='اختار'||b==='اتصل'||b==='اشتغل'||b==='اتكلف'||b==='اتولد')stem=b;
+ const je=stem+'ت',elle=b+'ت',nous=stem+'نا',vous=stem+'توا',ils=b.replace(/ى$/,'')+'وا';
+ return[je,je,gender==='f'?elle:b,nous,vous,ils][person]}
+function arNegPast(inf,person,gender){let p=arPast(inf,person,gender);
+ if(p.startsWith('كان '))return 'ما '+p+'ش';
+ return 'ما '+p.replace(/وا$/,'وش').replace(/نا$/,'ناش')+'ش'}
+function enBase(inf){const v=FR_VERBS[inf];if(!v)return inf;let e=String(v.en||inf).split('/')[0].trim();
+ return{'be':'be','have':'have','do/make':'do','can':'can','want':'want','must':'must'}[e]||e}
+function enThird(inf){let b=enBase(inf);if(b==='be')return'is';if(b==='have')return'has';if(b==='do')return'does';
+ if(b==='can'||b==='must')return b;if(/(s|x|z|ch|sh)$/.test(b))return b+'es';if(/[^aeiou]y$/.test(b))return b.slice(0,-1)+'ies';return b+'s'}
+function enVerb(inf,person,tense,neg){let b=enBase(inf);
+ if(tense==='past')return neg?('did not '+b):(FR_EN_PAST[inf]||b+'ed');
+ if(tense==='future')return neg?('will not '+b):('will '+b);
+ if(inf==='etre')return neg?(['am not','are not','is not','are not','are not','are not'][person]):['am','are','is','are','are','are'][person];
+ if(inf==='avoir')return neg?((person===2?'does not have':'do not have')):(person===2?'has':'have');
+ if(inf==='pouvoir')return neg?'cannot':'can';if(inf==='devoir')return neg?'must not':'must';
+ if(neg)return(person===2?'does not ':'do not ')+b;
+ return person===2?enThird(inf):b}
+function frDict(){const fr=new Map(),ar=new Map(),en=new Map(),meta=new Map();const F=(C&&C.french)||{};
+ const add=(f,a,e,pron,g,pos)=>{if(!f)return;const k=normFr(f);
+  if(!fr.has(k))fr.set(k,{fr:f,ar:a||'',en:e||'',pron:pron||'',gender:g||'',pos:pos||''});
+  else{const o=fr.get(k);if(g&&!o.gender)o.gender=g;if(pos&&!o.pos)o.pos=pos}
+  if(!meta.has(k))meta.set(k,{fr:f,ar:a||'',en:e||'',gender:g||'',pos:pos||''});
+  else{const o=meta.get(k);if(g&&!o.gender)o.gender=g;if(pos&&!o.pos)o.pos=pos}
+  if(a){String(a).split('/').forEach(x=>{const kk=normAr2(x);if(kk&&!ar.has(kk))ar.set(kk,{fr:f,ar:a,en:e||'',gender:g||'',pos:pos||''});else if(kk&&g&&!ar.get(kk).gender){ar.get(kk).gender=g;ar.get(kk).pos=pos||ar.get(kk).pos}})}
+  if(e){String(e).split('/').forEach(x=>{const kk=normFr(x);if(kk&&!en.has(kk))en.set(kk,{fr:f,ar:a||'',en:e,gender:g||'',pos:pos||''});else if(kk&&g&&!en.get(kk).gender){en.get(kk).gender=g;en.get(kk).pos=pos||en.get(kk).pos}})}};
+ (F.dictionary||[]).forEach(d=>add(d.fr,d.ar,d.en,d.pron));
+ (F.words||[]).forEach(w=>add(w.word,w.meaning,w.en||'',w.pron,w.gender,w.pos));
+ (F.expressions||[]).forEach(x=>add(x.expr,x.meaning,x.en||'',x.pron));
+ for(const[k,v]of Object.entries(FR_VERBS))add(v.fr,v.ar,v.en,'','','verb');
+ for(const[k,v]of Object.entries(FR_FUNC))add(k,v[0],v[1]);
+ for(const[k,v]of Object.entries(FR_NOUN_META)){const f=v.fr||k;add(f,v.ar,v.en,'',v.g,'noun');
+  const m=meta.get(normFr(f));Object.assign(m,{gender:v.g,pos:'noun',ar:v.ar,en:v.en,arG:v.arG,plural:v.pl,arPl:v.arPl});const fe=fr.get(normFr(f));if(fe){fe.ar=v.ar;fe.en=v.en;fe.gender=v.g;fe.pos='noun'}
+  if(v.pl){add(v.pl,v.arPl,v.en+'s','',v.g,'noun');const pm=meta.get(normFr(v.pl));Object.assign(pm,{gender:v.g,pos:'noun',arG:v.arG,plural:v.pl,arPl:v.arPl,singular:f})}
+  if(v.arPl&&!ar.has(normAr2(v.arPl)))ar.set(normAr2(v.arPl),{fr:v.pl||f,ar:v.arPl,en:v.en+'s',gender:v.g,pos:'noun',plural:true});
+  String(v.ar).split('/').forEach(x=>{const kk=normAr2(x);if(kk)ar.set(kk,{fr:f,ar:v.ar,en:v.en,gender:v.g,pos:'noun'})})}
+ for(const[k,v]of Object.entries(FR_ADJ)){const base=v.fr||k;
+  add(base,v.ar[0],v.en,'','m','adjective');add(v.fem,v.ar[1],v.en,'','f','adjective');
+  add(v.mpl,v.ar[2],v.en,'','m','adjective');add(v.fpl,v.ar[2],v.en,'','f','adjective')}
+ for(const[k,v]of Object.entries(FR_PHRASES))add(k,v[0],v[1]);
+ for(const[k,v]of Object.entries(AR_PHRASES))if(!ar.has(normAr2(k)))ar.set(normAr2(k),{fr:v,ar:k,en:''});
+ for(const[k,v]of Object.entries(EN_PHRASES))if(!en.has(normFr(k)))en.set(normFr(k),{fr:v,ar:'',en:k});
+ add('français','فرنساوي','French','فرانسيه','m','noun');add('école','مدرسة','school','إيكول','f','noun');
+ add('maison','بيت','house','ميزون','f','noun');add('livre','كتاب','book','ليفر','m','noun');
+ add('eau','مية','water','أو','f','noun');add('pain','عيش','bread','بان','m','noun');
+ add('paris','باريس','Paris','','m','noun');add('caïre','القاهرة','Cairo','','m','noun');add('égypte','مصر','Egypt','','f','noun');
+ add('france','فرنسا','France','','f','noun');
+ return{fr,ar,en,meta}}
+function frTokens(text){let low=normFr(text);
+ low=low.replace(/est-ce/g,'estce').replace(/-(je|tu|il|elle|nous|vous|ils|elles)\b/g,' $1').replace(/estce/g,'est-ce').replace(/\bj'/g,"je ").replace(/\bn'/g,"ne ").replace(/\bl'/g,"l' ").replace(/\bd'/g,"de ")
+  .replace(/\bqu'/g,"que ").replace(/\bm'/g,"me ").replace(/\bt'/g,"te ").replace(/\bs'/g,"se ")
+  .replace(/\bc'/g,"ce ");
+ return low.split(' ').filter(Boolean)}
+function arDef(word){word=String(word||'').trim();if(!word||word.startsWith('ال'))return word;
+ if(/^(وال|فال|بال|كال|لل)/.test(word))return word;return'ال'+word}
+function arPoss(word,poss){ // poss je/tu/il/elle/nous/vous/ils
+ let w=String(word||'').replace(/^ال/,'');if(w==='أخ')return{je:'أخويا',tu:'أخوك',il:'أخوه',elle:'أخوها',nous:'أخونا',vous:'أخوكم',ils:'أخوهم'}[poss]||w;if(w==='أب')return{je:'أبويا',tu:'أبوك',il:'أبوه',elle:'أبوها',nous:'أبونا',vous:'أبوكم',ils:'أبوهم'}[poss]||w;const suf={je:'ي',tu:'ك',il:'ه',elle:'ها',nous:'نا',vous:'كم',ils:'هم',elles:'هم'}[poss]||'';
+ if(w.endsWith('ة')&&suf)return w.slice(0,-1)+'ت'+suf;if(w.endsWith('ا')&&suf)return w+suf;return w+suf}
+const FR_ART={le:'def',la:'def',les:'defp',"l'":'def',un:'indef',une:'indef',des:'indefp',du:'part','de la':'part','de l':'part'};
+const FR_POSS={mon:'je',ma:'je',mes:'je',ton:'tu',ta:'tu',tes:'tu',son:'il',sa:'il',ses:'il',
+ notre:'nous',nos:'nous',votre:'vous',vos:'vous',leur:'ils',leurs:'ils'};
+const FR_DEM={ce:'m',cet:'m',cette:'f',ces:'p'};
+function frNP(toks,i,target,D){ // returns {text,next,gender,number,noun,found,unknown} or null
+ let art=null,poss=null,dem=null,j=i;
+ if(toks[j]==='de'&&(toks[j+1]==='la'||toks[j+1]==="l'")){art='part';j+=2}
+ else if(FR_ART[toks[j]]){art=FR_ART[toks[j]];j++}
+ else if(FR_POSS[toks[j]]){poss=FR_POSS[toks[j]];j++}
+ else if(FR_DEM[toks[j]]){dem=FR_DEM[toks[j]];j++}
+ let preAdj=null;if(FR_ADJ_FORM[toks[j]]&&FR_ADJ[FR_ADJ_FORM[toks[j]].key].pre){preAdj=FR_ADJ_FORM[toks[j]];j++}
+ // noun phrase longest dictionary match (up to 3)
+ let hit=null,n=0;for(let k=Math.min(3,toks.length-j);k>=1;k--){const ph=toks.slice(j,j+k).join(' ');
+  if(D.fr.has(ph)&&!FR_VERBS[ph]&&!FR_ADJ_FORM[ph]&&!FR_FUNC[ph]&&!FR_TIME[ph]&&!['beaucoup','tres','peu','bien','mal','vite','ensemble'].includes(ph)){hit=D.fr.get(ph);n=k;break}}
+ if(!hit){ // plural stripping
+  const t=toks[j];if(t&&/[sx]$/.test(t)&&D.fr.has(t.slice(0,-1))){hit=D.fr.get(t.slice(0,-1));n=1;art=art||'indefp'}}
+ if(!hit)return null;
+ const meta=D.meta.get(normFr(hit.fr))||{};let gender=meta.gender||hit.gender||'m';
+ let number=(art==='defp'||art==='indefp'||dem==='p')?'p':'s';
+ if(meta.singular&&normFr(hit.fr)!==normFr(meta.singular))number='p';
+ let postAdj=null;const after=j+n;
+ if(FR_ADJ_FORM[toks[after]])postAdj=FR_ADJ_FORM[toks[after]];
+ const adj=preAdj||postAdj;const next=after+(postAdj?1:0);
+ const arNoun=number==='p'?(meta.arPl||hit.ar):(meta.ar&&FR_NOUN_META[normFr(hit.fr)]?meta.ar:hit.ar.split('/')[0]);
+ const arGender=meta.arG||gender;
+ let text='';
+ if(target==='ar'){
+  let noun=String(arNoun||'').split('/')[0];
+  if(poss)noun=arPoss(noun,poss);
+  else if(art==='def'||art==='defp'||dem)noun=arDef(noun);
+  text=noun;
+  if(adj){let a=FR_ADJ[adj.key].ar[number==='p'?2:(arGender==='f'?1:0)];if(art==='def'||art==='defp'||dem||poss)a=arDef(a);text+=' '+a}
+  if(dem)text+=' '+(number==='p'?'دول':(arGender==='f'?'دي':'ده'));
+ }else{
+  let noun=String(hit.en||'').split('/')[0];
+  if(number==='p'&&noun&&!noun.endsWith('s'))noun+='s';
+  let adjTxt=adj?FR_ADJ[adj.key].en+' ':'';
+  if(poss)text=({je:'my',tu:'your',il:'his/her',nous:'our',vous:'your',ils:'their'}[poss])+' '+adjTxt+noun;
+  else if(dem)text=(number==='p'?'these ':'this ')+adjTxt+noun;
+  else if(art==='def'||art==='defp')text='the '+adjTxt+noun;
+  else if(art==='indef')text=(/^[aeiou]/i.test(adjTxt||noun)?'an ':'a ')+adjTxt+noun;
+  else if(art==='indefp'||art==='part')text='some '+adjTxt+noun;
+  else text=adjTxt+noun;
+ }
+ return{text:text.trim(),next,gender,number,noun:hit,found:[hit],unknown:[]}}
+function frPrepPhrase(toks,i,target,D,verbInf){const prep=toks[i];
+ const map={dans:['في','in'],sur:['على','on'],sous:['تحت','under'],avec:['مع','with'],sans:['من غير','without'],
+  pour:['عشان','for'],chez:['عند','at'],avant:['قبل','before'],apres:['بعد','after'],pendant:['أثناء','during'],
+  depuis:['من','since'],entre:['بين','between'],devant:['قدام','in front of'],derriere:['ورا','behind'],
+  contre:['ضد','against'],vers:['ناحية','towards'],par:['بـ','by'],en:['في','in'],a:['لـ','to'],de:['من','from']};
+ if(prep==='pres'&&toks[i+1]==='de'){const np=frNP(toks,i+2,target,D);if(np)return{text:(target==='ar'?'قريب من ':'near ')+np.text,next:np.next,found:np.found,unknown:np.unknown}}
+ if(prep==='loin'&&toks[i+1]==='de'){const np=frNP(toks,i+2,target,D);if(np)return{text:(target==='ar'?'بعيد عن ':'far from ')+np.text,next:np.next,found:np.found,unknown:np.unknown}}
+ if(!map[prep]&&prep!=='au'&&prep!=='aux')return null;
+ let start=i+1,forcedArt=null;
+ if(prep==='au'){forcedArt='def';start=i+1} if(prep==='aux'){forcedArt='defp';start=i+1}
+ let npToks=toks.slice();if(forcedArt)npToks.splice(i+1,0,forcedArt==='def'?'le':'les');
+ const np=frNP(npToks,start,target,D);
+ if(np){let p=map[prep]?map[prep][target==='ar'?0:1]:'';
+  if(target==='ar'){
+   if(prep==='a'||prep==='au'||prep==='aux'){
+    if(['aller','venir','partir','rentrer','arriver','voyager'].includes(verbInf))p='';
+    else if(verbInf==='parler'||verbInf==='telephoner')p='';
+    else if(verbInf==='penser')p='في';
+    else if(verbInf==='etre'||verbInf==='habiter'||verbInf==='travailler'||verbInf==='etudier')p='في';
+    else p='لـ'}
+   if(prep==='de'){if(verbInf==='parler')p='عن';else if(verbInf==='venir')p='من';else p='بتاع'}
+   if(prep==='en'&&np.noun&&['voiture','train','bus','avion','velo'].includes(normFr(np.noun.fr)))p='بـ';
+   if(prep==='chez')p='عند';
+  }else{
+   if(prep==='a'||prep==='au'||prep==='aux')p=['etre','habiter'].includes(verbInf)?'in':'to';
+   if(prep==='de')p=verbInf==='parler'?'about':'of';
+   if(prep==='en'&&np.noun&&['voiture','train','bus','avion','velo'].includes(normFr(np.noun.fr)))p='by';
+  }
+  let txt=(p?p+' ':'')+np.text;if(target==='ar')txt=txt.replace(/^بـ ال/,'بال').replace(/^لـ ال/,'لل').replace(/بتاع ال/,'بتاع ال');
+  return{text:txt,next:np.next-(forcedArt?1:0),found:np.found,unknown:np.unknown}}
+ // pronoun after prep: pour toi, avec moi, chez moi
+ const pron={moi:['أنا/عندي','me'],toi:['انت','you'],lui:['هو','him'],elle:['هي','her'],nous:['احنا','us'],vous:['انتو','you'],eux:['هم','them']};
+ if(pron[toks[start]]){let p=map[prep]?map[prep][target==='ar'?0:1]:'';
+  if(target==='ar'&&prep==='chez'&&toks[start]==='moi')return{text:'عندي في البيت',next:start+1,found:[],unknown:[]};
+  if(target==='ar'&&(prep==='a'||prep==='pour'))p=prep==='pour'?'عشان':'لـ';
+  return{text:(p?p+' ':'')+pron[toks[start]][target==='ar'?0:1],next:start+1,found:[],unknown:[]}}
+ return null}
+const FR_TIME={demain:['بكرة','tomorrow'],hier:['امبارح','yesterday'],maintenant:['دلوقتي','now'],
+ "aujourd'hui":['النهاردة','today'],toujours:['دايمًا','always'],souvent:['غالبًا','often'],parfois:['أحيانًا','sometimes'],
+ deja:['خلاص','already'],encore:['لسه/تاني','still/again'],tot:['بدري','early'],tard:['متأخر','late'],
+ matin:['الصبح','in the morning'],soir:['بالليل','in the evening'],nuit:['بالليل','at night']};
+function frFutureForms(){const map={};const irr={etre:'ser',avoir:'aur',aller:'ir',faire:'fer',pouvoir:'pourr',
+ vouloir:'voudr',devoir:'devr',savoir:'saur',venir:'viendr',voir:'verr',envoyer:'enverr'};
+ for(const[k,v]of Object.entries(FR_VERBS)){let stem=irr[k]||normFr(v.fr).replace(/e$/,'');
+  ['ai','as','a','ons','ez','ont'].forEach((e,i)=>map[stem+e]={inf:k,person:i})}
+ return map}
+const FR_FUTURE=frFutureForms();
+function frImparfaitForms(){const map={etre:['etais','etais','etait','etions','etiez','etaient']};
+ for(const[k,v]of Object.entries(FR_VERBS)){if(k==='etre')continue;const nous=v.forms&&v.forms[3];if(!nous)continue;
+  let stem=normFr(nous).replace(/ons$/,'');if(k==='manger')stem='mange';if(k==='commencer')stem='commenc';
+  map[k]=[stem+'ais',stem+'ais',stem+'ait',stem+'ions',stem+'iez',stem+'aient']}
+ const rev={};for(const[k,forms]of Object.entries(map))forms.forEach((f,i)=>rev[f]={inf:k,person:i});return rev}
+const FR_IMPARFAIT=frImparfaitForms();
+function frSubject(toks,i,target,D){const t=toks[i];
+ const pron={je:[0,'m','أنا','I'],tu:[1,'m','انت','you'],il:[2,'m','هو','he'],elle:[2,'f','هي','she'],
+  nous:[3,'m','احنا','we'],vous:[4,'m','انتو','you'],ils:[5,'m','هم','they'],elles:[5,'f','هن','they'],on:[3,'m','احنا','we']};
+ if(pron[t])return{person:pron[t][0],gender:pron[t][1],text:pron[t][target==='ar'?2:3],next:i+1};
+ const np=frNP(toks,i,target,D);
+ if(np&&(FR_ART[t]||FR_POSS[t]||FR_DEM[t]))return{person:np.number==='p'?5:2,gender:np.gender,text:np.text,next:np.next,found:np.found};
+ return null}
+function frClause(toks,target,D,opts){opts=opts||{};let i=0,found=[],unknown=[];
+ // strip est-ce que
+ if(toks[0]==='est-ce'&&toks[1]==='que')toks=toks.slice(2);
+ let subj=frSubject(toks,0,target,D);
+ let person=subj?subj.person:2,gender=subj?subj.gender:'m',subjText=subj?subj.text:'';
+ if(subj){i=subj.next;if(subj.found)found.push(...subj.found)}
+ // inversion: verb-pronoun already tokenized as verb pronoun; handled by caller patterns mostly
+ let neg=false,negKind='pas';
+ if(toks[i]==='ne'){neg=true;i++}
+ // object pronouns before verb
+ let obj=null;const objMap={me:['ني','me'],te:['ك','you'],le:['ه','him/it'],la:['ها','her/it'],les:['هم','them'],lui:['له','him/her'],leur:['لهم','them'],nous:['نا','us'],vous:['كم','you']};
+ if(objMap[toks[i]]&&i>0){obj=toks[i];i++}
+ if(toks[i]==='se'){i++} // reflexive marker; verb carries meaning
+ let verbInf=null,tense='present',auxInf=null;
+ const tok=toks[i];
+ if(FR_FUTURE[tok]&&!FR_FORM2INF[tok]){verbInf=FR_FUTURE[tok].inf;tense='future';i++}
+ else if(FR_IMPARFAIT[tok]&&!FR_FORM2INF[tok]){verbInf=FR_IMPARFAIT[tok].inf;tense='imparfait';i++}
+ else if(FR_FORM2INF[tok]&&!FR_FORM2INF[tok].pp){verbInf=FR_FORM2INF[tok].inf;i++;
+  if(toks[i]==='pas'||toks[i]==='plus'||toks[i]==='jamais'||toks[i]==='rien'||toks[i]==='personne'){neg=true;negKind=toks[i];i++}
+  // passé composé: aux + pp
+  if((verbInf==='avoir'||verbInf==='etre')&&toks[i]&&FR_PP2INF[toks[i]]){
+   auxInf=verbInf;verbInf=FR_PP2INF[toks[i]];tense='past';i++}
+  else if(['vouloir','pouvoir','devoir','savoir','aller'].includes(verbInf)&&toks[i]&&FR_VERBS[toks[i]]){
+   const inf2=toks[i];i++;
+   let main;
+   if(verbInf==='aller'){main=target==='ar'?arFuture(inf2,person,gender):enVerb(inf2,person,'future',neg);
+    if(neg&&target==='ar')main='مش '+arFuture(inf2,person,gender)}
+   else if(target==='ar'){const modal=arHabitual(verbInf,person,gender);
+    main=(neg?(verbInf==='pouvoir'?'ما أقدرش'.replace('أقدر',arPlain('pouvoir',person,gender)):'مش '+modal):modal)+' '+arPlain(inf2,person,gender)}
+   else{const modal=enVerb(verbInf,person,'present',neg);main=modal+(verbInf==='vouloir'?' to ':' ')+enBase(inf2)}
+   found.push({fr:FR_VERBS[inf2].fr,ar:FR_VERBS[inf2].ar,en:FR_VERBS[inf2].en});
+   const rest=frRest(toks,i,target,D,inf2);found.push(...rest.found);unknown.push(...rest.unknown);
+   return{text:[subjText,main,rest.text].filter(Boolean).join(' '),found,unknown,person,gender,verbInf:inf2}}
+ }
+ if(!verbInf){ // no verb: translate NP / words
+  const np=frNP(toks,0,target,D);
+  if(np)return{text:np.text,found:np.found,unknown:[],person,gender};
+  let out=[];for(let j=0;j<toks.length;j++){const hit=D.fr.get(toks[j]);
+   if(hit){out.push(hit[target].split('/')[0]);found.push(hit)}else{unknown.push(toks[j]);out.push('«'+toks[j]+' '+(target==='ar'?'غير موجودة في القاموس بعد':'not in dictionary yet')+'»')}}
+  return{text:out.join(' '),found,unknown,person,gender}}
+ found.push({fr:FR_VERBS[verbInf].fr,ar:FR_VERBS[verbInf].ar,en:FR_VERBS[verbInf].en});
+ // avoir + noun states
+ if(verbInf==='avoir'&&tense==='present'){const states={faim:['جعان','hungry'],soif:['عطشان','thirsty'],peur:['خايف','afraid'],
+   chaud:['حران','hot'],froid:['بردان','cold'],raison:['عندي حق','right'],tort:['غلطان','wrong'],honte:['مكسوف','ashamed']};
+  if(states[toks[i]]){let s=states[toks[i]][target==='ar'?0:1];
+   if(target==='ar'&&gender==='f'&&person===2)s=s.replace(/ان$/,'انة').replace('خايف','خايفة').replace('غلطان','غلطانة');
+   if(target==='ar'&&s==='عندي حق')s=arHabitual('avoir',person,gender)+' حق';
+   const rest=frRest(toks,i+1,target,D,verbInf);
+   return{text:[subjText,neg?(target==='ar'?'مش ':'not '):'',s,rest.text].filter(Boolean).join(' '),found,unknown,person,gender,verbInf}}
+  if(/^\d+$/.test(toks[i]||'')&&toks[i+1]==='ans'){const age=toks[i];
+   const txt=target==='ar'?(arHabitual('avoir',person,gender)+' '+age+' سنة'):('am '+age+' years old');
+   return{text:[subjText,txt].filter(Boolean).join(' '),found,unknown,person,gender,verbInf}}}
+ // être + adjective / profession
+ if(verbInf==='etre'&&tense==='present'){
+  if(FR_ADJ_FORM[toks[i]]&&!['sur','dans','sous','avec','sans','pour','chez','avant','apres','en','a','de','au','aux'].includes(toks[i])){const a=FR_ADJ_FORM[toks[i]];
+   let adj=target==='ar'?FR_ADJ[a.key].ar[person===5?2:(gender==='f'?1:0)]:FR_ADJ[a.key].en;
+   if(a.key==='seul'&&target==='ar')adj=['لوحدي','لوحدك',gender==='f'?'لوحدها':'لوحده','لوحدنا','لوحدكم','لوحدهم'][person];
+   const rest=frRest(toks,i+1,target,D,verbInf);found.push(...rest.found);unknown.push(...rest.unknown);
+   const be=target==='en'?enVerb('etre',person,'present',neg):(neg?'مش':'');
+   return{text:[subjText,be,adj,rest.text].filter(Boolean).join(' '),found,unknown,person,gender,verbInf}}
+  const np=frNP(toks,i,target,D);
+  if(np){const rest=frRest(toks,np.next,target,D,verbInf);found.push(...np.found,...rest.found);unknown.push(...rest.unknown);
+   const be=target==='en'?enVerb('etre',person,'present',neg):(neg?'مش':'');
+   return{text:[subjText,be,np.text,rest.text].filter(Boolean).join(' '),found,unknown,person,gender,verbInf}}}
+ let verbTxt='';
+ if(tense==='past'){verbTxt=target==='ar'?(neg?arNegPast(verbInf,person,gender):arPast(verbInf,person,gender)):enVerb(verbInf,person,'past',neg)}
+ else if(tense==='future'){verbTxt=target==='ar'?(neg?'مش '+arFuture(verbInf,person,gender):arFuture(verbInf,person,gender)):enVerb(verbInf,person,'future',neg)}
+ else if(tense==='imparfait'){
+  if(verbInf==='etre')verbTxt=target==='ar'?['كنت','كنت',gender==='f'?'كانت':'كان','كنا','كنتوا','كانوا'][person]:['was','were','was','were','were','were'][person];
+  else if(verbInf==='avoir')verbTxt=target==='ar'?('كان '+arHabitual('avoir',person,gender)):('had');
+  else verbTxt=target==='ar'?(['كنت','كنت',gender==='f'?'كانت':'كان','كنا','كنتوا','كانوا'][person]+' '+arHabitual(verbInf,person,gender)):('used to '+enBase(verbInf));
+  if(neg)verbTxt=(target==='ar'?'ما ':'did not ')+verbTxt}
+ else{ // present
+  if(verbInf==='aller'&&toks.slice(i).includes('demain')&&!toks.slice(i).some(x=>['a','au','aux','chez','en','dans'].includes(x))){
+   verbTxt=target==='ar'?(neg?'مش '+arFuture('aller',person,gender):arFuture('aller',person,gender)):enVerb('aller',person,'future',neg)}
+  else if(target==='ar'){
+   if(verbInf==='etre')verbTxt=neg?'مش':'';
+   else if(neg){verbTxt=negKind==='jamais'?(['عمري ما','عمرك ما',gender==='f'?'عمرها ما':'عمره ما','عمرنا ما','عمركم ما','عمرهم ما'][person]+' '+arPlain(verbInf,person,gender))
+     :negKind==='plus'?('مش '+arHabitual(verbInf,person,gender)+' تاني')
+     :'مش '+arHabitual(verbInf,person,gender)}
+   else verbTxt=arHabitual(verbInf,person,gender)}
+  else verbTxt=negKind==='jamais'?('never '+enVerb(verbInf,person,'present',false)):enVerb(verbInf,person,'present',neg)}
+ if(obj){if(target==='ar'){const suf=objMap[obj][0];
+   if(['له','لهم'].includes(suf))verbTxt+=' '+suf;else verbTxt+=suf}
+  else verbTxt+=' '+objMap[obj][1]}
+ const rest=frRest(toks,i,target,D,verbInf);found.push(...rest.found);unknown.push(...rest.unknown);
+ let restTxt=rest.text;if(target==='ar'&&['regarder','chercher'].includes(verbInf)&&restTxt&&!restTxt.startsWith('على'))restTxt='على '+restTxt;
+ if(negKind==='rien')restTxt=(target==='ar'?'مفيش حاجة':'nothing')+(restTxt?' '+restTxt:'');
+ if(negKind==='personne')restTxt=(target==='ar'?'محدش':'nobody')+(restTxt?' '+restTxt:'');
+ return{text:[subjText,verbTxt,restTxt].filter(Boolean).join(' '),found,unknown,person,gender,verbInf}}
+function frRest(toks,i,target,D,verbInf){let out=[],found=[],unknown=[];
+ while(i<toks.length){const t=toks[i];
+  if(t==='pas'||t==='ne'){i++;continue}
+  if(FR_TIME[t]){out.push(FR_TIME[t][target==='ar'?0:1]);i++;continue}
+  if(t==='tous'&&toks[i+1]==='les'&&toks[i+2]==='jours'){out.push(target==='ar'?'كل يوم':'every day');i+=3;continue}
+  if(t==='chaque'&&toks[i+1]==='jour'){out.push(target==='ar'?'كل يوم':'every day');i+=2;continue}
+  if(t==='le'&&(toks[i+1]==='matin'||toks[i+1]==='soir')){out.push(FR_TIME[toks[i+1]][target==='ar'?0:1]);i+=2;continue}
+  if(t==='la'&&toks[i+1]==='nuit'){out.push(FR_TIME.nuit[target==='ar'?0:1]);i+=2;continue}
+  const pp=frPrepPhrase(toks,i,target,D,verbInf);
+  if(pp){out.push(pp.text);found.push(...pp.found);unknown.push(...pp.unknown);i=pp.next;continue}
+  const np=frNP(toks,i,target,D);
+  if(np){out.push(np.text);found.push(...np.found);i=np.next;continue}
+  if(FR_ADJ_FORM[t]){const a=FR_ADJ_FORM[t];out.push(target==='ar'?FR_ADJ[a.key].ar[a.n==='p'?2:(a.g==='f'?1:0)]:FR_ADJ[a.key].en);i++;continue}
+  if(t==='et'){out.push(target==='ar'?'و':'and');i++;continue}
+  if(t==='mais'){out.push(target==='ar'?'بس':'but');i++;continue}
+  if(t==='ou'){out.push(target==='ar'?'أو':'or');i++;continue}
+  if(t==='parce'&&toks[i+1]==='que'){out.push(target==='ar'?'عشان':'because');
+   const cl=frClause(toks.slice(i+2),target,D);out.push(cl.text);found.push(...cl.found);unknown.push(...cl.unknown);i=toks.length;continue}
+  if(t==='que'){out.push(target==='ar'?'إن':'that');
+   const cl=frClause(toks.slice(i+1),target,D);out.push(cl.text);found.push(...cl.found);unknown.push(...cl.unknown);i=toks.length;continue}
+  if(t==='tres'){out.push(target==='ar'?'قوي':'very');i++;continue}
+  if(t==='beaucoup'){out.push(target==='ar'?'كتير':'a lot');i++;continue}
+  if(t==='peu'){out.push(target==='ar'?'شوية':'a little');i++;continue}
+  if(t==='bien'){out.push(target==='ar'?'كويس':'well');i++;continue}
+  if(t==='mal'){out.push(target==='ar'?'وحش':'badly');i++;continue}
+  if(t==='vite'){out.push(target==='ar'?'بسرعة':'quickly');i++;continue}
+  if(t==='ensemble'){out.push(target==='ar'?'مع بعض':'together');i++;continue}
+  if(t==='seul'||t==='seule'){out.push(target==='ar'?'لوحده':'alone');i++;continue}
+  if(/^\d+$/.test(t)){out.push(t);i++;continue}
+  const hit=D.fr.get(t);
+  if(hit&&hit[target]){out.push(hit[target].split('/')[0]);found.push(hit);i++;continue}
+  unknown.push(t);out.push('«'+t+' '+(target==='ar'?'غير موجودة في القاموس بعد':'not in dictionary yet')+'»');i++}
+ return{text:out.filter(Boolean).join(' '),found,unknown}}
+function frTo(text,target){const D=frDict();let raw=String(text||'').trim();let low=normFr(raw);
+ if(FR_PHRASES[low])return{text:FR_PHRASES[low][target==='ar'?0:1],found:[{fr:raw,ar:FR_PHRASES[low][0],en:FR_PHRASES[low][1]}],unknown:[]};
+ for(const[k,v]of Object.entries(FR_PHRASES)){if(low.startsWith(k+' ')){const rest=frTo(low.slice(k.length+1),target);
+  return{text:v[target==='ar'?0:1]+' '+rest.text,found:rest.found,unknown:rest.unknown}}}
+ let toks=frTokens(raw);
+ // il y a / il n'y a pas
+ if(toks[0]==='il'&&toks[1]==='y'&&toks[2]==='a'){const rest=frRest(toks,3,target,D,null);
+  return{text:(target==='ar'?'فيه ':'there is ')+rest.text,found:rest.found,unknown:rest.unknown}}
+ if(toks[0]==='il'&&toks[1]==='ne'&&toks[2]==='y'&&toks[3]==='a'&&toks[4]==='pas'){const rest=frRest(toks,5,target,D,null);
+  return{text:(target==='ar'?'مفيش ':'there is no ')+rest.text.replace(/^ال/,'').replace(/^some /,''),found:rest.found,unknown:rest.unknown}}
+ if(toks[0]==='ce'&&toks[1]==='est'){const rest=frRest(toks,2,target,D,'etre');
+  return{text:(target==='ar'?'ده ':'it is ')+rest.text,found:rest.found,unknown:rest.unknown}}
+ if(toks[0]==='il'&&toks[1]==='faut'){const rest=toks[2]&&FR_VERBS[toks[2]]?frRest(toks,3,target,D,toks[2]):frRest(toks,2,target,D,null);
+  const main=toks[2]&&FR_VERBS[toks[2]]?(target==='ar'?'لازم '+arPlain(toks[2],0,'m'):'must '+enBase(toks[2])):(target==='ar'?'لازم':'it is necessary');
+  return{text:main+(rest.text?' '+rest.text:''),found:rest.found,unknown:rest.unknown}}
+ // questions
+ const q=toks[0];
+ if(q==='ou'){ // où (normFr strips accent; also 'or' ambiguity resolved by est/vas/sont)
+  if(toks[1]==='est'||toks[1]==='sont'){const np=frNP(toks,2,target,D);
+   if(np)return{text:(target==='ar'?'فين ':'where is ')+np.text+(target==='ar'?'؟':'?'),found:np.found,unknown:[]}}
+  // où vas-tu / où tu vas / où est-ce que tu vas
+  let rest=toks.slice(1);if(rest[0]==='est-ce'&&rest[1]==='que')rest=rest.slice(2);
+  if(FR_FORM2INF[rest[0]]&&FR_PRON[rest[1]]){rest=[rest[1],rest[0],...rest.slice(2)]}
+  const cl=frClause(rest,target,D);
+  return{text:target==='ar'?(cl.text+' فين؟'):('where '+cl.text+'?'),found:cl.found,unknown:cl.unknown}}
+ if(q==='quand'||q==='pourquoi'||q==='comment'||q==='qui'||q==='quoi'||q==='combien'){
+  let rest=toks.slice(1);if(rest[0]==='est-ce'&&rest[1]==='que')rest=rest.slice(2);
+  if(q==='comment'&&(rest[0]==='allez'||rest[0]==='vas'))return{text:target==='ar'?'عامل إيه؟':'how are you?',found:[],unknown:[]};
+  if(q==='combien'&&(toks[1]==='ca'||toks[1]==='coute'))return{text:target==='ar'?'بكام ده؟':'how much does it cost?',found:[],unknown:[]};
+  if(q==='qui'&&(rest[0]==='est')){const np=frNP(rest,1,target,D);
+   return{text:(target==='ar'?'مين ':'who is ')+(np?np.text:'')+(target==='ar'?'؟':'?'),found:np?np.found:[],unknown:[]}}
+  if(FR_FORM2INF[rest[0]]&&FR_PRON[rest[1]]){rest=[rest[1],rest[0],...rest.slice(2)]}
+  const cl=frClause(rest,target,D);
+  const qw={quand:['إمتى','when'],pourquoi:['ليه','why'],comment:['إزاي','how'],qui:['مين','who'],quoi:['إيه','what'],combien:['كام','how much']}[q];
+  return{text:qw[target==='ar'?0:1]+' '+cl.text+(target==='ar'?'؟':'?'),found:cl.found,unknown:cl.unknown}}
+ if(q==='quel'||q==='quelle'||q==='quels'||q==='quelles'){
+  if(toks[1]==='age')return{text:target==='ar'?'عندك كام سنة؟':'how old are you?',found:[],unknown:[]};
+  if(toks[1]==='heure')return{text:target==='ar'?'الساعة كام؟':'what time is it?',found:[],unknown:[]};
+  const np=frNP(toks,1,target,D);
+  return{text:(target==='ar'?'إيه ':'what ')+(np?np.text:'')+(target==='ar'?'؟':'?'),found:np?np.found:[],unknown:[]}}
+ if(toks[0]==='est-ce'&&toks[1]==='que'){const cl=frClause(toks.slice(2),target,D);
+  return{text:(target==='ar'?'هل ':'')+cl.text+(target==='ar'?'؟':'?'),found:cl.found,unknown:cl.unknown}}
+ // inversion question: Parles-tu français ?
+ if(FR_FORM2INF[toks[0]]&&FR_PRON[toks[1]]){const cl=frClause([toks[1],toks[0],...toks.slice(2)],target,D);
+  return{text:cl.text+(target==='ar'?'؟':'?'),found:cl.found,unknown:cl.unknown}}
+ const cl=frClause(toks,target,D);
+ return{text:cl.text,found:cl.found,unknown:cl.unknown}}
+const AR_PRON={'انا':'je','انت':'tu','انتي':'tu','هو':'il','هي':'elle','احنا':'nous','انتو':'vous','هم':'ils','هن':'elles'};
+const EN_PRON={i:'je',you:'tu',he:'il',she:'elle',we:'nous',they:'ils',it:'il'};
+function conjugate(inf,person){const v=FR_VERBS[normFr(inf)];return v&&v.forms?v.forms[person]:inf}
+function frArticle(gender,number,definite,frWord){const vowel=/^[aeiouhàâéèêëîïôöùûü]/i.test(frWord||'');
+ if(number==='p')return definite?'les':'des';
+ if(definite)return vowel?"l'":(gender==='f'?'la':'le');
+ return gender==='f'?'une':'un'}
+function frPossArt(poss,gender,number,frWord){const vowel=/^[aeiouhàâéèêëîïôöùûü]/i.test(frWord||'');
+ const m={je:['mon','ma','mes'],tu:['ton','ta','tes'],il:['son','sa','ses'],elle:['son','sa','ses'],
+  nous:['notre','notre','nos'],vous:['votre','votre','vos'],ils:['leur','leur','leurs']}[poss]||['mon','ma','mes'];
+ if(number==='p')return m[2];return(gender==='f'&&!vowel)?m[1]:m[0]}
+function frAdjForm(key,gender,number){const v=FR_ADJ[key];if(!v)return key;
+ if(number==='p')return gender==='f'?v.fpl:v.mpl;return gender==='f'?v.fem:(v.fr||key)}
+const FR_MASS=new Set(['eau','pain','cafe','the','lait','sucre','argent','musique','temps']);
+function arNP(toks,i,D){let j=i,dem=null;
+ if(['ده','دي','دول'].includes(toks[j])){dem=toks[j];j++}
+ let tok=toks[j];if(!tok)return null;
+ let definite=false,poss=null,entry=null,n=1;
+ // multiword noun
+ for(let k=Math.min(3,toks.length-j);k>=1;k--){const ph=toks.slice(j,j+k).join(' ');
+  if(D.ar.has(ph)&&D.ar.get(ph).pos!=='verb'){entry=D.ar.get(ph);n=k;break}
+  const bare=ph.replace(/^ال/,'');if(ph.startsWith('ال')&&D.ar.has(bare)){entry=D.ar.get(bare);n=k;definite=true;break}}
+ if(!entry){
+  const sufs=[['ها','elle'],['هم','ils'],['كم','vous'],['نا','nous'],['ه','il'],['ك','tu'],['ي','je']];
+  for(const[suf,p]of sufs){if(tok.length>suf.length+1&&tok.endsWith(suf)){let stem=tok.slice(0,-suf.length);
+    const cands=[stem,stem.replace(/ت$/,'ة'),stem.replace(/ت$/,'ه')];
+    for(const c of cands){const cc=normAr2(c);if(D.ar.has(cc)&&D.ar.get(cc).pos!=='verb'){entry=D.ar.get(cc);poss=p;break}}
+    if(entry)break}}}
+ if(!entry)return null;
+ let gender=entry.gender||'m',number=entry.plural?'p':'s';
+ let frWord=entry.fr;
+ // adjective after noun
+ let adj=null;const after=j+n;
+ const adjTok=(toks[after]||'').replace(/^ال/,'');if(AR_ADJ[adjTok]){adj=AR_ADJ[adjTok];if(adj.n==='p')number='p'}
+ if(['ده','دي','دول'].includes(toks[after+(adj?1:0)]))dem=toks[after+(adj?1:0)];
+ const next=after+(adj?1:0)+((dem&&toks[after+(adj?1:0)]===dem)?1:0);
+ let art='';
+ if(poss)art=frPossArt(poss,gender,number,frWord);
+ else if(dem)art=number==='p'?'ces':(gender==='f'?'cette':(/^[aeiouh]/i.test(frWord)?'cet':'ce'));
+ else if(definite)art=frArticle(gender,number,true,frWord);
+ else if(FR_MASS.has(normFr(frWord)))art=gender==='f'?(/^[aeiouh]/i.test(frWord)?"de l'":'de la'):'du';
+ else art=frArticle(gender,number,false,frWord);
+ // language nouns: no article after parler, definite after apprendre handled by caller flag
+ let parts=[];
+ if(adj&&FR_ADJ[adj.key].pre)parts=[art,frAdjForm(adj.key,gender,number),frWord];
+ else parts=[art,frWord];if(adj&&!FR_ADJ[adj.key].pre)parts.push(frAdjForm(adj.key,gender,number));
+ let text=parts.filter(Boolean).join(' ').replace(/\bl' /g,"l'").replace(/\bde l' /g,"de l'");
+ return{text,next,gender,number,noun:entry,found:[entry],unknown:[],definite,poss}}
+function arVerbMap(){const map=new Map();
+ const add=(form,inf,person,tense)=>{const k=normAr2(form);if(k&&!map.has(k))map.set(k,{inf,person,tense})};
+ for(const inf of Object.keys(FR_VERBS)){const v=FR_VERBS[inf];
+  for(let p=0;p<6;p++){add(arHabitual(inf,p,p===2?'f':'m'),inf,p,'present');
+   add(arHabitual(inf,p,'m'),inf,p,'present');add(arPlain(inf,p,'m'),inf,p,'plain');
+   add(arPlain(inf,p,'f'),inf,p,'plain');add(arPast(inf,p,'m'),inf,p,'past');add(arPast(inf,p,'f'),inf,p,'past');
+   add(arFuture(inf,p,'m'),inf,p,'future');add(arFuture(inf,p,'f'),inf,p,'future')}
+  add(v.ar.split('/')[0],inf,2,'present');add(v.ar,inf,2,'present')}
+ // common variants
+ const extra={'اروح':['aller',0,'future'],'هروح':['aller',0,'future'],'رايح':['aller',0,'present'],'رايحه':['aller',0,'present'],
+  'جاي':['venir',0,'present'],'عاوز':['vouloir',0,'present'],'عايزه':['vouloir',0,'present'],'اقدر':['pouvoir',0,'present'],
+  'اتعلم':['apprendre',0,'plain'],'اتكلم':['parler',0,'plain'],'اذاكر':['etudier',0,'plain'],'اشتغل':['travailler',0,'plain'],
+  'اسكن':['habiter',0,'plain'],'احب':['aimer',0,'plain'],'اشوف':['voir',0,'plain'],'اقول':['dire',0,'plain'],
+  'اكون':['etre',0,'plain'],'كان':['etre',2,'past'],'كانت':['etre',2,'past'],'كنت':['etre',0,'past'],'كنا':['etre',3,'past'],
+  'عندي':['avoir',0,'present'],'عندك':['avoir',1,'present'],'عنده':['avoir',2,'present'],'عندها':['avoir',2,'present'],
+  'عندنا':['avoir',3,'present'],'عندكم':['avoir',4,'present'],'عندهم':['avoir',5,'present']};
+ for(const[k,v]of Object.entries(extra))map.set(normAr2(k),{inf:v[0],person:v[1],tense:v[2]});
+ return map}
+const AR_VERB_MAP=arVerbMap();
+function arRest(toks,i,D,verbInf){let out=[],found=[],unknown=[];
+ const time={'النهارده':"aujourd'hui",'بكره':'demain','امبارح':'hier','دلوقتي':'maintenant','دايما':'toujours',
+  'غالبا':'souvent','احيانا':'parfois','ابدا':'jamais','بدري':'tôt','متاخر':'tard','الصبح':'le matin','بالليل':'le soir',
+  'كويس':'bien','بسرعه':'vite','مع بعض':'ensemble','كتير':'beaucoup','شويه':'un peu','قوي':'très','جدا':'très'};
+ const prep={'في':'dans','على':'sur','تحت':'sous','مع':'avec','من':'de','عن':'de','عشان':'pour','عند':'chez',
+  'قبل':'avant','بعد':'après','بين':'entre','قدام':'devant','ورا':'derrière','ضد':'contre','ناحيه':'vers','ل':'à','الي':'à','إلى':'à'};
+ while(i<toks.length){const t=toks[i];
+  if(t==='كل'&&toks[i+1]==='يوم'){out.push('tous les jours');i+=2;continue}
+  if(time[t]){out.push(time[t]);i++;continue}
+  if(t==='من'&&toks[i+1]==='غير'){const np=arNP(toks,i+2,D);
+   if(np){out.push('sans '+np.text.replace(/^(un|une|des|du|de la|de l') /,''));found.push(...np.found);i=np.next;continue}}
+  if(t==='قريب'&&toks[i+1]==='من'){const np=arNP(toks,i+2,D);
+   if(np){out.push('près de '+np.text);found.push(...np.found);i=np.next;continue}}
+  if(t==='بعيد'&&toks[i+1]==='عن'){const np=arNP(toks,i+2,D);
+   if(np){out.push('loin de '+np.text);found.push(...np.found);i=np.next;continue}}
+  if(prep[t]||t.startsWith('بال')||t.startsWith('لل')){
+   let p=prep[t],start=i+1,np=null;
+   if(t.startsWith('بال')){p='en';np=arNP([t.slice(1),...toks.slice(i+1)],0,D);if(np)np.next+=i}
+   else if(t.startsWith('لل')){p='à';np=arNP(['ال'+t.slice(2),...toks.slice(i+1)],0,D);if(np)np.next+=i}
+   else np=arNP(toks,start,D);
+   if(np){let npTxt=np.text;
+    if(t==='في'){const nf=normFr(np.noun.fr);
+     if(['france','egypte'].includes(nf))out.push('en '+np.noun.fr);
+     else if(['ecole','maison','universite','hopital'].includes(nf))out.push('à '+npTxt);
+     else if(['paris','caire'].includes(nf))out.push(nf==='caire'?'au Caire':'à Paris');
+     else out.push('dans '+npTxt)}
+    else if(t==='من'&&verbInf==='parler')out.push('de '+npTxt.replace(/^(le|la|les) /,''));
+    else if(p==='en')out.push('en '+np.noun.fr);
+    else out.push(p+' '+npTxt);
+    found.push(...np.found);i=np.next;continue}
+   // pronoun after prep
+   const pron={'انا':'moi','انت':'toi','هو':'lui','هي':'elle','احنا':'nous','انتو':'vous','هم':'eux'};
+   if(pron[toks[start]]){out.push(p+' '+pron[toks[start]]);i=start+1;continue}}
+  const np=arNP(toks,i,D);
+  if(np){let txt=np.text;
+   if(['parler','apprendre','etudier'].includes(verbInf)&&['francais','arabe','anglais'].includes(normFr(np.noun.fr)))txt=verbInf==='parler'?np.noun.fr:'le '+np.noun.fr;
+   out.push(txt);found.push(...np.found);i=np.next;continue}
+  if(AR_ADJ[t]){out.push(frAdjForm(AR_ADJ[t].key,AR_ADJ[t].g,AR_ADJ[t].n));i++;continue}
+  if(t==='و'){out.push('et');i++;continue}
+  if(t==='بس'){out.push('mais');i++;continue}
+  if(t==='او'){out.push('ou');i++;continue}
+  if(t==='عشان'&&toks[i+1]){out.push('parce que');const cl=arClause(toks.slice(i+1),D);
+   out.push(cl.text);found.push(...cl.found);unknown.push(...cl.unknown);i=toks.length;continue}
+  if(/^\d+$/.test(t)){out.push(t);i++;continue}
+  const hit=D.ar.get(t);
+  if(hit){out.push(hit.fr);found.push(hit);i++;continue}
+  unknown.push(t);out.push('«'+t+' غير موجودة في القاموس بعد»');i++}
+ return{text:out.filter(Boolean).join(' ').replace(/\bl' /g,"l'"),found,unknown}}
+function arClause(toks,D){let i=0,found=[],unknown=[],person=0,gender='m',subj=null,neg=false,never=false;
+ if(AR_PRON[toks[i]]){subj=AR_PRON[toks[i]];person=['je','tu','il','nous','vous','ils'].indexOf(subj);
+  if(subj==='elle'){person=2;gender='f'}if(subj==='elles'){person=5;gender='f'}i++}
+ else{const np=arNP(toks,0,D);
+  if(np&&(toks[0].startsWith('ال')||np.poss)){subj='NP:'+np.text;person=np.number==='p'?5:2;gender=np.gender;i=np.next;found.push(...np.found)}}
+ if(toks[i]==='عمري'&&toks[i+1]==='ما'){never=true;neg=true;i+=2}
+ else if(toks[i]==='مش'||toks[i]==='لا'||toks[i]==='لم'||toks[i]==='لن'){neg=true;i++}
+ else if(toks[i]==='ما'&&toks[i+1]){neg=true;i++}
+ // states: جعان/عطشان/تعبان/جاهز/مريض/سعيد
+ const states={'جعان':"j'ai faim",'جعانه':"j'ai faim",'عطشان':"j'ai soif",'عطشانه':"j'ai soif"};
+ if(states[toks[i]]){let s=states[toks[i]];
+  s=s.replace("j'ai",conjugate('avoir',person).replace(/^a/,"j'a"));
+  if(person!==0)s=conjugate('avoir',person)+' '+(toks[i].startsWith('جعان')?'faim':'soif');
+  const rest=arRest(toks,i+1,D,null);return{text:[subj&&!subj.startsWith('NP:')?subj:subj?subj.slice(3):'',s,rest.text].filter(Boolean).join(' '),found,unknown}}
+ if(AR_ADJ[toks[i]]&&['fatigue','pret','malade','heureux','content'].includes(AR_ADJ[toks[i]].key)){
+  const adj=frAdjForm(AR_ADJ[toks[i]].key,gender,person===5?'p':'s');
+  const rest=arRest(toks,i+1,D,null);
+  return{text:[subj&&!subj.startsWith('NP:')?subj:subj?subj.slice(3):'je',neg?'ne':'',conjugate('etre',person),neg?'pas':'',adj,rest.text].filter(Boolean).join(' '),found,unknown}}
+ // verb token, possibly with object suffix or ما...ش
+ let tok=toks[i]||'',obj=null,verb=null;
+ const objSufs=[['ها','la'],['هم','les'],['ني','me'],['ه','le'],['ك','te']];
+ const lookup=t=>AR_VERB_MAP.get(normAr2(t));
+ verb=lookup(tok);
+ if(!verb){for(const[suf,o]of objSufs){if(tok.length>suf.length+2&&tok.endsWith(suf)){
+   const stem=tok.slice(0,-suf.length);const v=lookup(stem);
+   if(v){verb=v;obj=o;break}}}}
+ if(!verb&&tok.endsWith('ش')){const stem=tok.slice(0,-1);verb=lookup(stem);if(verb)neg=true}
+ if(!verb){ // noun phrase / words only
+  const rest=arRest(toks,subj?i:0,D,null);
+  return{text:[subj&&subj.startsWith('NP:')?subj.slice(3):subj,rest.text].filter(Boolean).join(' '),found:[...found,...rest.found],unknown:rest.unknown}}
+ i++;
+ if(subj)verb={...verb,person};else{person=verb.person;subj=['je','tu','il','nous','vous','ils'][person]}
+ let inf=verb.inf,tense=verb.tense;
+ // modal + infinitive verb
+ if(['vouloir','pouvoir','devoir','savoir'].includes(inf)&&toks[i]){
+  const v2=lookup(toks[i]);
+  if(v2&&v2.inf!==inf){const inf2=v2.inf;i++;
+   const rest=arRest(toks,i,D,inf2);found.push(...rest.found);unknown.push(...rest.unknown);
+   const modal=conjugate(inf,person);
+   const main=neg?('ne '+modal+' pas '+FR_VERBS[inf2].fr):(modal+' '+FR_VERBS[inf2].fr);
+   return{text:[subj.startsWith('NP:')?subj.slice(3):subj,main,rest.text].filter(Boolean).join(' '),found,unknown}}}
+ // كان + habitual = imparfait
+ if(inf==='etre'&&tense==='past'&&toks[i]){const v2=lookup(toks[i]);
+  if(v2&&v2.tense==='present'){const forms=FR_IMPARFAIT;let imp=null;
+   for(const[f,v]of Object.entries(forms))if(v.inf===v2.inf&&v.person===person)imp=f;
+   if(imp){i++;const rest=arRest(toks,i,D,v2.inf);
+    return{text:[subj.startsWith('NP:')?subj.slice(3):subj,imp,rest.text].filter(Boolean).join(' '),found,unknown}}}}
+ let main='';
+ const subjTxt=subj.startsWith('NP:')?subj.slice(3):subj;
+ if(tense==='past'||never){
+  const aux=conjugate(FR_VERBS[inf].aux==='être'?'etre':'avoir',person);
+  main=(neg?'ne ':'')+(obj?obj+' ':'')+aux+(never?' jamais':neg?' pas':'')+' '+FR_VERBS[inf].pp;
+  if(never&&gender==='f'&&FR_VERBS[inf].aux==='être')main+='e'}
+ else if(tense==='future'){main=(neg?'ne ':'')+conjugate('aller',person)+(neg?' pas':'')+' '+(obj?obj+' ':'')+FR_VERBS[inf].fr}
+ else if(inf==='etre'){main=(neg?'ne ':'')+conjugate('etre',person)+(neg?' pas':'')}
+ else if(inf==='avoir'){main=(neg?'ne ':'')+(obj?obj+' ':'')+conjugate('avoir',person)+(neg?' pas':'')}
+ else main=(neg?'ne ':'')+(obj?obj+' ':'')+conjugate(inf,person)+(neg?' pas':'');
+ const rest=arRest(toks,i,D,inf);found.push(...rest.found);unknown.push(...rest.unknown);
+ let txt=[subjTxt,main,rest.text].filter(Boolean).join(' ');
+ txt=txt.replace(/\bje ([aeiouhàâéèêëîïôöùûü])/gi,"j'$1").replace(/\bne ([aeiouhàâéèêëîïôöùûü])/gi,"n'$1")
+  .replace(/\bme ([aeiouhàâéèêëîïôöùûü])/gi,"m'$1").replace(/\bte ([aeiouhàâéèêëîïôöùûü])/gi,"t'$1")
+  .replace(/\ble ([aeiouhàâéèêëîïôöùûü])/gi,"l'$1").replace(/\bla ([aeiouhàâéèêëîïôöùûü])/gi,"l'$1");
+ return{text:txt,found,unknown}}
+function arToFr(text){const D=frDict();let raw=normAr2(text);
+ if(AR_PHRASES[raw])return{text:AR_PHRASES[raw],found:[{fr:AR_PHRASES[raw],ar:raw,en:''}],unknown:[]};
+ for(const[k,v]of Object.entries(AR_PHRASES)){if(raw.startsWith(k+' ')){const rest=arToFr(raw.slice(k.length+1));
+  return{text:v+' '+rest.text,found:rest.found,unknown:rest.unknown}}}
+ let toks=raw.split(' ').filter(Boolean);
+ if(toks[0]==='فيه'){const rest=arRest(toks,1,D,null);
+  return{text:'il y a '+rest.text,found:rest.found,unknown:rest.unknown}}
+ if(toks[0]==='مفيش'){const rest=arRest(toks,1,D,null);
+  return{text:"il n'y a pas de "+rest.text.replace(/^(un|une|des|du|de la|le|la|les) /,''),found:rest.found,unknown:rest.unknown}}
+ const qmap={'فين':'où','امتي':'quand','ليه':'pourquoi','ازاي':'comment','مين':'qui','ايه':'quoi','كام':'combien'};
+ if(qmap[toks[0]]){
+  if(toks[0]==='فين'){const np=arNP(toks,1,D);
+   if(np){const def=np.text;return{text:'où '+(np.number==='p'?'sont ':'est ')+def+' ?',found:np.found,unknown:[]}}
+   const cl=arClause(toks.slice(1),D);return{text:'où '+cl.text+' ?',found:cl.found,unknown:cl.unknown}}
+  if(toks[0]==='ازاي'&&(toks[1]==='حالك'||toks[1]==='عامل'))return{text:'comment allez-vous ?',found:[],unknown:[]};
+  if(toks[0]==='كام'&&toks[1]==='الساعه')return{text:'quelle heure est-il ?',found:[],unknown:[]};
+  if(toks[0]==='مين'&&toks[1]==='ده')return{text:'qui est-ce ?',found:[],unknown:[]};
+  if(toks[0]==='ايه'&&toks[1]==='ده')return{text:"qu'est-ce que c'est ?",found:[],unknown:[]};
+  const cl=arClause(toks.slice(1),D);
+  return{text:qmap[toks[0]]+' est-ce que '+cl.text+' ?',found:cl.found,unknown:cl.unknown}}
+ if(toks[0]==='هل'){const cl=arClause(toks.slice(1),D);
+  return{text:'est-ce que '+cl.text+' ?',found:cl.found,unknown:cl.unknown}}
+ if(toks[toks.length-1]==='فين'){const cl=arClause(toks.slice(0,-1),D);
+  return{text:'où est-ce que '+cl.text+' ?',found:cl.found,unknown:cl.unknown}}
+ return arClause(toks,D)}
+const EN_ADJ={};for(const[k,v]of Object.entries(FR_ADJ))EN_ADJ[v.en]={key:k};
+Object.assign(EN_ADJ,{large:{key:'grand'},little:{key:'petit'},nice:{key:'bon'},pretty:{key:'beau'},tired:{key:'fatigue'},ready:{key:'pret'}});
+function enNP(toks,i,D){let j=i,art=null,poss=null,dem=null;
+ if(toks[j]==='the'){art='def';j++}else if(toks[j]==='a'||toks[j]==='an'){art='indef';j++}
+ else if(toks[j]==='some'){art='part';j++}
+ else if(['my','your','his','her','our','their'].includes(toks[j])){poss={my:'je',your:'tu',his:'il',her:'elle',our:'nous',their:'ils'}[toks[j]];j++}
+ else if(['this','that','these','those'].includes(toks[j])){dem=toks[j];j++}
+ let adj=null;if(EN_ADJ[toks[j]]){adj=EN_ADJ[toks[j]];j++}
+ let hit=null,n=0;for(let k=Math.min(3,toks.length-j);k>=1;k--){const ph=toks.slice(j,j+k).join(' ');
+  if(D.en.has(ph)&&D.en.get(ph).pos!=='verb'){hit=D.en.get(ph);n=k;break}
+  if(ph.endsWith('s')&&D.en.has(ph.slice(0,-1))){hit=D.en.get(ph.slice(0,-1));n=k;art=art||'indefp';break}}
+ if(!hit)return null;
+ let gender=hit.gender||'m',number=(art==='indefp'||dem==='these'||dem==='those'||hit.plural)?'p':'s';
+ let frWord=hit.fr;if(number==='p'){const meta=D.meta.get(normFr(frWord));if(meta&&meta.plural)frWord=meta.plural}
+ let artTxt='';
+ if(poss)artTxt=frPossArt(poss,gender,number,frWord);
+ else if(dem)artTxt=number==='p'?'ces':(gender==='f'?'cette':(/^[aeiouh]/i.test(frWord)?'cet':'ce'));
+ else if(art==='def')artTxt=frArticle(gender,number,true,frWord);
+ else if(art==='part'||FR_MASS.has(normFr(frWord)))artTxt=gender==='f'?(/^[aeiouh]/i.test(frWord)?"de l'":'de la'):'du';
+ else artTxt=frArticle(gender,number,false,frWord);
+ let parts=adj&&FR_ADJ[adj.key].pre?[artTxt,frAdjForm(adj.key,gender,number),frWord]:[artTxt,frWord];
+ if(adj&&!FR_ADJ[adj.key].pre)parts.push(frAdjForm(adj.key,gender,number));
+ return{text:parts.filter(Boolean).join(' ').replace(/\bl' /g,"l'").replace(/\bde l' /g,"de l'"),
+  next:j+n,gender,number,noun:hit,found:[hit],unknown:[]}}
+function enVerbMap(){const map=new Map();
+ for(const inf of Object.keys(FR_VERBS)){const b=enBase(inf);
+  if(!map.has(b))map.set(b,{inf,tense:'present'});
+  map.set(enThird(inf),{inf,tense:'present'});
+  const past=(FR_EN_PAST[inf]||'').split(' ')[0];if(past&&!map.has(past))map.set(past,{inf,tense:'past'})}
+ map.set('am',{inf:'etre',tense:'present'});map.set('is',{inf:'etre',tense:'present'});map.set('are',{inf:'etre',tense:'present'});
+ map.set('was',{inf:'etre',tense:'past'});map.set('were',{inf:'etre',tense:'past'});
+ map.set('has',{inf:'avoir',tense:'present'});map.set('had',{inf:'avoir',tense:'past'});
+ map.set('goes',{inf:'aller',tense:'present'});map.set('went',{inf:'aller',tense:'past'});
+ map.set('wants',{inf:'vouloir',tense:'present'});map.set('can',{inf:'pouvoir',tense:'present'});
+ map.set('must',{inf:'devoir',tense:'present'});map.set('speaks',{inf:'parler',tense:'present'});
+ return map}
+const EN_VERB_MAP=enVerbMap();
+function enRest(toks,i,D,verbInf){let out=[],found=[],unknown=[];
+ const time={tomorrow:'demain',yesterday:'hier',today:"aujourd'hui",now:'maintenant',always:'toujours',
+  often:'souvent',sometimes:'parfois',never:'jamais',early:'tôt',late:'tard',well:'bien',quickly:'vite',
+  together:'ensemble','a lot':'beaucoup',very:'très'};
+ const prep={in:'dans',on:'sur',under:'sous',with:'avec',without:'sans',for:'pour',before:'avant',after:'après',
+  between:'بين',against:'contre',to:'à',from:'de',at:'à',of:'de',about:'de'};
+ while(i<toks.length){const t=toks[i];
+  if(t==='every'&&toks[i+1]==='day'){out.push('tous les jours');i+=2;continue}
+  if(time[t]){out.push(time[t]);i++;continue}
+  if(prep[t]){const np=enNP(toks,i+1,D);
+   if(np){let p=prep[t];if(p==='بين')p='entre';
+    if(t==='in'&&['france','egypte'].includes(normFr(np.noun.fr)))out.push('en '+np.noun.fr);
+    else if(t==='in'&&['ecole','maison','universite','hopital'].includes(normFr(np.noun.fr)))out.push('à '+np.text);
+    else if(t==='to')out.push('à '+np.text.replace(/^(un|une|des) /,np.gender==='f'?(np.number==='p'?'les ':"l'"):(np.number==='p'?'les ':'le ')).replace(/\bl' /g,"l'"));else out.push(p+' '+np.text);
+    found.push(...np.found);i=np.next;continue}
+   const pron={me:'moi',you:'toi',him:'lui',her:'elle',us:'nous',them:'eux'};
+   if(pron[toks[i+1]]){out.push(prep[t]+' '+pron[toks[i+1]]);i+=2;continue}}
+  const np=enNP(toks,i,D);
+  if(np){let txt=np.text;
+   if(['parler','apprendre','etudier'].includes(verbInf)&&['francais','arabe','anglais'].includes(normFr(np.noun.fr)))txt=verbInf==='parler'?np.noun.fr:'le '+np.noun.fr;
+   out.push(txt);found.push(...np.found);i=np.next;continue}
+  if(EN_ADJ[t]){out.push(frAdjForm(EN_ADJ[t].key,'m','s'));i++;continue}
+  if(t==='and'){out.push('et');i++;continue}
+  if(t==='but'){out.push('mais');i++;continue}
+  if(t==='or'){out.push('ou');i++;continue}
+  if(t==='because'){out.push('parce que');const cl=enClause(toks.slice(i+1),D);
+   out.push(cl.text);found.push(...cl.found);unknown.push(...cl.unknown);i=toks.length;continue}
+  if(/^\d+$/.test(t)){out.push(t);i++;continue}
+  const hit=D.en.get(t);
+  if(hit){out.push(hit.fr);found.push(hit);i++;continue}
+  unknown.push(t);out.push('«'+t+' not in dictionary yet»');i++}
+ return{text:out.filter(Boolean).join(' ').replace(/\bl' /g,"l'"),found,unknown}}
+function enClause(toks,D){let i=0,found=[],unknown=[],person=0,gender='m',subj=null,neg=false,future=false;
+ if(EN_PRON[toks[i]]){subj=EN_PRON[toks[i]];person=subj==='elle'?2:['je','tu','il','nous','vous','ils'].indexOf(subj);
+  if(toks[i]==='she')gender='f';i++}
+ else{const np=enNP(toks,0,D);
+  if(np&&(toks[0]==='the'||toks[0]==='my'||toks[0]==='this')){subj='NP:'+np.text;person=np.number==='p'?5:2;gender=np.gender;i=np.next;found.push(...np.found)}}
+ if(toks[i]==='will'){future=true;i++}
+ if(['do','does','did'].includes(toks[i])&&toks[i+1]==='not'){neg=true;i+=2}else if(["don't","doesn't","didn't",'not','never'].includes(toks[i])){neg=true;i++}
+ if(toks[i]==='to')i++;
+ let verb=EN_VERB_MAP.get(toks[i]);
+ if(!verb){const rest=enRest(toks,subj?i:0,D,null);
+  return{text:[subj&&subj.startsWith('NP:')?subj.slice(3):subj,rest.text].filter(Boolean).join(' '),found:[...found,...rest.found],unknown:rest.unknown}}
+ i++;if(!subj){subj='je';person=0}
+ let inf=verb.inf,tense=future?'future':verb.tense;
+ if(toks[i]==='to'&&EN_VERB_MAP.get(toks[i+1]))i++;
+ if(['vouloir','pouvoir','devoir','savoir'].includes(inf)&&toks[i]&&EN_VERB_MAP.get(toks[i])){
+  const inf2=EN_VERB_MAP.get(toks[i]).inf;i++;
+  const rest=enRest(toks,i,D,inf2);found.push(...rest.found);unknown.push(...rest.unknown);
+  const modal=conjugate(inf,person);
+  return{text:[subj.startsWith('NP:')?subj.slice(3):subj,neg?'ne':'',modal,neg?'pas':'',FR_VERBS[inf2].fr,rest.text].filter(Boolean).join(' '),found,unknown}}
+ // adjective after be
+ if(inf==='etre'&&EN_ADJ[toks[i]]){const adj=frAdjForm(EN_ADJ[toks[i]].key,gender,person===5?'p':'s');i++;
+  const rest=enRest(toks,i,D,inf);
+  return{text:[subj.startsWith('NP:')?subj.slice(3):subj,neg?'ne':'',conjugate('etre',person),neg?'pas':'',adj,rest.text].filter(Boolean).join(' '),found,unknown}}
+ let main='';
+ if(tense==='past')main=(neg?'ne ':'')+conjugate(FR_VERBS[inf].aux==='être'?'etre':'avoir',person)+(neg?' pas':'')+' '+FR_VERBS[inf].pp;
+ else if(tense==='future')main=(neg?'ne ':'')+conjugate('aller',person)+(neg?' pas':'')+' '+FR_VERBS[inf].fr;
+ else main=(neg?'ne ':'')+conjugate(inf,person)+(neg?' pas':'');
+ const rest=enRest(toks,i,D,inf);found.push(...rest.found);unknown.push(...rest.unknown);
+ let txt=[subj.startsWith('NP:')?subj.slice(3):subj,main,rest.text].filter(Boolean).join(' ');
+ txt=txt.replace(/\bje ([aeiouhàâéèêëîïôöùûü])/gi,"j'$1").replace(/\bne ([aeiouhàâéèêëîïôöùûü])/gi,"n'$1");
+ return{text:txt,found,unknown}}
+function enToFr(text){const D=frDict();let low=normFr(text);
+ if(EN_PHRASES[low])return{text:EN_PHRASES[low],found:[{fr:EN_PHRASES[low],ar:'',en:low}],unknown:[]};
+ let toks=low.split(' ').filter(Boolean);
+ const qmap={where:'où',when:'quand',why:'pourquoi',how:'comment',who:'qui',what:'quoi'};
+ if(qmap[toks[0]]){
+  if(toks[0]==='where'&&(toks[1]==='is'||toks[1]==='are')){const np=enNP(toks,2,D);
+   if(np)return{text:'où '+(np.number==='p'?'sont ':'est ')+np.text+' ?',found:np.found,unknown:[]}}
+  if(toks[0]==='how'&&toks[1]==='are')return{text:'comment allez-vous ?',found:[],unknown:[]};
+  let rest=toks.slice(1);
+  if(['do','does','did','is','are','can','will'].includes(rest[0]))rest=rest.slice(1);
+  const cl=enClause(rest,D);
+  return{text:qmap[toks[0]]+' est-ce que '+cl.text+' ?',found:cl.found,unknown:cl.unknown}}
+ if(toks[0]==='there'&&toks[1]==='is'){const rest=enRest(toks,2,D,null);
+  return{text:'il y a '+rest.text,found:rest.found,unknown:rest.unknown}}
+ return enClause(toks,D)}
+function frTranslate(text,dir){text=String(text||'').trim();if(!text)return{text:'',found:[],unknown:[]};
+ if(dir==='ar-fr')return arToFr(text);
+ if(dir==='en-fr')return enToFr(text);
+ if(dir==='fr-en')return frTo(text,'en');
+ if(dir==='fr-ar')return frTo(text,'ar');
+ if(/[\u0600-\u06FF]/.test(text))return arToFr(text);
+ if(/[éèêàçù]|\b(je|tu|il|elle|nous|vous|ils|elles|le|la|les|est|suis|merci|bonjour|ne|pas|où)\b/i.test(text))return frTo(text,'ar');
+ return enToFr(text)}
+
+const FR_RULES=[
+ [/\bje (est|es|sont)\b/i,"je suis",'مع je بنستخدم suis من être.'],
+ [/\btu (est|suis|sont)\b/i,'tu es','مع tu بنستخدم es.'],
+ [/\b(il|elle) (suis|es|sont)\b/i,'$1 est','مع il/elle بنستخدم est.'],
+ [/\bje ne (parle|mange|aime|comprends) (?!pas\b)/i,'je ne $1 pas ','النفي الفرنساوي ne ... pas حوالين الفعل.'],
+ [/\bje (parle|mange|aime) pas\b/i,'je ne $1 pas ','لازم ne قبل الفعل وpas بعده.'],
+ [/\b(un|le) (maison|ecole|école|voiture|table|fille|femme)\b/i,(m,a,n)=>((a==='un'?'une':'la')+' '+n),'الاسم ده مؤنث، بياخد une/la مش un/le.'],
+ [/\b(une|la) (livre|garcon|garçon|chien|chat|travail|cafe|café)\b/i,(m,a,n)=>((a==='une'?'un':'le')+' '+n),'الاسم ده مذكر، بياخد un/le مش une/la.'],
+ [/\bje veux (parle|mange|aller|partir|apprendre)\b/i,m=>m.replace(/\b(parle|mange)\b/,x=>x==='parle'?'parler':'manger'),'بعد vouloir الفعل بييجي مصدر: je veux parler.'],
+ [/\bje vais (parle|mange|etudie|étudie)\b/i,m=>m.replace(/parle/,'parler').replace(/mange/,'manger').replace(/etudie|étudie/,'étudier'),'المستقبل القريب: aller + مصدر.'],
+ [/\bhier je (parle|mange|vais)\b/i,'hier je suis allé / j\'ai parlé','hier يعني ماضي مركب passé composé.'],
+ [/\bje suis (mange|parle|etudie)\b/i,"j'ai $1",'أفعال كتير في الماضي بتاخد avoir مش être.'],
+ [/\bmerci beaucoup\b/i,'merci beaucoup','دي صح: شكرًا جزيلًا.']];
+function frAssistant(text){let out=String(text||''),hits=[];
+ for(const[re,fix,why]of FR_RULES){if(re.test(out)){out=out.replace(re,fix);hits.push(why)}}
+ const g=((C.french||{}).grammar||[]).find(x=>(x.title||'').toLowerCase().split(/\W+/).some(w=>w.length>3&&String(text).toLowerCase().includes(w)));
+ return{text:out,hits,grammar:g||null}}
+function speakFr(txt){speak(txt,'fr-FR')}
+let frLevel=null,frTab='words';
+const F=()=>C.french||{words:[],expressions:[],grammar:[],reading:[],listening:[],conversation:[],writing:[],placement:[],dictionary:[]};
+const frMastered=lv=>F().words.filter(w=>w.level===lv&&S.fr.words[w.word]&&S.fr.words[w.word].mastered).length;
+function frHome(){const lv=S.fr.level;app.innerHTML=`<h1>Français — الفرنساوي</h1>
+<p class="badge">نسخة أولى قوية — محتوى أصلي، مش كمال</p>
+<p class="muted">تقدم الفرنساوي منفصل عن الإنجليزي ومش هيمسحه. ارجع للإنجليزي من English فوق في أي وقت.</p>
+<div class="stats"><div><b>${lv||'—'}</b>مستواك</div><div><b>${S.fr.answers}</b>إجابات فرنساوي</div><div><b>${F().words.length}</b>كلمة</div><div><b>${F().grammar.length}</b>وحدة قواعد</div></div>
+<p><button class="btn" id="frPlace">${lv?'أعد اختبار تحديد المستوى':'اختبار تحديد مستوى الفرنساوي (24 سؤالًا)'}</button></p>
+<div class="grid">
+<button class="card section-card" data-frgo="lessons"><b>دروس الفرنساوي</b><span>كلمات وقواعد وقراءة واستماع ومحادثة وكتابة A1–C2</span></button>
+<button class="card section-card" data-frgo="translator"><b>المترجم</b><span>عربي↔فرنساوي وإنجليزي↔فرنساوي</span></button>
+<button class="card section-card" data-frgo="assistant"><b>المساعد</b><span>تصحيح أخطاء فرنساوي شائعة</span></button>
+<button class="card section-card" data-frgo="certs"><b>الشهادات</b><span>شهادة داخلية لكل مستوى</span></button></div>
+`;
+ $('#frPlace').onclick=()=>frQuiz(F().placement,'تحديد مستوى الفرنساوي',score=>{const per={};score.details.forEach(d=>{per[d.level]=(per[d.level]||0)+(d.ok?1:0)});
+   let chosen='A1';for(const l of LEVELS)if((per[l]||0)>=3)chosen=l;S.fr.level=chosen;S.fr.placementDone=true;S.fr.answers+=score.total;save();
+   app.innerHTML=`<div class="card"><h2>مستواك التقريبي ${chosen}</h2><p>جبت ${score.correct}/${score.total}. ده تقدير أولي من 24 سؤالًا.</p><button class="btn" id="frBack">ابدأ الدروس</button></div>`;
+   $('#frBack').onclick=()=>{route='lessons';render()}});
+ document.querySelectorAll('[data-frgo]').forEach(b=>b.onclick=()=>{route=b.dataset.frgo;render()})}
+function frQuiz(qs,title,done){let i=0,correct=0,details=[];qs=shuffle(qs);
+ const show=()=>{if(i>=qs.length)return done({correct,total:qs.length,details});
+  const q=qs[i];app.innerHTML=`<div class="card"><p class="muted">${esc(title)} · ${i+1}/${qs.length} · ${esc(q.level||'')}</p>
+  ${q.audio?`<p><button class="btn ghost2" id="frAudio">اسمع</button></p>`:''}
+  ${q.text?`<p class="en">${esc(q.text)}</p>`:''}<h2>${esc(q.q)}</h2>
+  <div>${shuffle(q.options).map(o=>`<p><button class="opt" data-ok="${o===q.answer}">${esc(o)}</button></p>`).join('')}</div><div id="frWhy"></div></div>`;
+  const au=$('#frAudio');if(au)au.onclick=()=>speakFr(q.audio);
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const ok=b.dataset.ok==='true';if(ok)correct++;details.push({level:q.level,ok});
+   markOptions(app,b);$('#frWhy').innerHTML=explainHTML({chosen:b.textContent,correct:q.answer,ok,meta:{explain:q.why||''}})+'<p><button class="btn" id="frNext">التالي</button></p>';
+   $('#frNext').onclick=()=>{i++;show()}})};
+ show()}
+function frLessons(){frLevel=frLevel||S.fr.level||'A1';const f=F();
+ const tabs=[['words','كلمات'],['grammar','قواعد'],['reading','قراءة'],['listening','استماع'],['conversation','محادثة'],['writing','كتابة']];
+ let body='';
+ if(frTab==='words'){const ws=f.words.filter(w=>w.level===frLevel);
+  body=`<p class="muted">اتقن 40 من ${ws.length} كلمة في المستوى للشهادة. اضغط «أتقنتها» بعد ما تعرف معناها ونطقها.</p>`+ws.map(w=>`<div class="card"><p><b class="en" style="font-size:1.3rem">${esc(w.word)}</b> <span class="muted">${esc(w.pron||'')}</span>
+   <button class="ghost" data-sayfr="${esc(w.word)}">نطق</button></p><p>${esc(w.meaning)} ${w.gender?'· '+esc(w.gender):''} ${w.pos?'· '+esc(w.pos):''}</p>
+   <p class="en">${esc(w.example||'')}</p><p class="muted">${esc(w.exampleAr||'')}</p>
+   <button class="btn ghost2" data-master="${esc(w.word)}">${S.fr.words[w.word]&&S.fr.words[w.word].mastered?'متقنة ✓':'أتقنتها'}</button></div>`).join('')}
+ else if(frTab==='grammar'){body=f.grammar.filter(g=>g.level===frLevel).map(g=>`<div class="card"><h3>${esc(g.title)}</h3><p>${esc(g.explain)}</p><p><b>الشكل:</b> <span class="en">${esc(g.form||'')}</span></p>
+   ${(g.examples||[]).map(e=>`<p class="en">${esc(e.fr)} <button class="ghost" data-sayfr="${esc(e.fr)}">نطق</button></p><p class="muted">${esc(e.ar)}</p>`).join('')}
+   <p class="muted">خطأ شائع: ${esc(g.mistake||'')}</p>
+   ${g.quiz?`<p><b>تدريب:</b> ${esc(g.quiz.q)}</p>${g.quiz.options.map(o=>`<button class="opt" data-gq="${esc(g.id)}" data-ok="${o===g.quiz.answer}">${esc(o)}</button>`).join(' ')}<div id="why-${esc(g.id)}"></div>`:''}</div>`).join('')}
+ else{const items=(f[frTab]||[]).filter(x=>x.level===frLevel);
+  body=items.map(x=>`<div class="card"><h3>${esc(x.title||'')}</h3>${x.text?`<p class="en">${esc(x.text)}</p><button class="ghost" data-sayfr="${esc(x.text)}">اسمع fr-FR</button>`:''}
+   ${x.prompt?`<p>${esc(x.prompt)}</p>`:''}${x.dialogue?x.dialogue.map(d=>`<p class="en"><b>${esc(d.who)}:</b> ${esc(d.fr)}</p><p class="muted">${esc(d.ar)}</p>`).join(''):''}
+   ${(x.questions||[]).map(q=>`<p><b>${esc(q.q)}</b></p>${q.options.map(o=>`<button class="opt" data-ok="${o===q.answer}">${esc(o)}</button>`).join(' ')}`).join('')}
+   ${frTab==='writing'?`<textarea data-frwrite="${frLevel}" placeholder="اكتب بالفرنساوي هنا"></textarea><p><button class="btn" data-savewrite="${frLevel}">احفظ الإنتاج</button> <span class="muted">الشهادة محتاجة 40 كلمة على الأقل في المستوى.</span></p>`:''}</div>`).join('')||'<p class="muted">لسه مفيش محتوى في القسم ده للمستوى ده.</p>'}
+ app.innerHTML=`<h1>دروس الفرنساوي</h1>
+ <p>${LEVELS.map(l=>`<button class="ghost ${l===frLevel?'active':''}" data-frlv="${l}">${l}</button>`).join(' ')}</p>
+ <p>${tabs.map(([k,n])=>`<button class="ghost ${k===frTab?'active':''}" data-frtab="${k}">${n}</button>`).join(' ')}</p>${body}`;
+ document.querySelectorAll('[data-frlv]').forEach(b=>b.onclick=()=>{frLevel=b.dataset.frlv;render()});
+ document.querySelectorAll('[data-frtab]').forEach(b=>b.onclick=()=>{frTab=b.dataset.frtab;render()});
+ document.querySelectorAll('[data-sayfr]').forEach(b=>b.onclick=()=>speakFr(b.dataset.sayfr));
+ document.querySelectorAll('[data-master]').forEach(b=>b.onclick=()=>{const w=b.dataset.master;S.fr.words[w]={stage:3,mastered:true};S.fr.answers++;save();render()});
+ document.querySelectorAll('[data-gq]').forEach(b=>b.onclick=()=>{const g=f.grammar.find(x=>x.id===b.dataset.gq);markOptions(b.parentElement,b);
+   const el=document.getElementById('why-'+g.id);if(el)el.innerHTML=explainHTML({chosen:b.textContent,correct:g.quiz.answer,ok:b.dataset.ok==='true',meta:{explain:g.quiz.why||g.explain}});S.fr.answers++;save()});
+ document.querySelectorAll('[data-savewrite]').forEach(b=>b.onclick=()=>{const ta=document.querySelector(`[data-frwrite="${b.dataset.savewrite}"]`);const txt=ta?ta.value:'';const words=(txt.match(/[A-Za-zÀ-ÿ']+/g)||[]).length;
+   S.fr.prod[b.dataset.savewrite]={text:txt.slice(0,30000),words,date:today()};save();alert('اتحفظ إنتاجك: '+words+' كلمة')})}
+function frTranslator(){app.innerHTML=`<h1>مترجم الفرنساوي</h1>
+<p class="badge">قاموس وقواعد أصلية — مش ذكاء اصطناعي عام</p>
+<p class="muted">عربي↔فرنساوي وإنجليزي↔فرنساوي، بيتحمل accents مفقودة وعامية مصرية. الكلمة غير الموجودة بتتميز ومش بنخمنها.</p>
+<div class="card"><p><select id="frDir"><option value="auto-fr">اكتشاف تلقائي ← فرنساوي/عربي</option><option value="ar-fr">عربي ← فرنساوي</option><option value="fr-ar">فرنساوي ← عربي</option><option value="en-fr">إنجليزي ← فرنساوي</option><option value="fr-en">فرنساوي ← إنجليزي</option></select></p>
+<textarea id="frIn" maxlength="500" placeholder="أنا عايز أتعلم فرنساوي كل يوم"></textarea>
+<p><button class="btn" id="frGo">ترجم</button> <button class="ghost" id="frSpeakIn">نطق النص</button></p>
+<p class="muted">أمثلة: ${['أنا عايز أتعلم فرنساوي','Je ne parle pas français','I want to learn French','فين المدرسة؟'].map(x=>`<button class="ghost" data-frex="${esc(x)}">${esc(x)}</button>`).join(' ')}</p>
+<div id="frOut" aria-live="polite"></div></div>`;
+ let last='';
+ const run=()=>{const v=$('#frIn').value.trim();if(!v){$('#frOut').innerHTML='';return}
+  const r=frTranslate(v,$('#frDir').value);last=r.text;
+  $('#frOut').innerHTML=`<p style="font-size:1.3rem" class="en">${esc(r.text)}</p>
+  <p><button class="ghost" id="frCopy">نسخ</button> <button class="ghost" id="frSpeakOut">نطق fr-FR</button></p>
+  ${(r.found||[]).slice(0,8).map(d=>`<p><b class="en">${esc(d.fr)}</b> ${esc(d.pron||'')} — ${esc(d.ar||'')} ${d.en?'· '+esc(d.en):''}</p>`).join('')}`;
+  $('#frCopy').onclick=async()=>{try{await navigator.clipboard.writeText(last)}catch(e){}};
+  $('#frSpeakOut').onclick=()=>speakFr(last)};
+ $('#frGo').onclick=run;let tm;$('#frIn').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(run,350)});
+ $('#frSpeakIn').onclick=()=>speakFr($('#frIn').value);
+ document.querySelectorAll('[data-frex]').forEach(b=>b.onclick=()=>{$('#frIn').value=b.dataset.frex;run()})}
+function frAssistantUI(){app.innerHTML=`<h1>مساعد الفرنساوي</h1><p class="badge">قواعد تصحيح — مش ذكاء اصطناعي عام</p>
+<p class="muted">جرّب: Je ne parle français. أو Je est étudiant. أو اسأل عن passé composé.</p>
+<div class="card"><textarea id="frAsIn" placeholder="Je ne parle français"></textarea>
+<p><button class="btn" id="frAsGo">صحح / اشرح</button></p><div id="frAsOut"></div></div>`;
+ $('#frAsGo').onclick=()=>{const v=$('#frAsIn').value.trim();if(!v)return;const r=frAssistant(v);
+  $('#frAsOut').innerHTML=r.hits.length?`<p class="en" style="font-size:1.2rem">${esc(r.text)}</p>${r.hits.map(h=>`<p>• ${esc(h)}</p>`).join('')}<button class="ghost" id="frAsSay">نطق fr-FR</button>`
+  :r.grammar?`<h3>${esc(r.grammar.title)}</h3><p>${esc(r.grammar.explain)}</p><p class="en">${esc(r.grammar.form||'')}</p>`
+  :'<p>مش لاقي نمط خطأ معروف، وده مش معناه إنها صح 100%.</p>';
+  const b=$('#frAsSay');if(b)b.onclick=()=>speakFr(r.text)}}
+function frCerts(){app.innerHTML=`<h1>شهادات الفرنساوي</h1>
+<p class="muted">شهادة إتمام داخلية من AK Language — مرحلة أولى. بتتفتح بـ40 كلمة متقنة + 80% في اختبار خروج 30 سؤالًا + إنتاج 40 كلمة. الدرجات مُبلّغة من حساب الطالب وليست دليلًا رسميًا وحدها.</p>
+${LEVELS.map(lv=>{const m=frMastered(lv),best=S.fr.exitBest[lv]||0,prod=(S.fr.prod[lv]||{}).words||0,ok=m>=40&&best>=80&&prod>=40;
+ return `<div class="card"><h3>Français ${lv}</h3><p>كلمات متقنة ${m}/40 · أفضل خروج ${best}% · إنتاج ${prod}/40 كلمة</p>
+ ${S.fr.certs[lv]?`<p><b>شهادة داخلية</b> · ${esc(S.fr.certs[lv].id)} · ${esc(S.fr.certs[lv].date)} · ${esc(S.name||'')}</p>`:ok?`<button class="btn" data-frcert="${lv}">اصدر الشهادة الداخلية</button>`:`<button class="btn ghost2" data-frexit="${lv}">اختبار خروج 30 سؤالًا</button>`}</div>`}).join('')}`;
+ document.querySelectorAll('[data-frexit]').forEach(b=>b.onclick=()=>{const lv=b.dataset.frexit;
+  const pool=[...F().placement.filter(q=>q.level===lv),...F().grammar.filter(g=>g.level===lv&&g.quiz).map(g=>({level:lv,q:g.quiz.q,options:g.quiz.options,answer:g.quiz.answer,why:g.quiz.why})),
+   ...F().words.filter(w=>w.level===lv).slice(0,20).map(w=>({level:lv,q:'معنى '+w.word+'؟',options:[w.meaning,...shuffle(F().words.filter(x=>x.level===lv&&x.word!==w.word)).slice(0,3).map(x=>x.meaning)],answer:w.meaning,why:w.example}))];
+  frQuiz(shuffle(pool).slice(0,30),'اختبار خروج فرنساوي '+lv,score=>{const pct=Math.round(score.correct/score.total*100);
+   S.fr.exitBest[lv]=Math.max(S.fr.exitBest[lv]||0,pct);S.fr.answers+=score.total;save();
+   app.innerHTML=`<div class="card"><h2>نتيجتك ${pct}% (${score.correct}/${score.total})</h2><p>${pct>=80?'ناجح في اختبار الخروج.':'راجع وحاول تاني.'}</p><button class="btn" id="frBackC">الشهادات</button></div>`;
+   $('#frBackC').onclick=()=>{route='certs';render()}})});
+ document.querySelectorAll('[data-frcert]').forEach(b=>b.onclick=()=>{const lv=b.dataset.frcert,date=today();
+  const raw=[lv,date,S.name||'',frMastered(lv),S.fr.exitBest[lv]||0].join('|');let h=0x811c9dc5;
+  for(let i=0;i<raw.length;i++){h^=raw.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}
+  S.fr.certs[lv]={date,id:'AK-FR-'+lv+'-'+date.replaceAll('-','')+'-'+h.toString(36).toUpperCase().padStart(6,'0').slice(-6)};save();render()})}
+function frProgress(){app.innerHTML=`<h1>تقدمي — Français</h1>
+<div class="stats"><div><b>${S.fr.level||'—'}</b>مستوى فرنساوي</div><div><b>${S.fr.answers}</b>إجابات</div><div><b>${Object.values(S.fr.words).filter(w=>w.mastered).length}</b>كلمة متقنة</div><div><b>${Object.keys(S.fr.certs).length}</b>شهادة داخلية</div></div>
+<p class="muted">تقدم الإنجليزي محفوظ منفصل: مستوى ${S.level||'—'} و${S.answers} إجابة. بدّل من English فوق.</p>
+<p><button class="btn" id="frToEn">ارجع للإنجليزي</button></p>`;
+ $('#frToEn').onclick=()=>{S.learnLang='en';save();route='home';render()}}
+function frRender(r){({home:frHome,lessons:frLessons,review:frLessons,translator:frTranslator,assistant:frAssistantUI,certs:frCerts,progress:frProgress}[r]||frHome)()}
+window.AKFrench={render:frRender,translate:frTranslate,assistant:frAssistant,verbs:FR_VERBS};
+})();
+
 fetch('content.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(c=>{C=c;render()}).catch(()=>{app.innerHTML='<section class="register-wrap"><div class="card register-card"><h1>تعذر تحميل المحتوى</h1><p class="muted">اتأكد من النت وجرّب تاني. تقدمك المحفوظ ما اتمسش.</p><button class="btn" id="reloadContent" type="button">إعادة المحاولة</button></div></section>';const b=$('#reloadContent');if(b)b.onclick=()=>location.reload()});
 
 /* Owner device: Ahmed opens the private owner link once per device/browser;
