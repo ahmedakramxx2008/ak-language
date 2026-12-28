@@ -734,14 +734,18 @@ const lang=S.lang;localStorage.removeItem(KEY);S=load();S.lang=lang;save();route
 function render(){if(!C)return;document.body.dataset.route=route;renderNav();if(!S.regDone||!S.name.trim()){registration();app.classList.remove('page-enter');void app.offsetWidth;app.classList.add('page-enter');window.scrollTo(0,0);return}({home,lessons,review,translator,assistant,certs,progress}[route]||home)();app.classList.remove('page-enter');void app.offsetWidth;app.classList.add('page-enter');window.scrollTo(0,0)}
 fetch('content.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>Promise.all(Array.from({length:16},(_,i)=>fetch('content-part-'+String(i).padStart(2,'0')+'.txt').then(r=>r.text()))).then(p=>JSON.parse(p.join('')))).then(c=>{C=c;render()}).catch(()=>{app.innerHTML='<div class="card">تعذر تحميل المحتوى. حدّث الصفحة.</div>'});
 
+/* Owner device: Ahmed opens ?owner=ahmed once per device/browser; his own visits are not counted. */
+try{if(new URLSearchParams(location.search).get('owner')==='ahmed'){localStorage.setItem('ak_owner_device','1');history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
+const AK_OWNER=(()=>{try{return localStorage.getItem('ak_owner_device')==='1'}catch(e){return false}})();
+
 /* Anonymous visit counter: no name, no photo, no progress. Once per browser session. */
-(function(){try{if(sessionStorage.getItem('ak_visit_ping'))return;sessionStorage.setItem('ak_visit_ping','1');
+(function(){try{if(AK_OWNER)return;if(sessionStorage.getItem('ak_visit_ping'))return;sessionStorage.setItem('ak_visit_ping','1');
 const dev=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'mobile':'desktop';
 fetch('https://abacus.jasoncameron.dev/hit/ak-language-f28465e507cb/'+dev).catch(()=>{});
 }catch(e){}})();
 
 /* Anonymous visit-duration bucket on exit: no identity, only a time range. */
-(function(){try{const t0=Date.now();let sent=false;
+(function(){try{if(AK_OWNER)return;const t0=Date.now();let sent=false;
 const send=()=>{if(sent)return;sent=true;const m=(Date.now()-t0)/60000;
 const b=m<1?'dur-under1m':m<5?'dur-1to5m':m<15?'dur-5to15m':'dur-over15m';
 const u='https://abacus.jasoncameron.dev/hit/ak-language-f28465e507cb/'+b;
