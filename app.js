@@ -7,7 +7,8 @@ const DEFAULTS=()=>({lang:'ar',level:null,answers:0,days:{},words:{},favs:[],sav
 function sanitize(o){const d=DEFAULTS();if(!o||typeof o!=='object')return d;const r=Object.assign(d,o);for(const k of['days','words','exitBest','exit','certProd','prodPrompt','certs','daily','speaking'])if(!r[k]||typeof r[k]!=='object'||Array.isArray(r[k]))r[k]={};for(const k of['favs','saved','errors','writing','unitsDone'])if(!Array.isArray(r[k]))r[k]=[];if(!r.settings||typeof r.settings!=='object')r.settings={cap:10,session:25};r.settings.cap=(+r.settings.cap>=5&&+r.settings.cap<=20)?+r.settings.cap:10;if(!LEVELS.includes(r.level))r.level=null;if(!['ar','en'].includes(r.lang))r.lang='ar';delete r.mood;delete r.light;r.answers=+r.answers||0;r.prod=+r.prod||0;r.name=String(r.name||'').slice(0,80);r.photo=(typeof r.photo==='string'&&r.photo.startsWith('data:image/')&&r.photo.length<400000)?r.photo:'';r.regDone=!!r.regDone||!!r.name.trim();delete r.guest;if(!r.reminder||typeof r.reminder!=='object'||Array.isArray(r.reminder))r.reminder={enabled:false,time:'19:00',lastNotified:''};r.reminder.enabled=!!r.reminder.enabled;r.reminder.time=/^([01]\d|2[0-3]):[0-5]\d$/.test(r.reminder.time||'')?r.reminder.time:'19:00';r.reminder.lastNotified=String(r.reminder.lastNotified||'');return r}
 function load(){try{return sanitize(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return DEFAULTS()}}
 let S=load();
-function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+function save(){localStorage.setItem(KEY,JSON.stringify(S));if(window.AKCloud)AKCloud.schedule()}
+window.AKState={get:()=>S,set:v=>{S=sanitize(v)},defaults:()=>DEFAULTS(),sanitize,saveLocal:()=>localStorage.setItem(KEY,JSON.stringify(S)),render:()=>render()};
 const ar=()=>S.lang==='ar';
 const t=(a,e)=>ar()?a:e;
 
@@ -700,7 +701,7 @@ ${passed?'':`<p class="small muted">⏳ ${esc(cooldownText(lv))}</p>`}
 <button class="btn" id="backCerts">${t('ارجع للشهادات','Back to certificates')}</button></div>${reviewHTML}`;
 $('#backCerts').onclick=()=>{route='certs';render()}};
 show()}
-function progress(){app.innerHTML=`<h1>${t('تقدمي','My progress')}</h1>${statsHTML()}
+function progress(){app.innerHTML=`<h1>${t('تقدمي','My progress')}</h1>${statsHTML()}<div id="cloudPanel"></div>
 <div class="card"><h2>${t('بحث شامل','Search everything')}</h2><input id="gSearch" placeholder="${t('كلمة أو معنى أو قاعدة…','Word, meaning or grammar…')}"><div id="gOut"></div></div>
 <div class="card"><h2>${t('دفتر الأخطاء','Error notebook')}</h2>
 ${S.errors.slice(-20).reverse().map(e=>`<p class="small">${esc(e.date)} — <span class="en">${esc(e.q||'')}</span> ${esc(e.note||'')}</p>`).join('')||('<p class="muted">'+t('لسه فاضي.','Still empty.')+'</p>')}</div>
@@ -711,14 +712,14 @@ ${S.writing.slice(-10).reverse().map(w=>`<p class="small">${esc(w.date)} · ${es
 <label class="btn ghost2 photo-btn">${t('غيّر الصورة','Change photo')}<input id="profPhoto" type="file" accept="image/*" hidden></label>
 ${S.photo?`<button class="ghost" id="profPhotoRemove" type="button">${t('شيل الصورة','Remove photo')}</button>`:''}</div>
 <label for="profName">${t('اسمك','Your name')}</label><input id="profName" maxlength="80" value="${esc(S.name||'')}" style="max-width:340px">
-<p class="muted small">${t('الاسم والصورة محفوظين في متصفحك على جهازك فقط، والاسم بيظهر على شهادتك.','Name and photo stay in your browser on this device only; the name appears on your certificate.')}</p></div>
+<p class="muted small">${t('الاسم بيتحفظ في حسابك وبيظهر على شهادتك. الصورة على جهازك بس ومش بتتبعت لحد.','Your name is saved to your account and appears on your certificate. Your photo stays on this device only.')}</p></div>
 ${reminderHTML()}<div class="card"><h2>${t('الإعدادات والبيانات','Settings & data')}</h2>
 <label>${t('كلمات في جلسة التدريب (5–20)','Words per practice session (5–20)')}</label>
 <input id="capIn" type="number" min="5" max="20" value="${S.settings.cap||10}" style="max-width:120px">
 <p class="row"><button class="btn ghost2" id="exportBtn">${t('تصدير تقدمي','Export my progress')}</button>
 <label class="btn ghost2" style="cursor:pointer">${t('استيراد','Import')}<input id="importIn" type="file" accept="application/json" hidden></label>
 <button class="btn ghost2" id="resetBtn">${t('تصفير التقدم','Reset progress')}</button></p>
-<p class="muted small">${t('تقدمك في متصفحك على جهازك فقط؛ التصدير بينقله لجهاز تاني.','Progress lives in your browser on this device; export moves it elsewhere.')}</p></div>`;
+<p class="muted small">${t('تقدمك محفوظ في حسابك ونسخة احتياطية في متصفحك. التصدير نسخة إضافية تقدر تحتفظ بيها.','Your progress is saved to your account with a backup copy in your browser. Export is an extra copy you can keep.')}</p></div>`;
 $('#gSearch').oninput=e=>{const q=e.target.value.trim().toLowerCase();if(q.length<2)return $('#gOut').innerHTML='';
 const hits=[...C.words.filter(w=>w.word.includes(q)||(w.meaning||'').includes(q)).slice(0,8).map(w=>`<p><span class="en"><b>${esc(w.word)}</b></span> (${w.level}) — ${esc(w.meaning)}</p>`),
 ...(C.grammar||[]).filter(g=>(g.title||'').toLowerCase().includes(q)).slice(0,4).map(g=>`<p>${esc(g.title)} (${g.level})</p>`)];
@@ -731,7 +732,9 @@ $('#exportBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.crea
 $('#importIn').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(txt=>{try{S=sanitize(JSON.parse(txt));save();render()}catch(err){alert(t('ملف غير صالح','Invalid file'))}})};
 $('#resetBtn').onclick=()=>{if(confirm(t('تصفير كل تقدمك والرجوع لصفر حقيقي؟','Reset all progress back to honest zero?'))&&confirm(t('متأكد؟','Are you sure?'))){
 const lang=S.lang;localStorage.removeItem(KEY);S=load();S.lang=lang;save();route='home';render()}};}
-function render(){if(!C)return;document.body.dataset.route=route;renderNav();if(!S.regDone||!S.name.trim()){registration();app.classList.remove('page-enter');void app.offsetWidth;app.classList.add('page-enter');window.scrollTo(0,0);return}({home,lessons,review,translator,assistant,certs,progress}[route]||home)();app.classList.remove('page-enter');void app.offsetWidth;app.classList.add('page-enter');window.scrollTo(0,0)}
+function render(){if(!C)return;document.body.dataset.route=route;
+if(!window.AKCloud||!AKCloud.canEnter()){if(window.AKCloud)AKCloud.gate();else app.innerHTML='<section class="register-wrap"><div class="card register-card"><p class="eyebrow">AK Language</p><h1>جاري التحميل…</h1></div></section>';return}
+renderNav();({home,lessons,review,translator,assistant,certs,progress}[route]||home)();if(route==='progress'&&window.AKCloud)AKCloud.mount();app.classList.remove('page-enter');void app.offsetWidth;app.classList.add('page-enter');window.scrollTo(0,0)}
 fetch('content.json').then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>Promise.all(Array.from({length:16},(_,i)=>fetch('content-part-'+String(i).padStart(2,'0')+'.txt').then(r=>r.text()))).then(p=>JSON.parse(p.join('')))).then(c=>{C=c;render()}).catch(()=>{app.innerHTML='<div class="card">تعذر تحميل المحتوى. حدّث الصفحة.</div>'});
 
 /* Owner device: Ahmed opens ?owner=ahmed once per device/browser; his own visits are not counted. */

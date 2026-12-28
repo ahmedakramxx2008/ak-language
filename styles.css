@@ -146,3 +146,14 @@ nav button.nav-certs.active{background:var(--sand-d)}nav button.nav-progress.act
 .daily-task.done label span{text-decoration:line-through;color:var(--muted)}
 .reminder-card label{display:block;margin:.7rem 0}
 @media(max-width:760px){.daily-task{align-items:flex-start}.daily-task .btn{flex:0 0 auto}}
+
+/* Accounts + teacher dashboard */
+.auth-tabs{display:flex;gap:.6rem;margin:1rem 0}
+.auth-msg{min-height:1.6em;font-weight:700}
+.auth-msg.bad{color:#a44a3f}.auth-msg.ok{color:#5c6d4c}
+#authForm label{display:block;margin:.8rem 0 .25rem;color:var(--muted,#6f6a5e)}
+#authForm input,#authForm select,#joinCode,#className{font:inherit;padding:.65rem .9rem;border:1px solid var(--line,#e5ddcb);border-radius:12px;background:#fff;width:100%}
+#authForm .register-start{margin-top:1rem}
+.table-wrap{overflow-x:auto}
+.class-table{width:100%;border-collapse:collapse;margin:.8rem 0}
+.class-table th,.class-table td{border:1px solid var(--line,#e5ddcb);padding:.5rem .6rem;text-align:start;white-space:nowrap}
