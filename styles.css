@@ -136,3 +136,13 @@ nav button.nav-certs.active{background:var(--sand-d)}nav button.nav-progress.act
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
 .profile-chip[hidden]{display:none}
+
+/* Growth update 2026-12-28: daily plan, reminder, sharing */
+.daily-plan,.share-card{margin-top:1.2rem}
+.daily-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}
+.daily-task{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.75rem 0;border-top:1px solid var(--line)}
+.daily-task label{display:flex;align-items:center;gap:.55rem;cursor:pointer}
+.daily-task input{width:1.15rem;height:1.15rem;accent-color:var(--sage-d)}
+.daily-task.done label span{text-decoration:line-through;color:var(--muted)}
+.reminder-card label{display:block;margin:.7rem 0}
+@media(max-width:760px){.daily-task{align-items:flex-start}.daily-task .btn{flex:0 0 auto}}

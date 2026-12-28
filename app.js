@@ -3,8 +3,8 @@ const $=s=>document.querySelector(s), app=$('#app');
 const LEVELS=['A1','A2','B1','B2','C1','C2'];
 let C=null; // content
 const KEY='ak_public_v1';
-const DEFAULTS=()=>({lang:'ar',level:null,answers:0,days:{},words:{},favs:[],saved:[],errors:[],writing:[],unitsDone:[],exitBest:{},exit:{},certProd:{},prodPrompt:{},certs:{},name:'',photo:'',regDone:false,settings:{cap:10,session:25},prod:0});
-function sanitize(o){const d=DEFAULTS();if(!o||typeof o!=='object')return d;const r=Object.assign(d,o);for(const k of['days','words','exitBest','exit','certProd','prodPrompt','certs'])if(!r[k]||typeof r[k]!=='object'||Array.isArray(r[k]))r[k]={};for(const k of['favs','saved','errors','writing','unitsDone'])if(!Array.isArray(r[k]))r[k]=[];if(!r.settings||typeof r.settings!=='object')r.settings={cap:10,session:25};r.settings.cap=(+r.settings.cap>=5&&+r.settings.cap<=20)?+r.settings.cap:10;if(!LEVELS.includes(r.level))r.level=null;if(!['ar','en'].includes(r.lang))r.lang='ar';delete r.mood;delete r.light;r.answers=+r.answers||0;r.prod=+r.prod||0;r.name=String(r.name||'').slice(0,80);r.photo=(typeof r.photo==='string'&&r.photo.startsWith('data:image/')&&r.photo.length<400000)?r.photo:'';r.regDone=!!r.regDone||!!r.name.trim();return r}
+const DEFAULTS=()=>({lang:'ar',level:null,answers:0,days:{},words:{},favs:[],saved:[],errors:[],writing:[],unitsDone:[],exitBest:{},exit:{},certProd:{},prodPrompt:{},certs:{},name:'',photo:'',regDone:false,daily:{},reminder:{enabled:false,time:'19:00',lastNotified:''},speaking:{},settings:{cap:10,session:25},prod:0});
+function sanitize(o){const d=DEFAULTS();if(!o||typeof o!=='object')return d;const r=Object.assign(d,o);for(const k of['days','words','exitBest','exit','certProd','prodPrompt','certs','daily','speaking'])if(!r[k]||typeof r[k]!=='object'||Array.isArray(r[k]))r[k]={};for(const k of['favs','saved','errors','writing','unitsDone'])if(!Array.isArray(r[k]))r[k]=[];if(!r.settings||typeof r.settings!=='object')r.settings={cap:10,session:25};r.settings.cap=(+r.settings.cap>=5&&+r.settings.cap<=20)?+r.settings.cap:10;if(!LEVELS.includes(r.level))r.level=null;if(!['ar','en'].includes(r.lang))r.lang='ar';delete r.mood;delete r.light;r.answers=+r.answers||0;r.prod=+r.prod||0;r.name=String(r.name||'').slice(0,80);r.photo=(typeof r.photo==='string'&&r.photo.startsWith('data:image/')&&r.photo.length<400000)?r.photo:'';r.regDone=!!r.regDone||!!r.name.trim();delete r.guest;if(!r.reminder||typeof r.reminder!=='object'||Array.isArray(r.reminder))r.reminder={enabled:false,time:'19:00',lastNotified:''};r.reminder.enabled=!!r.reminder.enabled;r.reminder.time=/^([01]\d|2[0-3]):[0-5]\d$/.test(r.reminder.time||'')?r.reminder.time:'19:00';r.reminder.lastNotified=String(r.reminder.lastNotified||'');return r}
 function load(){try{return sanitize(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return DEFAULTS()}}
 let S=load();
 function save(){localStorage.setItem(KEY,JSON.stringify(S))}
@@ -158,6 +158,57 @@ function statsHTML(){return `<div class="stats">
 <div><b>${streak()}</b>${t('يوم متتالي','day streak')}</div>
 <div><b>${dueWords().length}</b>${t('مراجعة مستحقة','reviews due')}</div>
 <div><b>${LEVELS.reduce((a,l)=>a+mastered(l),0)}</b>${t('كلمة متقنة','words mastered')}</div></div>`}
+
+function copyText(txt,btn){const done=()=>{if(btn){const old=btn.textContent;btn.textContent=t('اتنسخ','Copied');setTimeout(()=>btn.textContent=old,1800)}};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done).catch(()=>prompt(t('انسخ الرابط:','Copy the link:'),txt));
+ else prompt(t('انسخ الرابط:','Copy the link:'),txt)}
+function shareLink(title,text,url,btn){if(navigator.share){navigator.share({title,text,url}).catch(()=>{})}else copyText(url,btn)}
+function dailyTasks(){const due=dueWords().length;return [
+ {id:'level',label:S.level?t(`درس قصير في مستوى ${S.level}`,'Short lesson at your level'):t('اختبار تحديد المستوى (24 سؤالًا)','Placement test (24 questions)'),mins:4,go:S.level?'lessons':'placement'},
+ {id:'review',label:due?t(`مراجعة ${due} كلمة مستحقة`,'Review due words'):t('كلمات جديدة من دروسك','New words from your lessons'),mins:3,go:due?'review':'lessons'},
+ {id:'speak',label:t('نطق ومحادثة: اسمع وكرر بصوت عالٍ','Speaking: listen and repeat aloud'),mins:3,go:'speaking'}]}
+function dailyPlanHTML(){const td=today(),done=(S.daily&&S.daily[td])||{},tasks=dailyTasks(),finished=tasks.filter(x=>done[x.id]).length;
+ return `<section class="card daily-plan"><div class="daily-head"><div><p class="eyebrow">${t('خطة اليوم','Today’s plan')}</p><h2>${t('10 دقائق بس النهارده','Just 10 minutes today')}</h2></div><span class="badge">${finished}/${tasks.length}</span></div>
+ <p class="muted">${t('خطوات قصيرة وواضحة. علامة الإتمام دي تنظيم لخطتك، ومش بتزود نشاطك أو سلسلتك؛ النشاط بيتحسب من التعلم الحقيقي بس.','Short clear steps. Checking a step only organises your plan; activity and streak count real learning only.')}</p>
+ ${tasks.map(x=>`<div class="daily-task ${done[x.id]?'done':''}"><label><input type="checkbox" data-daily="${x.id}" ${done[x.id]?'checked':''}> <span>${esc(x.label)}</span> <small class="muted">${x.mins} ${t('دقائق','min')}</small></label><button class="btn ghost2" data-daily-go="${x.go}">${t('ابدأ','Start')}</button></div>`).join('')}
+ ${finished===tasks.length?`<p>${ICO.check} <b>${t('خطة النهارده خلصت. ارجع بكره لخطة جديدة.','Today’s plan is complete. Come back tomorrow for a new one.')}</b></p>`:''}
+ </section>`}
+function bindDailyPlan(){document.querySelectorAll('[data-daily]').forEach(c=>c.onchange=()=>{S.daily=S.daily||{};S.daily[today()]=S.daily[today()]||{};S.daily[today()][c.dataset.daily]=c.checked;save();home()});
+ document.querySelectorAll('[data-daily-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.dailyGo;if(g==='placement')placement();else if(g==='speaking'){curLevel=curLevel||S.level||'A1';lessonTab='pronunciation';route='lessons';render()}else{route=g;render()}})}
+function reminderHTML(){const r=S.reminder||{enabled:false,time:'19:00'};const supported='Notification' in window;
+ return `<div class="card reminder-card"><h2>${t('تذكير يومي','Daily reminder')}</h2>
+ <p class="muted">${t('اختياري. لو فعّلته وسمحت للمتصفح، هنفكرك في الوقت اللي تختاره وانت فاتح الموقع أو المتصفح بيدعم الإشعارات. مفيش خادم بيبعت إشعارات في الخلفية دلوقتي.','Optional. If you enable it and allow browser notifications, we remind you at your chosen time while the site/browser supports it. There is no background push server yet.')}</p>
+ <label><input type="checkbox" id="remOn" ${r.enabled?'checked':''} ${supported?'':'disabled'}> ${t('فعّل التذكير','Enable reminder')}</label>
+ <label>${t('الساعة','Time')} <input id="remTime" type="time" value="${esc(r.time||'19:00')}" style="max-width:150px"></label>
+ <p class="row"><button class="btn ghost2" id="remSave">${t('احفظ التذكير','Save reminder')}</button><button class="btn ghost2" id="remTest" ${supported?'':'disabled'}>${t('جرّب إشعارًا','Test notification')}</button></p>
+ <p class="small muted" id="remMsg">${supported?'':t('المتصفح ده مش بيدعم إشعارات الويب.','This browser does not support web notifications.')}</p></div>`}
+function bindReminder(){const saveBtn=$('#remSave');if(!saveBtn)return;
+ const msg=x=>{const e=$('#remMsg');if(e)e.textContent=x};
+ saveBtn.onclick=async()=>{S.reminder={enabled:$('#remOn').checked,time:$('#remTime').value||'19:00',lastNotified:(S.reminder&&S.reminder.lastNotified)||''};save();
+  if(S.reminder.enabled&&'Notification' in window&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(e){}}
+  msg(S.reminder.enabled?t('اتحفظ التذكير على جهازك.','Reminder saved on this device.'):t('التذكير مقفول.','Reminder is off.'))};
+ const test=$('#remTest');if(test)test.onclick=async()=>{if(!('Notification' in window))return;
+  if(Notification.permission==='default'){try{await Notification.requestPermission()}catch(e){}}
+  if(Notification.permission==='granted')new Notification('AK Language',{body:t('ده إشعار تجريبي من AK Language.','This is a test notification from AK Language.')});
+  else msg(t('الإشعارات مش مسموحة في المتصفح. فعّلها من إعدادات الموقع لو عايز التذكير.','Notifications are not allowed in this browser. Enable them in site settings if you want reminders.'))}}
+function checkReminder(){try{const r=S.reminder;if(!r||!r.enabled||!('Notification' in window)||Notification.permission!=='granted')return;
+ const now=new Date(),hh=String(now.getHours()).padStart(2,'0'),mm=String(now.getMinutes()).padStart(2,'0');
+ if((r.time||'19:00')===hh+':'+mm&&r.lastNotified!==today()){r.lastNotified=today();save();
+  new Notification('AK Language',{body:t('خطة النهارده 10 دقائق بس. كمّل من مكان ما وقفت.','Today’s plan is just 10 minutes. Continue where you left off.')})}}catch(e){}}
+setInterval(checkReminder,30000);
+function normSpeech(x){return String(x||'').toLowerCase().replace(/[^a-z0-9' ]/g,' ').replace(/\s+/g,' ').trim()}
+function listenAndCompare(target,out){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){out.textContent=t('المتصفح ده مش بيدعم التعرف على الصوت. اسمع النطق وكرر بصوت عالٍ، وقيم نفسك بصدق.','This browser does not support speech recognition. Listen, repeat aloud, and rate yourself honestly.');return}
+ if(!confirm(t('التعرف على الصوت بيشتغل من متصفحك، وبعض المتصفحات ممكن تبعت الصوت لخدمة التعرف الخاصة بيها. الموقع نفسه مش بيخزن تسجيلك. تكمل؟','Speech recognition runs through your browser; some browsers may send audio to their recognition service. This site does not store your recording. Continue?')))return;
+ const rec=new SR();rec.lang='en-US';rec.interimResults=false;rec.maxAlternatives=1;
+ out.textContent=t('بيسمعك دلوقتي… قول الجملة بالإنجليزية.','Listening… say the sentence in English.');
+ rec.onresult=e=>{const heard=e.results[0][0].transcript||'',a=normSpeech(target).split(' ').filter(Boolean),b=new Set(normSpeech(heard).split(' ').filter(Boolean));
+  const hit=a.filter(w=>b.has(w)).length,pct=a.length?Math.round(hit/a.length*100):0;
+  S.speaking=S.speaking||{};S.speaking[normSpeech(target)]={heard,pct,date:today()};save();
+  out.innerHTML=`${t('سمعناك بتقول','We heard')}: <span class="en">${esc(heard)}</span><br><b>${t('كلمات مطابقة','Matching words')}: ${hit}/${a.length} (${pct}%)</b> — ${t('دي مقارنة كلمات من المتصفح، مش تصحيح نطق رسمي ولا ذكاء اصطناعي حي.','This is browser word matching, not official pronunciation scoring or live AI.')}`};
+ rec.onerror=()=>{out.textContent=t('ما قدرناش نسمعك. اتأكد من إذن الميكروفون وجرّب تاني، أو كرر بصوت عالٍ وقيم نفسك.','We could not hear you. Check microphone permission and try again, or repeat aloud and self-rate.')};
+ try{rec.start()}catch(e){out.textContent=t('التعرف على الصوت مش متاح دلوقتي في المتصفح.','Speech recognition is not available right now in this browser.')}}
+
 function home(){const w=wordOfDay();const levelNames={A1:['مبتدئ','Beginner'],A2:['أساسي','Elementary'],B1:['متوسط','Intermediate'],B2:['متوسط متقدم','Upper intermediate'],C1:['متقدم','Advanced'],C2:['إتقان','Mastery']};
 app.innerHTML=`<section class="home-hero">
 <div class="hero-copy"><p class="eyebrow">${t('منصة تعلم الإنجليزية','English learning platform')}</p>
@@ -171,6 +222,8 @@ ${statsHTML()}</div>
 <p class="word-meaning">${esc(w.meaning)}</p><p class="en">${esc(w.example||'')}</p>
 <p><button class="btn ghost2" id="sayW">${ICO.speaker} ${t('اسمع النطق','Listen')}</button></p></div>
 </section>
+${dailyPlanHTML()}
+<section class="card share-card"><h2>${t('شارك AK Language مع صاحبك','Share AK Language with a friend')}</h2><p class="muted">${t('ابعت له نفس اللينك يسجل اسمه ويبدأ اختبار المستوى وخطة اليوم.','Send the same link so they can register their name and start the placement test and daily plan.')}</p><p class="row"><button class="btn ghost2" id="shareSite">${t('شارك الموقع','Share the site')}</button><button class="btn ghost2" id="copySite">${t('انسخ اللينك','Copy link')}</button></p></section>
 <section class="levels-block"><h2>${t('اختر مستواك','Choose your level')}</h2>
 <div class="level-grid">${LEVELS.map(l=>`<button class="level-card lvl-card-${l} ${S.level===l?'current':''}" data-level="${l}"><span class="level-code">${l}</span><b>${t(levelNames[l][0],levelNames[l][1])}</b>${S.level===l?`<span class="badge">${t('مستواك الحالي','Your level')}</span>`:''}</button>`).join('')}</div></section>
 <section class="feature-grid">
@@ -183,7 +236,10 @@ $('#sayW').onclick=()=>speak(w.word+'. '+(w.example||''));
 const sb=$('#startBtn');if(sb)sb.onclick=()=>{route=dueWords().length?'review':'lessons';render()};
 const pb=$('#placeBtn');if(pb)pb.onclick=placement;
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{route=b.dataset.go;render()});
-document.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{curLevel=b.dataset.level;route='lessons';render()});}
+document.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{curLevel=b.dataset.level;route='lessons';render()});
+bindDailyPlan();
+$('#shareSite').onclick=e=>shareLink('AK Language',t('جرّب AK Language: سجل اسمك وابدأ اختبار المستوى ودروس الإنجليزية من A1 إلى C2 وخطة يوم 10 دقائق.','Try AK Language: register your name and start the placement test, English lessons A1–C2, and a 10-minute daily plan.'),'https://ak-language.github.io/ak-language/',e.currentTarget);
+$('#copySite').onclick=e=>copyText('https://ak-language.github.io/ak-language/',e.currentTarget);}
 function placement(){let i=0,score={},qs=shuffle(C.placement).sort((a,b)=>LEVELS.indexOf(a.level)-LEVELS.indexOf(b.level));
 const show=()=>{if(i>=qs.length)return finish();const q=qs[i];const opts=shuffle(q.options.map((o,j)=>({o,ok:j===q.answer||(q.acceptIndices||[]).includes(j)})));
 app.innerHTML=`<h1>${t('اختبار تحديد المستوى','Placement test')}</h1><p class="muted">${i+1} / ${qs.length} · ${q.level}</p>
@@ -316,11 +372,12 @@ body().innerHTML='<div class="grid">'+vs.map(v=>`<div class="card"><p class="en"
 <p>${esc(v.meaning||'')}</p><p class="en small">${esc(v.example||'')}</p><p class="small muted">${esc(v.exampleAr||'')}</p></div>`).join('')+'</div>'}
 function tabFrames(){simpleCards((C.frames||[]).filter(x=>!x.level||x.level===curLevel),['frame','explainAr','example'])}
 function tabPronunciation(){const set='A'+(LEVELS.indexOf(curLevel)+1);const items=(C.pronunciation||[]).filter(p=>p.category===set);
-body().innerHTML=`<p class="muted">${t('تدريب وتقييم ذاتي — مفيش تصحيح نطق تلقائي.','Practice and self-rating — no automatic pronunciation scoring.')}</p>`+
+body().innerHTML=`<p class="muted">${t('اسمع، كرر بصوت عالٍ، ولو متصفحك بيدعم التعرف على الصوت جرّب مقارنة الكلمات. دي مش درجة نطق رسمية ولا ذكاء اصطناعي حي.','Listen, repeat aloud, and if your browser supports speech recognition, try word matching. This is not an official pronunciation score or live AI.')}</p>`+
 (items.length?`<div class="card"><h3>${esc(items[0].categoryTitle||'')}</h3><p class="small">${esc(items[0].categoryTipAr||'')}</p></div>`:'')+
-items.map(p=>`<div class="card"><p class="en">${esc(p.item||p.text||p.pair||p.sentence||'')}</p>
-<p class="small">${esc(p.tipAr||p.tip||p.note||'')}</p><p class="en small">${esc(p.practice||'')}</p><button class="ghost" aria-label="Listen" data-say="${esc(p.item||p.practice||'')}">${ICO.speaker}</button></div>`).join('');
-document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>speak(b.dataset.say))}
+items.map((p,i)=>`<div class="card"><p class="en">${esc(p.item||p.text||p.pair||p.sentence||'')}</p>
+<p class="small">${esc(p.tipAr||p.tip||p.note||'')}</p><p class="en small">${esc(p.practice||'')}</p><p class="row"><button class="btn ghost2" data-say="${esc(p.practice||p.item||'')}">${ICO.speaker} ${t('اسمع','Listen')}</button><button class="btn ghost2" data-speak="${i}">${t('قولها وسجّل','Say it & record')}</button></p><p class="small" id="speakOut-${i}"></p></div>`).join('');
+document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>speak(b.dataset.say));
+document.querySelectorAll('[data-speak]').forEach(b=>b.onclick=()=>{const p=items[+b.dataset.speak];listenAndCompare(p.practice||p.item||'',document.getElementById('speakOut-'+b.dataset.speak))})}
 function tabWriting(){const ws=[...(C.writing||[]).filter(x=>x.level===curLevel),...(C.production||[]).filter(x=>x.level===curLevel)];
 body().innerHTML=ws.map((w,i)=>`<div class="card"><h3>${esc(w.titleAr||w.title||w.kind||t('إنتاج','Production'))}</h3><p>${esc(w.promptAr||w.prompt||w.instruction||'')}</p>${w.prompt&&w.promptAr?`<p class="en small">${esc(w.prompt)}</p>`:''}${w.length?`<p class="small muted">${esc(w.length)}</p>`:''}${(w.checklist||[]).map(c=>`<p class="small">☐ ${esc(c)}</p>`).join('')}
 ${w.model?`<details><summary>${t('نموذج إجابة','Model answer')}</summary><p class="en">${esc(w.model)}</p></details>`:''}
@@ -329,9 +386,13 @@ ${w.model?`<details><summary>${t('نموذج إجابة','Model answer')}</summa
 document.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{const v=$('#wr'+b.dataset.save).value.trim();if(v.length<15)return alert(t('اكتب أكتر شوية الأول','Write a bit more first'));
 S.writing.push({date:today(),kind:'writing '+curLevel,text:v});S.prod++;learn(1);save();b.innerHTML=ICO.check})}
 function tabConversation(){const ts=(C.conversation||[]).filter(x=>x.level===curLevel);
-body().innerHTML=ts.map(x=>`<div class="card"><h3>${esc(x.titleAr||x.title||'')}</h3>${x.titleAr&&x.title?`<p class="en muted">${esc(x.title)}</p>`:''}
-${(x.questions||[]).map(q=>`<p class="en">${esc(q)}</p>`).join('')}
-${(x.phrases||[]).length?(x.phrases||[]).map((p,i)=>`<p class="en">${esc(p)} <span class="muted">— ${esc((x.phraseAr||[])[i]||'')}</span></p>`).join(''):(x.phraseAr||[]).map(p=>`<p>${esc(p)}</p>`).join('')}</div>`).join('')||emptyMsg()}
+body().innerHTML=`<p class="muted">${t('اسمع السؤال أو الجملة، وكررها بصوت عالٍ. زر التسجيل بيقارن الكلمات اللي سمعها المتصفح بس، ومش محادثة ذكاء اصطناعي حية.','Listen to the question or phrase and repeat aloud. Recording only compares words heard by your browser; it is not live AI conversation.')}</p>`+
+ts.map((x,xi)=>`<div class="card"><h3>${esc(x.titleAr||x.title||'')}</h3>${x.titleAr&&x.title?`<p class="en muted">${esc(x.title)}</p>`:''}
+${(x.questions||[]).map(q=>`<p class="en">${esc(q)} <button class="ghost" data-say="${esc(q)}" aria-label="Listen">${ICO.speaker}</button></p>`).join('')}
+${(x.phrases||[]).length?(x.phrases||[]).map((p,i)=>`<p class="en">${esc(p)} <span class="muted">— ${esc((x.phraseAr||[])[i]||'')}</span> <button class="ghost" data-say="${esc(p)}" aria-label="Listen">${ICO.speaker}</button></p>`).join(''):(x.phraseAr||[]).map(p=>`<p>${esc(p)}</p>`).join('')}
+${(x.phrases||[])[0]?`<p class="row"><button class="btn ghost2" data-conv-speak="${xi}">${t('قول أول جملة وسجّل','Say the first phrase & record')}</button></p><p class="small" id="convOut-${xi}"></p>`:''}</div>`).join('')||emptyMsg();
+document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>speak(b.dataset.say));
+document.querySelectorAll('[data-conv-speak]').forEach(b=>b.onclick=()=>listenAndCompare((ts[+b.dataset.convSpeak].phrases||[])[0]||'',document.getElementById('convOut-'+b.dataset.convSpeak)))}
 function tabExams(){const ex=(C.miniexams||[]).filter(x=>x.level===curLevel);
 body().innerHTML=`<p class="muted">${t('تقدير تدريبي داخلي، مش درجة IELTS أو TOEFL رسمية.','Internal training estimate, not an official IELTS/TOEFL score.')}</p>`+
 (ex.length?ex.map((x,i)=>`<div class="card"><h3>${esc(x.title||'')}</h3><p class="en">${esc((x.reading&&x.reading.passage)||x.reading||x.text||'')}</p>
@@ -449,6 +510,9 @@ const body=['طلب تسجيل شهادة AK Language في السجل العام
 return REGISTRY_ISSUE_BASE+'?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body)}
 function certQrSvg(id){try{const q=qrcode(0,'M');q.addData(VERIFY_BASE+'?id='+encodeURIComponent(id));q.make();
 return q.createSvgTag({cellSize:4,margin:8,scalable:true})}catch(e){return ''}}
+document.addEventListener('click',e=>{const sh=e.target.closest('[data-share-cert]'),cp=e.target.closest('[data-copy-cert]');
+ if(sh)shareLink('AK Language',t(`شهادة إتمام داخلية من AK Language مستوى ${sh.dataset.shareLevel}. رابط التحقق:` ,`AK Language internal certificate of completion, level ${sh.dataset.shareLevel}. Verification link:`),VERIFY_BASE+'?id='+encodeURIComponent(sh.dataset.shareCert),sh);
+ if(cp)copyText(VERIFY_BASE+'?id='+encodeURIComponent(cp.dataset.copyCert),cp)});
 function certs(){app.innerHTML=`<h1>${t('الشهادات','Certificates')}</h1>
 <p class="muted">${t('شهادة لكل مستوى من A1 إلى C2، وبتتفتح بإتمام حقيقي بس: 72 من 90 كلمة متقنة، و80% على الأقل (48 من 60) في امتحان خروج داخلي على طراز TOEFL من 60 سؤالًا في 75 دقيقة، وإنتاج مكتوب خاص بالمستوى بالحد الأدنى لعدد الكلمات. شهادات إتمام داخلية من AK Language.','One certificate per level A1–C2, unlocked only by real completion: 72/90 mastered words, at least 80% (48/60) on a 60-question, 75-minute TOEFL-style internal exit exam, and level-specific written production meeting the minimum word count. AK Language internal certificates of completion.')}</p>
 <label>${t('اسمك على الشهادة','Your name on the certificate')}</label><input id="certName" value="${esc(S.name||'')}" style="max-width:340px">
@@ -483,7 +547,7 @@ document.querySelectorAll('[data-cert]').forEach(b=>b.onclick=()=>{const lv=b.da
 <p class="cert-id" dir="ltr">${t('رقم الشهادة','Certificate ID')}: ${esc(rec.id)}</p>
 <div class="cert-qr" aria-label="QR">${certQrSvg(rec.id)}</div>
 <p class="small muted">${t('امسح الرمز للتحقق من الشهادة','Scan to verify this certificate')}<br><span dir="ltr">${VERIFY_BASE}?id=${esc(rec.id)}</span></p>
-<button class="btn no-print" onclick="window.print()">${t('اطبع / احفظ PDF','Print / save PDF')}</button>
+<p class="row no-print" style="justify-content:center"><button class="btn" onclick="window.print()">${t('اطبع / احفظ PDF','Print / save PDF')}</button><button class="btn ghost2" data-share-cert="${esc(rec.id)}" data-share-level="${lv}">${t('شارك رابط التحقق','Share verification link')}</button><button class="btn ghost2" data-copy-cert="${esc(rec.id)}">${t('انسخ رابط التحقق','Copy verification link')}</button></p>
 <p class="no-print"><a class="btn ghost2" href="${certRegistrationUrl(lv,rec)}" target="_blank" rel="noopener">${t('طلب تسجيل الشهادة في السجل العام','Request registration in the public registry')}</a></p>
 <p class="small muted no-print">${t('التسجيل يدوي بعد مراجعة الطلب. الرابط بيفتح طلبًا عامًا على GitHub ببيانات الشهادة بس — ما تكتبش أي بيانات خاصة تانية زي رقم الهاتف أو العنوان أو صورة بطاقة.','Registration is manual after review. The link opens a public GitHub request with certificate details only — do not add private data such as phone, address, or ID photos.')}</p></div></div>`});}
 const normAns=s=>String(s||'').toLowerCase().replace(/[’‘]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
@@ -648,7 +712,7 @@ ${S.writing.slice(-10).reverse().map(w=>`<p class="small">${esc(w.date)} · ${es
 ${S.photo?`<button class="ghost" id="profPhotoRemove" type="button">${t('شيل الصورة','Remove photo')}</button>`:''}</div>
 <label for="profName">${t('اسمك','Your name')}</label><input id="profName" maxlength="80" value="${esc(S.name||'')}" style="max-width:340px">
 <p class="muted small">${t('الاسم والصورة محفوظين في متصفحك على جهازك فقط، والاسم بيظهر على شهادتك.','Name and photo stay in your browser on this device only; the name appears on your certificate.')}</p></div>
-<div class="card"><h2>${t('الإعدادات والبيانات','Settings & data')}</h2>
+${reminderHTML()}<div class="card"><h2>${t('الإعدادات والبيانات','Settings & data')}</h2>
 <label>${t('كلمات في جلسة التدريب (5–20)','Words per practice session (5–20)')}</label>
 <input id="capIn" type="number" min="5" max="20" value="${S.settings.cap||10}" style="max-width:120px">
 <p class="row"><button class="btn ghost2" id="exportBtn">${t('تصدير تقدمي','Export my progress')}</button>
@@ -662,7 +726,7 @@ $('#gOut').innerHTML=hits.join('')||('<p class="muted">'+t('مفيش نتائج.
 $('#profName').oninput=e=>{S.name=e.target.value;if(S.name.trim())S.regDone=true;save();renderProfile()};
 $('#profPhoto').onchange=e=>readPhoto(e.target.files[0],d=>{if(d===null)return alert(t('الصورة دي ما اتقرتش، جرّب صورة تانية.','That image could not be read; try another.'));if(d){S.photo=d;save();render()}});
 const ppr=$('#profPhotoRemove');if(ppr)ppr.onclick=()=>{S.photo='';save();render()};
-$('#capIn').onchange=e=>{S.settings.cap=Math.min(20,Math.max(5,+e.target.value||10));save()};
+bindReminder();$('#capIn').onchange=e=>{S.settings.cap=Math.min(20,Math.max(5,+e.target.value||10));save()};
 $('#exportBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='ak-language-progress.json';a.click()};
 $('#importIn').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(txt=>{try{S=sanitize(JSON.parse(txt));save();render()}catch(err){alert(t('ملف غير صالح','Invalid file'))}})};
 $('#resetBtn').onclick=()=>{if(confirm(t('تصفير كل تقدمك والرجوع لصفر حقيقي؟','Reset all progress back to honest zero?'))&&confirm(t('متأكد؟','Are you sure?'))){
