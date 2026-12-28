@@ -18092,6 +18092,224 @@
  ],
  "miniexams": [
   {
+   "level": "A1",
+   "title": "A Day at School",
+   "titleAr": "يوم في المدرسة",
+   "reading": {
+    "passage": "Mona is a student. She goes to school by bus every day. Her first lesson is English at eight o'clock. She likes English because her teacher is kind. At break, Mona eats a sandwich and drinks water with her friends. After school, she goes home and does her homework.",
+    "questions": [
+     {
+      "q": "How does Mona go to school?",
+      "options": [
+       "By car",
+       "By bus",
+       "On foot",
+       "By train"
+      ],
+      "answer": 1,
+      "explain": "النص بيقول goes to school by bus."
+     },
+     {
+      "q": "What is her first lesson?",
+      "options": [
+       "Maths",
+       "Science",
+       "English",
+       "Arabic"
+      ],
+      "answer": 2,
+      "explain": "أول درس English at eight o'clock."
+     },
+     {
+      "q": "Why does Mona like English?",
+      "options": [
+       "The book is easy",
+       "Her teacher is kind",
+       "The lesson is short",
+       "Her friends help her"
+      ],
+      "answer": 1,
+      "explain": "because her teacher is kind."
+     },
+     {
+      "q": "What does Mona do after school?",
+      "options": [
+       "She plays football",
+       "She does her homework",
+       "She visits her friend",
+       "She goes shopping"
+      ],
+      "answer": 1,
+      "explain": "After school, she goes home and does her homework."
+     }
+    ]
+   },
+   "listening": {
+    "kind": "dialogue",
+    "script": "— Hello, Ali. What time is it?\n— It is half past seven.\n— Oh no! My bus is at eight.\n— Do not worry. The bus stop is near your house.\n— You are right. I have thirty minutes.\n— Yes. Have breakfast first.",
+    "ttsText": "Hello, Ali. What time is it? It is half past seven. Oh no! My bus is at eight. Do not worry. The bus stop is near your house. You are right. I have thirty minutes. Yes. Have breakfast first.",
+    "questions": [
+     {
+      "q": "What time is it?",
+      "options": [
+       "Seven o'clock",
+       "Half past seven",
+       "Eight o'clock",
+       "Half past eight"
+      ],
+      "answer": 1,
+      "explain": "It is half past seven."
+     },
+     {
+      "q": "When is Ali's bus?",
+      "options": [
+       "At seven",
+       "At half past seven",
+       "At eight",
+       "At nine"
+      ],
+      "answer": 2,
+      "explain": "My bus is at eight."
+     },
+     {
+      "q": "Where is the bus stop?",
+      "options": [
+       "Far from his house",
+       "Near his house",
+       "At school",
+       "In the park"
+      ],
+      "answer": 1,
+      "explain": "The bus stop is near your house."
+     },
+     {
+      "q": "How many minutes does Ali have?",
+      "options": [
+       "Ten",
+       "Twenty",
+       "Thirty",
+       "Sixty"
+      ],
+      "answer": 2,
+      "explain": "I have thirty minutes."
+     }
+    ]
+   },
+   "writingPrompt": "Write 40–60 words about your school day. Say when you go to school, your favourite lesson, and what you do after school. Use simple sentences: I go... / I like... / After school, I...",
+   "keyExplain": "قراءة: 1-B · 2-C · 3-B · 4-B. استماع: 1-B · 2-C · 3-B · 4-C.",
+   "estimate": "7–8/8 = جاهز لمهام A1 بثقة · 5–6 = A1 بيتبني، راجع الأخطاء · 0–4 = راجع كلمات ودروس A1 الأول.",
+   "note": "internal estimate only, not an official IELTS/TOEFL score"
+  },
+  {
+   "level": "A2",
+   "title": "A Trip to the Market",
+   "titleAr": "رحلة إلى السوق",
+   "reading": {
+    "passage": "Last Saturday, Omar went to the market with his mother because they needed vegetables for lunch. The market was busy, so they walked slowly between the shops. Omar wanted to buy oranges, but they were more expensive than last week. His mother chose apples instead because they were cheaper and fresher. On the way home, Omar carried the bags while his mother bought bread from a small bakery.",
+    "questions": [
+     {
+      "q": "Why did Omar go to the market?",
+      "options": [
+       "To meet a friend",
+       "To buy vegetables",
+       "To sell apples",
+       "To visit a bakery"
+      ],
+      "answer": 1,
+      "explain": "they needed vegetables for lunch."
+     },
+     {
+      "q": "Why did they walk slowly?",
+      "options": [
+       "The market was busy",
+       "Omar was tired",
+       "It was raining",
+       "The bags were heavy"
+      ],
+      "answer": 0,
+      "explain": "The market was busy, so they walked slowly."
+     },
+     {
+      "q": "Why did his mother choose apples?",
+      "options": [
+       "They were bigger",
+       "They were cheaper and fresher",
+       "Omar liked them more",
+       "There were no oranges"
+      ],
+      "answer": 1,
+      "explain": "cheaper and fresher."
+     },
+     {
+      "q": "What did Omar do on the way home?",
+      "options": [
+       "He bought bread",
+       "He carried the bags",
+       "He waited in the car",
+       "He called his father"
+      ],
+      "answer": 1,
+      "explain": "Omar carried the bags."
+     }
+    ]
+   },
+   "listening": {
+    "kind": "dialogue",
+    "script": "— Excuse me, how much is this jacket?\n— It was forty pounds, but today it is thirty.\n— That is a good price. Can I try the blue one?\n— Of course. The changing room is over there.\n— It fits well. I will take it.\n— Great. You can pay by card or cash.",
+    "ttsText": "Excuse me, how much is this jacket? It was forty pounds, but today it is thirty. That is a good price. Can I try the blue one? Of course. The changing room is over there. It fits well. I will take it. Great. You can pay by card or cash.",
+    "questions": [
+     {
+      "q": "How much is the jacket today?",
+      "options": [
+       "Twenty pounds",
+       "Thirty pounds",
+       "Forty pounds",
+       "Fifty pounds"
+      ],
+      "answer": 1,
+      "explain": "today it is thirty."
+     },
+     {
+      "q": "Which jacket does the customer try?",
+      "options": [
+       "The red one",
+       "The black one",
+       "The blue one",
+       "The green one"
+      ],
+      "answer": 2,
+      "explain": "Can I try the blue one?"
+     },
+     {
+      "q": "Does the jacket fit?",
+      "options": [
+       "Yes, it fits well",
+       "No, it is too small",
+       "No, it is too big",
+       "The customer does not say"
+      ],
+      "answer": 0,
+      "explain": "It fits well."
+     },
+     {
+      "q": "How can the customer pay?",
+      "options": [
+       "Only by card",
+       "Only in cash",
+       "By card or cash",
+       "By cheque"
+      ],
+      "answer": 2,
+      "explain": "pay by card or cash."
+     }
+    ]
+   },
+   "writingPrompt": "Write 60–90 words about a shopping trip or a day out. Use past simple verbs (went, bought, saw), because/so, and a clear order: first, then, after that, finally.",
+   "keyExplain": "قراءة: 1-B · 2-A · 3-B · 4-B. استماع: 1-B · 2-C · 3-A · 4-C.",
+   "estimate": "7–8/8 = جاهز لمهام A2 بثقة · 5–6 = A2 بيتبني، راجع الماضي والمقارنة · 0–4 = ثبت A1 وكمل تدريبات A2.",
+   "note": "internal estimate only, not an official IELTS/TOEFL score"
+  },
+  {
    "level": "B1",
    "title": "Public Libraries",
    "titleAr": "المكتبات العامة",

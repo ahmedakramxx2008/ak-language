@@ -20,10 +20,12 @@ function sanitize(o){
  r.photo=(typeof o.photo==='string'&&o.photo.length<=400000&&SAFE_PHOTO_RE.test(o.photo))?o.photo:'';
  r.regDone=!!o.regDone||!!r.name.trim();
  if(isObj(o.days))for(const[k,v]of Object.entries(o.days).slice(0,2000))if(validDate(k))r.days[k]=cleanInt(v,0,10000);
- if(isObj(o.words))for(const[k,v]of Object.entries(o.words).slice(0,2000)){
+ if(isObj(o.words))for(const[k,v]of Object.entries(o.words).slice(0,540)){
    if(!k||k.length>100||!isObj(v))continue;
-   r.words[k]={stage:cleanInt(v.stage,0,5),box:cleanInt(v.box,0,10),due:cleanDate(v.due),
-     mastered:!!v.mastered,prodDays:Array.isArray(v.prodDays)?[...new Set(v.prodDays.filter(validDate))].slice(0,100):[]};}
+   const prodDays=Array.isArray(v.prodDays)?[...new Set(v.prodDays.filter(validDate))].slice(0,100):[];
+   const stage=cleanInt(v.stage,0,5);
+   r.words[k]={stage,box:cleanInt(v.box,0,10),due:cleanDate(v.due),
+     mastered:!!v.mastered&&stage>=3&&prodDays.length>=2,prodDays};}
  const strList=(v,max,len)=>Array.isArray(v)?[...new Set(v.filter(x=>typeof x==='string'&&x.length<=len))].slice(0,max):[];
  r.favs=strList(o.favs,1000,100);r.unitsDone=strList(o.unitsDone,200,100);
  if(Array.isArray(o.saved))r.saved=o.saved.filter(isObj).slice(0,1000)
@@ -51,7 +53,7 @@ function sanitize(o){
  if(isObj(o.prodPrompt))for(const lv of LEVELS)if(typeof o.prodPrompt[lv]==='string')r.prodPrompt[lv]=o.prodPrompt[lv].slice(0,100);
  if(isObj(o.certs))for(const lv of LEVELS){const x=o.certs[lv];if(!isObj(x))continue;
    const id=cleanStr(x.id,80),date=cleanDate(x.date);
-   if(/^AK-(A1|A2|B1|B2|C1|C2)-\d{8}-[A-Z0-9]{1,12}$/.test(id)&&date)r.certs[lv]={id,date};}
+   if(new RegExp('^AK-'+lv+'-\\d{8}-[A-Z0-9]{1,12}$').test(id)&&date&&date<=new Date().toISOString().slice(0,10))r.certs[lv]={id,date};}
  if(isObj(o.daily))for(const[k,v]of Object.entries(o.daily).slice(0,2000)){
    if(!validDate(k)||!isObj(v))continue;r.daily[k]={};
    for(const task of['level','review','speak'])if(task in v)r.daily[k][task]=!!v[task];}
@@ -303,7 +305,7 @@ $('#shareSite').onclick=e=>shareLink('AK Language',t('جرّب AK Language: اع
 $('#copySite').onclick=e=>copyText('https://ak-language.github.io/ak-language/',e.currentTarget);}
 function placement(){let i=0,score={},qs=shuffle(C.placement).sort((a,b)=>LEVELS.indexOf(a.level)-LEVELS.indexOf(b.level));
 const show=()=>{if(i>=qs.length)return finish();const q=qs[i];const opts=shuffle(q.options.map((o,j)=>({o,ok:j===q.answer||(q.acceptIndices||[]).includes(j)})));
-app.innerHTML=`<h1>${t('اختبار تحديد المستوى','Placement test')}</h1><p class="muted">${i+1} / ${qs.length} · ${q.level}</p>
+app.innerHTML=`<h1>${t('اختبار تحديد المستوى','Placement test')}</h1><p class="muted">${t('24 سؤالًا لتقدير أولي لنقطة البداية، مش قياسًا رسميًا ولا شهادة مستوى.','24 questions for an initial starting-point estimate, not an official measurement or level certificate.')}</p><p class="muted">${i+1} / ${qs.length} · ${q.level}</p>
 <div class="card"><p class="en" style="font-size:1.2rem">${esc(q.q)}</p>
 ${opts.map((x,j)=>`<button class="opt en" data-j="${j}">${esc(x.o)}</button>`).join('')}<p id="fb"></p></div>`;
 document.querySelectorAll('.opt').forEach((b,j)=>{b.dataset.ok=opts[j].ok;b.onclick=()=>{const x=opts[+b.dataset.j];score[q.level]=(score[q.level]||0)+(x.ok?1:0);learn(1);
@@ -314,7 +316,7 @@ const finish=()=>{let placed='A1';for(let k=0;k<LEVELS.length;k++){const s=score
 if(s>=3&&(k===5||next>=2))placed=LEVELS[Math.min(k+1,5)];else if(s>=3){placed=LEVELS[k];break}else break}
 S.level=placed;save();
 app.innerHTML=`<section class="word-hero"><p class="muted">${t('نقطة البداية المقترحة','Suggested starting point')}</p><div class="w">${placed}</div>
-<p>${t('دي نقطة بداية للتعلم، مش شهادة مستوى رسمية.','This is a learning starting point, not an official level certificate.')}</p>
+<p>${t('ده تقدير أولي من 24 سؤالًا ونقطة بداية للتعلم، مش قياسًا رسميًا ولا شهادة مستوى.','This is an initial estimate from 24 questions and a learning starting point, not an official measurement or level certificate.')}</p>
 <p>${LEVELS.map(l=>`${l}: ${score[l]||0}/4`).join(' · ')}</p>
 <button class="btn" id="goLessons">${t('ابدأ الدروس','Start lessons')}</button></section>`;
 $('#goLessons').onclick=()=>{route='lessons';curLevel=placed;render()}};
@@ -458,7 +460,7 @@ function tabExams(){const ex=(C.miniexams||[]).filter(x=>x.level===curLevel);
 body().innerHTML=`<p class="muted">${t('تقدير تدريبي داخلي، مش درجة IELTS أو TOEFL رسمية.','Internal training estimate, not an official IELTS/TOEFL score.')}</p>`+
 (ex.length?ex.map((x,i)=>`<div class="card"><h3>${esc(x.title||'')}</h3><p class="en">${esc((x.reading&&x.reading.passage)||x.reading||x.text||'')}</p>
 <button class="btn" data-ex="${i}">${t('ابدأ الأسئلة','Start questions')}</button></div>`).join('')
-:`<div class="card">${t('الامتحانات المصغرة من B1 إلى C2. اختار مستوى من دول.','Mini-exams run B1–C2. Pick one of those levels.')}</div>`);
+:`<div class="card">${t('لسه مفيش امتحان مصغر للمستوى ده.','No mini-exam for this level yet.')}</div>`);
 document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{const x=ex[+b.dataset.ex];
 const rq=(x.reading.questions||[]).map(q=>({...q,_meta:{section:'reading',context:x.reading.passage,explain:q.explain||x.keyExplain}}));
 const lq=(x.listening.questions||[]).map(q=>({...q,_meta:{section:'listening',audio:x.listening.ttsText||x.listening.script,explain:q.explain||x.keyExplain}}));
@@ -3268,7 +3270,7 @@ const loadList=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'[]');return 
 const saveList=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v.slice(0,50)))}catch(e){}};
 let dialect=localStorage.getItem('ak_tr_dialect')||'eg';
 app.innerHTML=`<h1>${t('المترجم','Translator')}</h1>
-<p class="muted">${t('ترجمة فورية قاعدية عربي↔إنجليزي: جُمل وتعبيرات مشهورة بمعناها البسيط، فصحى أو عامية مصرية، وكلمة كلمة لغيرها. مش ذكاء اصطناعي ومش ترجمة مصقولة دايمًا؛ الكلمة غير الموجودة بتتميز بوضوح ومش بنخمنها. نصك وسجلّك ومفضلتك على جهازك بس ومش بيتبعتوا لخادم.','Instant rule-based Arabic↔English translation with famous expressions, Fusha or Egyptian dialect. Your text, history and favourites stay on your device only.')}</p>
+<p class="badge">${t('قاموس وقواعد — مش ذكاء اصطناعي عام','Dictionary & rules — not general AI')}</p><p class="muted">${t('ترجمة فورية قاعدية عربي↔إنجليزي: جُمل وتعبيرات مشهورة بمعناها البسيط، فصحى أو عامية مصرية، وكلمة كلمة لغيرها. مش ذكاء اصطناعي ومش ترجمة مصقولة دايمًا؛ الكلمة غير الموجودة بتتميز بوضوح ومش بنخمنها. نصك وسجلّك ومفضلتك على جهازك بس ومش بيتبعتوا لخادم.','Instant rule-based Arabic↔English translation with famous expressions, Fusha or Egyptian dialect. Your text, history and favourites stay on your device only.')}</p>
 <div class="card">
 <p><label>${t('نتيجة العربية','Arabic output')}</label>
 <select id="trDialect" aria-label="Arabic dialect"><option value="eg" ${dialect==='eg'?'selected':''}>عامية مصرية</option><option value="fusha" ${dialect==='fusha'?'selected':''}>فصحى</option></select>
@@ -3389,7 +3391,8 @@ const RULES=[[/\b(he|she|it) don't\b/gi,"$1 doesn't",'مع he/she/it بنستخ�
 [/\bdiscuss about\b/i,'discuss','discuss فعل متعدي، من غير about.'],
 [/\bmarried with\b/i,'married to','married بتاخد to.']];
 function assistant(){app.innerHTML=`<h1>${t('المساعد','Assistant')}</h1>
-<p class="muted">${t('مساعد بقواعد وقاموس بيشرح بمصري بسيط وبيصحح أنماط الأخطاء الشائعة — مش ذكاء اصطناعي حي ومش بديل عن مدرس.','A rule-and-dictionary assistant explaining in simple Egyptian Arabic and correcting common error patterns — not live AI and not a teacher replacement.')}</p>
+<p class="badge">${t('قاموس وقواعد — مش ذكاء اصطناعي عام','Dictionary & rules — not general AI')}</p>
+<p class="muted">${t('مساعد بقواعد وقاموس بيشرح بمصري بسيط وبيصحح أنماط الأخطاء الشائعة — مش ذكاء اصطناعي حي ومش بديل عن مدرس. جرّب: She don\'t like coffee. أو اسأل: present simple','A rule-and-dictionary assistant explaining in simple Egyptian Arabic and correcting common error patterns — not live AI and not a teacher replacement. Try: She don\'t like coffee. Or ask: present simple')}</p>
 <div class="card"><label>${t('اكتب جملة إنجليزي للتصحيح، أو اسأل عن قاعدة','Write an English sentence to correct, or ask about a grammar point')}</label>
 <textarea id="asIn" placeholder="I am agree and I want learn English"></textarea>
 <p><button class="btn" id="asGo">${t('صحح / اشرح','Correct / explain')}</button></p><div id="asOut"></div></div>`;
@@ -3431,6 +3434,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-print-cert]')){
  if(sh)shareLink('AK Language',t(`شهادة إتمام داخلية من AK Language مستوى ${sh.dataset.shareLevel}. رابط التحقق:` ,`AK Language internal certificate of completion, level ${sh.dataset.shareLevel}. Verification link:`),VERIFY_BASE+'?id='+encodeURIComponent(sh.dataset.shareCert),sh);
  if(cp)copyText(VERIFY_BASE+'?id='+encodeURIComponent(cp.dataset.copyCert),cp)});
 function certs(){app.innerHTML=`<h1>${t('الشهادات','Certificates')}</h1>
+<p class="muted small"><b>${t('تنبيه:','Note:')}</b> ${t('الدرجات والتقدم هنا مُبلّغة من حساب الطالب ومحسوبة في متصفحه، وليست دليلًا رسميًا وحدها.','Grades and progress here are reported from the student account and calculated in their browser; they are not official evidence on their own.')}</p>
 <p class="muted">${t('شهادة لكل مستوى من A1 إلى C2، وبتتفتح بإتمام حقيقي بس: 72 من 90 كلمة متقنة، و80% على الأقل (48 من 60) في امتحان خروج داخلي على طراز TOEFL من 60 سؤالًا في 75 دقيقة، وإنتاج مكتوب خاص بالمستوى بالحد الأدنى لعدد الكلمات. شهادات إتمام داخلية من AK Language.','One certificate per level A1–C2, unlocked only by real completion: 72/90 mastered words, at least 80% (48/60) on a 60-question, 75-minute TOEFL-style internal exit exam, and level-specific written production meeting the minimum word count. AK Language internal certificates of completion.')}</p>
 <label>${t('اسمك على الشهادة','Your name on the certificate')}</label><input id="certName" maxlength="80" value="${esc(S.name||'')}" style="max-width:340px">
 ${LEVELS.map(l=>{const m=mastered(l),units=S.unitsDone.filter(u=>u.startsWith(l)).length,ex=exitState(l),best=S.exitBest[l]||ex.bestScore||0;
@@ -3617,7 +3621,7 @@ ${passed?'':`<p class="small muted">⏳ ${esc(cooldownText(lv))}</p>`}
 <button class="btn" id="backCerts">${t('ارجع للشهادات','Back to certificates')}</button></div>${reviewHTML}`;
 $('#backCerts').onclick=()=>{route='certs';render()}};
 show()}
-function progress(){app.innerHTML=`<h1>${t('تقدمي','My progress')}</h1>${statsHTML()}<div id="cloudPanel"></div>
+function progress(){app.innerHTML=`<h1>${t('تقدمي','My progress')}</h1><p class="muted small">${t('الأرقام دي تقدم مُبلّغ من حسابك ومحسوب في متصفحك، وليست دليلًا رسميًا وحدها.','These numbers are progress reported from your account and calculated in your browser; they are not official evidence on their own.')}</p>${statsHTML()}<div id="cloudPanel"></div>
 <div class="card"><h2>${t('بحث شامل','Search everything')}</h2><input id="gSearch" placeholder="${t('كلمة أو معنى أو قاعدة…','Word, meaning or grammar…')}"><div id="gOut"></div></div>
 <div class="card"><h2>${t('دفتر الأخطاء','Error notebook')}</h2>
 ${S.errors.slice(-20).reverse().map(e=>`<p class="small">${esc(e.date)} — <span class="en">${esc(e.q||'')}</span> ${esc(e.note||'')}</p>`).join('')||('<p class="muted">'+t('لسه فاضي.','Still empty.')+'</p>')}</div>
@@ -3632,6 +3636,8 @@ ${S.photo?`<button class="ghost" id="profPhotoRemove" type="button">${t('شيل 
 ${reminderHTML()}<div class="card"><h2>${t('الإعدادات والبيانات','Settings & data')}</h2>
 <label>${t('كلمات في جلسة التدريب (5–20)','Words per practice session (5–20)')}</label>
 <input id="capIn" type="number" min="5" max="20" value="${S.settings.cap||10}" style="max-width:120px">
+<label><input id="visitOptOut" type="checkbox" style="width:auto" ${localStorage.getItem('ak_visit_optout')==='1'?'checked':''}> ${t('إيقاف عدّاد الزيارات المجهول على هذا الجهاز','Turn off the anonymous visit counter on this device')}</label>
+<p class="muted small">${t('العدّاد مجهول: بيبعت نوع الجهاز ونطاق مدة الزيارة بس لخدمة Abacus، من غير اسم أو صورة أو تقدم، لكن طلب الشبكة بيكشف عنوان IP ونوع المتصفح لمزود الخدمة. إيقافه هنا بيمنع طلبات العدّاد من هذا المتصفح.','The counter is anonymous: it sends only device type and a visit-duration range to Abacus, with no name, photo or progress, but the network request reveals IP address and browser type to the provider. Turning it off here stops counter requests from this browser.')}</p>
 <p class="row"><button class="btn ghost2" id="exportBtn">${t('تصدير تقدمي','Export my progress')}</button>
 <label class="btn ghost2" style="cursor:pointer">${t('استيراد','Import')}<input id="importIn" type="file" accept="application/json" hidden></label>
 <button class="btn ghost2" id="resetBtn">${t('تصفير التقدم','Reset progress')}</button></p>
@@ -3643,7 +3649,7 @@ $('#gOut').innerHTML=hits.join('')||('<p class="muted">'+t('مفيش نتائج.
 $('#profName').oninput=e=>{S.name=e.target.value.slice(0,80);if(S.name.trim())S.regDone=true;save();renderProfile()};
 $('#profPhoto').onchange=e=>readPhoto(e.target.files[0],d=>{if(d===null)return alert(t('الصورة دي ما اتقرتش، جرّب صورة تانية.','That image could not be read; try another.'));if(d){S.photo=d;save();render()}});
 const ppr=$('#profPhotoRemove');if(ppr)ppr.onclick=()=>{S.photo='';save();render()};
-bindReminder();$('#capIn').onchange=e=>{S.settings.cap=Math.min(20,Math.max(5,+e.target.value||10));save()};
+bindReminder();const vo=$('#visitOptOut');if(vo)vo.onchange=e=>{try{e.target.checked?localStorage.setItem('ak_visit_optout','1'):localStorage.removeItem('ak_visit_optout')}catch(err){}};$('#capIn').onchange=e=>{S.settings.cap=Math.min(20,Math.max(5,+e.target.value||10));save()};
 $('#exportBtn').onclick=()=>{if(!confirm(t('ملف التصدير فيه اسمك وصورتك وتقدمك ونصوص كتابتك وأخطائك ونطقك. احتفظ بيه في مكان آمن وما تبعتوش لحد ما تعرفوش. تكمل التصدير؟','The export file contains your name, photo, progress, writing, errors and speaking text. Keep it somewhere safe and do not send it to people you do not know. Continue?')))return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='ak-language-progress.json';a.click()};
 $('#importIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  if(f.size>1000000){alert(t('ملف الاستيراد كبير قوي. الحد الأقصى 1 ميجابايت.','Import file is too large. Maximum is 1 MB.'));return}
@@ -3674,6 +3680,7 @@ fetch('content.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(c=>{C=c;r
   owner=localStorage.getItem('ak_owner_device')==='1';
  }catch(e){}
  if(owner)return;
+ try{if(localStorage.getItem('ak_visit_optout')==='1')return}catch(e){}
  /* Anonymous visit counter: no name, no photo, no progress. Once per session. */
  try{
   if(!sessionStorage.getItem('ak_visit_ping')){

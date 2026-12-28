@@ -46,7 +46,7 @@ function clearPendingRole(u){
 function summaryOf(S){
   const LEVELS=['A1','A2','B1','B2','C1','C2'];
   const clamp=(v,min,max)=>{const n=Number(v);return Number.isFinite(n)?Math.round(Math.min(max,Math.max(min,n))):min};
-  const mastered=Math.min(540,Object.values(S.words||{}).filter(w=>w&&w.mastered).length);
+  const mastered=Math.min(540,Object.values(S.words||{}).filter(w=>w&&w.mastered&&(w.stage===undefined||+w.stage>=3)&&(w.prodDays===undefined||(Array.isArray(w.prodDays)&&new Set(w.prodDays).size>=2))).length);
   const certs=LEVELS.filter(lv=>S.certs&&S.certs[lv]);
   const days=Object.keys(S.days||{}).filter(d=>/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d)&&S.days[d]>0).sort();
   const exitBest={};for(const lv of LEVELS)if(S.exitBest&&lv in S.exitBest)exitBest[lv]=clamp(S.exitBest[lv],0,100);
@@ -101,7 +101,11 @@ function authErrorAr(code){
   return m[code]||t('حصلت مشكلة. جرّب تاني، ولو استمرت حدّث الصفحة.','Something went wrong. Retry, or refresh the page.');
 }
 const validClassCode=c=>/^[A-HJ-NP-Z2-9]{8}$/.test(String(c||'').trim().toUpperCase());
-window.AKCloudPure={mergeState,summaryOf,cloudState,authErrorAr,validClassCode};
+// Teacher is an approved role, never self-granted. Legacy teacher accounts
+// (created before teacherStatus existed) keep working until owner review.
+const isApprovedTeacher=pr=>!!pr&&pr.role==='teacher'&&(!pr.teacherStatus||pr.teacherStatus==='approved');
+const isTeacherPending=pr=>!!pr&&pr.role!=='teacher'&&pr.requestedRole==='teacher'&&pr.teacherStatus==='pending';
+window.AKCloudPure={mergeState,summaryOf,cloudState,authErrorAr,validClassCode,isApprovedTeacher,isTeacherPending};
 
 async function loadFirebase(){
   const [appMod,authMod,fsMod]=await Promise.all([
@@ -154,7 +158,8 @@ function authScreen(app){
       <label for="auName">${t('اسمك','Your name')}</label>
       <input id="auName" maxlength="80" autocomplete="name" value="${esc(S.name||'')}">
       <label for="auRole">${t('نوع الحساب','Account type')}</label>
-      <select id="auRole"><option value="student">${t('طالب','Student')}</option><option value="teacher">${t('معلم','Teacher')}</option></select>
+      <select id="auRole"><option value="student">${t('طالب','Student')}</option><option value="teacher">${t('معلم (طلب يحتاج اعتماد الإدارة)','Teacher (request needs admin approval)')}</option></select>
+      <p class="muted small">${t('اختيار «معلم» بيسجل طلب اعتماد بس، وحسابك بيشتغل كطالب لحد ما إدارة AK Language تعتمدك. ما حدش بيمنح نفسه صلاحية معلم.','Choosing “Teacher” only records an approval request; your account works as a student until AK Language admin approves you. Nobody grants themselves teacher access.')}</p>
     </div>
     <label for="auEmail">${t('الإيميل','Email')}</label>
     <input id="auEmail" type="email" autocomplete="email" dir="ltr">
@@ -232,8 +237,11 @@ function verifyScreen(app){
 }
 async function saveProfileDoc(u,name,role){
   const {doc,setDoc,serverTimestamp}=fb.F;
+  const wantsTeacher=role==='teacher';
   await setDoc(doc(fb.db,'users',u.uid),{
-    name:name||u.displayName||'',email:u.email||'',role:role==='teacher'?'teacher':'student',
+    name:name||u.displayName||'',email:u.email||'',role:'student',
+    requestedRole:wantsTeacher?'teacher':'student',
+    teacherStatus:wantsTeacher?'pending':'none',
     createdAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
 }
 async function hydrate(){
@@ -321,7 +329,7 @@ async function refreshMemberships(){
     const qs=await getDocs(query(collection(fb.db,'memberships'),where('studentUid','==',user.uid)));
     myMemberships=qs.docs.map(d=>({id:d.id,...d.data()}));
   }catch(e){myMemberships=[]}
-  if(profile&&profile.role==='teacher'){
+  if(isApprovedTeacher(profile)){
     try{
       const qc=await getDocs(query(collection(fb.db,'classes'),where('teacherUid','==',user.uid)));
       myClasses=qc.docs.map(d=>({id:d.id,...d.data()}));
@@ -346,17 +354,22 @@ function makeCode(){
 function mount(){
   const panel=document.getElementById('cloudPanel');
   if(!panel||!canEnter())return;
-  const S=bridge().get(),isTeacher=profile.role==='teacher';
+  const S=bridge().get(),isTeacher=isApprovedTeacher(profile),teacherPending=isTeacherPending(profile);
   const statusAr=s=>({pending:t('في انتظار موافقة المعلم','Waiting for teacher approval'),
     approved:t('مقبول في الفصل','Approved in class'),
     rejected:t('مرفوض','Rejected')}[s]||s);
   let html=`<div class="card"><h2>${t('حسابي','My account')}</h2>
-  <p>${esc(profile.name||S.name)} · <span dir="ltr">${esc(user.email||'')}</span> · ${isTeacher?t('معلم','Teacher'):t('طالب','Student')}</p>
+  <p>${esc(profile.name||S.name)} · <span dir="ltr">${esc(user.email||'')}</span> · ${isTeacher?t('معلم معتمد','Approved teacher'):teacherPending?t('طالب · طلب معلم قيد الاعتماد','Student · teacher request pending approval'):t('طالب','Student')}</p>
   <p class="muted small">${t('تقدمك محفوظ في حسابك وبيتزامن تلقائيًا. صورتك على جهازك بس ومش بتتبعت للمعلم.','Your progress is saved to your account and syncs automatically. Your photo stays on your device and is not sent to the teacher.')}</p>
   <p id="syncStatus" class="muted small" role="status">${esc(syncStatusText())}</p>
   <p><button class="btn ghost2" id="cloudOut">${t('تسجيل الخروج','Sign out')}</button></p>
   <p id="cloudMsg" class="auth-msg" role="alert"></p></div>`;
   if(!isTeacher){
+    html+=teacherPending?`<div class="card"><h2>${t('طلب اعتماد معلم','Teacher approval request')}</h2>
+    <p class="muted">${t('طلبك وصل ولسه قيد اعتماد إدارة AK Language. لحد الاعتماد حسابك طالب: تقدر تتعلم وتنضم لفصل بكود، لكن ما تقدرش تعمل فصل أو تشوف تقدم طلاب.','Your request is pending AK Language admin approval. Until then your account is a student: you can learn and join a class by code, but cannot create a class or see student progress.')}</p></div>`
+    :`<div class="card"><h2>${t('هل أنت معلم؟','Are you a teacher?')}</h2>
+    <p class="muted">${t('اطلب اعتماد معلم، والإدارة تراجع الطلب. الصلاحية ما بتتفعلش تلقائيًا.','Request teacher approval for admin review. Access is never activated automatically.')}</p>
+    <p><button class="btn ghost2" id="requestTeacher">${t('اطلب اعتماد معلم','Request teacher approval')}</button></p></div>`;
     html+=`<div class="card"><h2>${t('فصلي','My class')}</h2>
     ${myMemberships.length?myMemberships.map(m=>`<p><b>${esc(m.className||'')}</b> — ${esc(statusAr(m.status))}</p>`).join('')
       :`<p class="muted">${t('لسه مش منضم لفصل. لو معلمك اداك كود فصل، دخّله هنا.','You have not joined a class yet. If your teacher gave you a class code, enter it here.')}</p>`}
@@ -404,6 +417,14 @@ function mount(){
   }
   panel.innerHTML=html;
   document.getElementById('cloudOut').onclick=()=>signOut();
+  const reqTeacherBtn=document.getElementById('requestTeacher');
+  if(reqTeacherBtn)reqTeacherBtn.onclick=async()=>{
+    reqTeacherBtn.disabled=true;
+    try{const {doc,updateDoc,serverTimestamp}=fb.F;
+      await updateDoc(doc(fb.db,'users',user.uid),{requestedRole:'teacher',teacherStatus:'pending',updatedAt:serverTimestamp()});
+      profile={...profile,requestedRole:'teacher',teacherStatus:'pending'};mount();
+      msg('cloudMsg',t('اتبعت طلب اعتماد المعلم. حسابك لسه طالب لحد موافقة الإدارة.','Teacher approval request sent. Your account remains a student until admin approval.'),true);
+    }catch(err){msg('cloudMsg',authErrorAr(err&&err.code));reqTeacherBtn.disabled=false}};
   const joinBtn=document.getElementById('joinBtn');
   if(joinBtn)joinBtn.onclick=async()=>{
     const code=document.getElementById('joinCode').value.trim().toUpperCase();

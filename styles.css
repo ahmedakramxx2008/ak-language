@@ -174,3 +174,19 @@ nav button.nav-certs.active{background:var(--sand-d)}nav button.nav-progress.act
   .stats{display:grid;grid-template-columns:1fr 1fr;gap:.9rem 1.2rem;text-align:center}
   .stats>div{text-align:center}
 }
+
+/* Review fixes 2026-12-28: contrast, keyboard focus, primary action, touch targets */
+:root{--muted:#59544a;--sage-d:#46573a}
+.btn{background:var(--sage-d);font-weight:700;min-height:44px}
+.btn:hover{background:#37462e}
+.btn.ghost2{background:#fffdf8;color:var(--sage-d);border:2px solid var(--sage-d)}
+nav button,.ghost,.tabs button{min-height:40px}
+input,textarea,select{min-height:44px}
+:focus-visible{outline:3px solid #2f4a73;outline-offset:3px;border-radius:6px}
+.badge{font-weight:700}
+@media(max-width:760px){
+  main{padding:1.4rem .9rem 3rem}
+  .btn{padding:.8rem 1.25rem}
+  .row>.btn,.row>input{flex:1 1 auto}
+  .class-table th,.class-table td{padding:.55rem .45rem}
+}
