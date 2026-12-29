@@ -5622,7 +5622,7 @@ function frRender(r){({home:frHome,lessons:frLessons,review:frLessons,translator
 window.AKFrench={render:frRender,translate:frTranslate,assistant:frAssistant,verbs:FR_VERBS};
 })();
 
-fetch('content.json?v=20261229-3').then(r=>{if(!r.ok)throw 0;return r.json()}).then(c=>{C=c;render()}).catch(()=>{app.innerHTML='<section class="register-wrap"><div class="card register-card"><h1>تعذر تحميل المحتوى</h1><p class="muted">اتأكد من النت وجرّب تاني. تقدمك المحفوظ ما اتمسش.</p><button class="btn" id="reloadContent" type="button">إعادة المحاولة</button></div></section>';const b=$('#reloadContent');if(b)b.onclick=()=>location.reload()});
+fetch('content.json?v=20261229-5').then(r=>{if(!r.ok)throw 0;return r.json()}).then(c=>{C=c;render()}).catch(()=>{app.innerHTML='<section class="register-wrap"><div class="card register-card"><h1>تعذر تحميل المحتوى</h1><p class="muted">اتأكد من النت وجرّب تاني. تقدمك المحفوظ ما اتمسش.</p><button class="btn" id="reloadContent" type="button">إعادة المحاولة</button></div></section>';const b=$('#reloadContent');if(b)b.onclick=()=>location.reload()});
 
 /* Owner device: Ahmed opens the private owner link once per device/browser;
    only its SHA-256 hash is in the code, and his own visits are not counted.
