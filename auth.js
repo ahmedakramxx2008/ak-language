@@ -1,6 +1,9 @@
 'use strict';
 /* AK Language accounts + teacher dashboard (Firebase Auth + Firestore).
-   Registration with email/password is required before any content. No guest entry.
+   Registration with email/password is required before any content. No public
+   guest entry. The owner's already-marked device (ak_owner_device, set by his
+   private link) enters directly with local-only progress: no Firebase, no
+   cloud sync, no teacher dashboard, and no account claim.
    Progress is cached locally under the existing ak_public_v1 key and synced to
    users/{uid}; the photo never leaves the device. */
 (function(){
@@ -12,6 +15,8 @@ const bridge=()=>window.AKState;
 const ar=()=>{const b=bridge();return !b||b.get().lang==='ar'};
 const t=(a,e)=>ar()?a:e;
 let fb=null,user=null,profile=null,ready=false,loadError=false,syncTimer=null,syncing=false,pendingSync=false,hydratedUid=null;
+const ownerMarked=()=>{try{return localStorage.getItem('ak_owner_device')==='1'}catch(e){return false}};
+let ownerMode=ownerMarked(),firebaseStarted=false;
 let myMemberships=[],myClasses=[],classMembers={};
 const PENDING_ROLE_KEY='ak_pending_role_v1';
 let authEpoch=0,hydratePromise=null,hydrateUid=null;
@@ -115,7 +120,7 @@ async function loadFirebase(){
   await authMod.setPersistence(fb.auth,authMod.browserLocalPersistence).catch(()=>{});
 }
 function rerender(){const b=bridge();if(b)b.render()}
-function canEnter(){return ready&&!!user&&user.emailVerified&&!!profile}
+function canEnter(){return ownerMode||(ready&&!!user&&user.emailVerified&&!!profile)}
 function gate(){
   const app=document.querySelector('#app');if(!app)return;
   document.querySelector('#mainNav').innerHTML='';
@@ -296,12 +301,12 @@ async function hydrateOnce(uid,epoch){
   if(!stillCurrent()){profile=null;hydratedUid=null}
 }
 function schedule(){
-  if(!canEnter()||hydratedUid!==user.uid)return;
+  if(ownerMode||!canEnter()||!user||hydratedUid!==user.uid)return;
   setSyncState('syncing');
   clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,2500);
 }
 async function syncNow(){
-  if(!canEnter()||hydratedUid!==user.uid)return;
+  if(ownerMode||!canEnter()||!user||hydratedUid!==user.uid)return;
   if(syncing){pendingSync=true;return}
   syncing=true;setSyncState('syncing');
   try{
@@ -354,6 +359,18 @@ function makeCode(){
 function mount(){
   const panel=document.getElementById('cloudPanel');
   if(!panel||!canEnter())return;
+  if(ownerMode){
+    panel.innerHTML=`<div class="card"><h2>${t('دخول المالك الخاص','Private owner entry')}</h2>
+    <p class="muted">${t('انت داخل بعلامة جهاز المالك من غير إيميل. ده مش حساب: تقدمك محفوظ على الجهاز ده بس، من غير مزامنة سحابية ومن غير لوحة معلم.','You entered with the owner-device mark, without email. This is not an account: progress is saved on this device only, with no cloud sync and no teacher dashboard.')}</p>
+    <p><button class="btn ghost2" id="ownerUnmark">${t('إلغاء علامة الجهاز والعودة لتسجيل الدخول','Remove device mark and return to sign-in')}</button></p></div>`;
+    document.getElementById('ownerUnmark').onclick=()=>{
+      try{localStorage.removeItem('ak_owner_device')}catch(e){}
+      ownerMode=false;clearTimeout(syncTimer);
+      if(!firebaseStarted){ready=false;startFirebase()}
+      rerender();
+    };
+    return;
+  }
   const S=bridge().get(),isTeacher=isApprovedTeacher(profile),teacherPending=isTeacherPending(profile);
   const statusAr=s=>({pending:t('في انتظار موافقة المعلم','Waiting for teacher approval'),
     approved:t('مقبول في الفصل','Approved in class'),
@@ -504,17 +521,30 @@ function mount(){
       await refreshMemberships();mount();
     }catch(err){msg('cloudMsg',authErrorAr(err&&err.code))}});
 }
-window.AKCloud={canEnter,gate,mount,schedule,syncNow,signOut,
+window.AKCloud={canEnter,gate,mount,schedule,syncNow,signOut,get ownerMode(){return ownerMode},
   get user(){return user},get profile(){return profile}};
 
-loadFirebase().then(()=>{
-  fb.A.onAuthStateChanged(fb.auth,async u=>{
-    if((user&&user.uid)!==(u&&u.uid))authEpoch++;
-    user=u;
-    if(u&&u.emailVerified){
-      try{await hydrate()}catch(e){profile=null}
-    }else{profile=null;hydratedUid=null}
-    ready=true;rerender();
-  });
-}).catch(()=>{loadError=true;ready=true;rerender()});
+function startFirebase(){
+  if(firebaseStarted)return;firebaseStarted=true;
+  loadFirebase().then(()=>{
+    fb.A.onAuthStateChanged(fb.auth,async u=>{
+      if((user&&user.uid)!==(u&&u.uid))authEpoch++;
+      user=u;
+      if(ownerMode){ready=true;rerender();return}
+      if(u&&u.emailVerified){
+        try{await hydrate()}catch(e){profile=null}
+      }else{profile=null;hydratedUid=null}
+      ready=true;rerender();
+    });
+  }).catch(()=>{loadError=true;ready=true;rerender()});
+}
+// The private owner link marks the device from app.js; enter at once then.
+addEventListener('ak-owner-device',()=>{if(ownerMarked()){ownerMode=true;clearTimeout(syncTimer);rerender()}});
+addEventListener('storage',e=>{
+  if(e.key!=='ak_owner_device')return;
+  ownerMode=ownerMarked();
+  if(!ownerMode&&!firebaseStarted){ready=false;startFirebase()}
+  rerender();
+});
+if(ownerMode)ready=true;else startFirebase();
 })();

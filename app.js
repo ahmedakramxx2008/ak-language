@@ -196,7 +196,7 @@ let route='home',lessonTab='words',curLevel=null;
 const NAV=[['home','الرئيسية','Home'],['lessons','دروسي','Lessons'],['review','المراجعة','Review'],['translator','المترجم','Translator'],['assistant','المساعد','Assistant'],['certs','الشهادات','Certificates'],['progress','تقدمي','Progress']];
 
 function avatarHTML(cls){const initial=esc((S.name||'A').trim().charAt(0).toUpperCase()||'A');return S.photo?`<img class="${cls}" src="${esc(S.photo)}" alt="">`:`<span class="${cls} avatar-initial" aria-hidden="true">${initial}</span>`}
-function renderProfile(){const el=$('#profileChip');if(!el)return;if(!S.name.trim()){el.innerHTML='';el.hidden=true;return}el.hidden=false;el.innerHTML=`${avatarHTML('avatar')}<span class="profile-name">${esc(S.name)}</span>`;el.title=t('ملفك وإعداداتك','Your profile & settings')}
+function renderProfile(){const el=$('#profileChip');if(!el)return;let owner=false;try{owner=localStorage.getItem('ak_owner_device')==='1'}catch(e){}if(!S.name.trim()&&!owner){el.innerHTML='';el.hidden=true;return}el.hidden=false;el.innerHTML=`${avatarHTML('avatar')}<span class="profile-name">${esc(S.name.trim()||t('دخول المالك الخاص','Private owner entry'))}</span>`;el.title=owner?t('دخول المالك الخاص — تقدمك على الجهاز بس','Private owner entry — progress on this device only'):t('ملفك وإعداداتك','Your profile & settings')}
 function readPhoto(file,cb){if(!file)return cb('');if(!file.type.startsWith('image/'))return cb(null);const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const size=256,c=document.createElement('canvas');c.width=size;c.height=size;const x=c.getContext('2d'),m=Math.min(img.width,img.height);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,size,size);URL.revokeObjectURL(url);cb(c.toDataURL('image/jpeg',.82))};img.onerror=()=>{URL.revokeObjectURL(url);cb(null)};img.src=url}
 function registration(){let photo=S.photo||'';const hasProgress=S.answers>0||S.level||Object.keys(S.words).length>0;
 app.innerHTML=`<section class="register-wrap"><div class="card register-card">
@@ -283,7 +283,7 @@ function listenAndCompare(target,out){const SR=window.SpeechRecognition||window.
 function home(){const w=wordOfDay();const levelNames={A1:['مبتدئ','Beginner'],A2:['أساسي','Elementary'],B1:['متوسط','Intermediate'],B2:['متوسط متقدم','Upper intermediate'],C1:['متقدم','Advanced'],C2:['إتقان','Mastery']};
 app.innerHTML=`<section class="home-hero">
 <div class="hero-copy"><p class="eyebrow">${t('منصة تعلم الإنجليزية','English learning platform')}</p>
-<h1>${t('تعلّم الإنجليزية بهدوء وثقة','Learn English calmly, with confidence')}</h1>
+<h1>${t('تعلّم اللغات بهدوء وثقة','Learn languages calmly, with confidence')}</h1>
 <p class="muted">${t('مسار واضح من A1 إلى C2: دروس قصيرة، مراجعة متباعدة، وإنتاج حقيقي منك في كل درس.','A clear path from A1 to C2: short lessons, spaced review, and real production in every lesson.')}</p>
 ${S.level?`<button class="btn" id="startBtn">${t('ابدأ درس اليوم','Start today\u2019s lesson')}</button>`
 :`<button class="btn" id="placeBtn">${t('اختبار تحديد المستوى','Placement test')}</button><p class="muted small">${t('لسه ما حددتش مستواك. ابدأ باختبار قصير 24 سؤال.','You have not placed yet. Start with a short 24-question test.')}</p>`}
@@ -4822,7 +4822,7 @@ ${LEVELS.map(lv=>{const m=frMastered(lv),best=S.fr.exitBest[lv]||0,prod=(S.fr.pr
 function frProgress(){app.innerHTML=`<h1>تقدمي — Français</h1>
 <div class="stats"><div><b>${S.fr.level||'—'}</b>مستوى فرنساوي</div><div><b>${S.fr.answers}</b>إجابات</div><div><b>${Object.values(S.fr.words).filter(w=>w.mastered).length}</b>كلمة متقنة</div><div><b>${Object.keys(S.fr.certs).length}</b>شهادة داخلية</div></div>
 <p class="muted">تقدم الإنجليزي محفوظ منفصل: مستوى ${S.level||'—'} و${S.answers} إجابة. بدّل من English فوق.</p>
-<p><button class="btn" id="frToEn">ارجع للإنجليزي</button></p>`;
+<div id="cloudPanel"></div><p><button class="btn" id="frToEn">ارجع للإنجليزي</button></p>`;
  $('#frToEn').onclick=()=>{S.learnLang='en';save();route='home';render()}}
 function frRender(r){({home:frHome,lessons:frLessons,review:frLessons,translator:frTranslator,assistant:frAssistantUI,certs:frCerts,progress:frProgress}[r]||frHome)()}
 window.AKFrench={render:frRender,translate:frTranslate,assistant:frAssistant,verbs:FR_VERBS};
@@ -4843,6 +4843,7 @@ fetch('content.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(c=>{C=c;r
    if(hex==='898d640f572dc3de01ba463cff878bea6c4b635be8c022bbc95ca7081c948ef9'){
     localStorage.setItem('ak_owner_device','1');
     history.replaceState(null,'',location.pathname+location.hash);
+    dispatchEvent(new CustomEvent('ak-owner-device'));
    }
   }
   owner=localStorage.getItem('ak_owner_device')==='1';
