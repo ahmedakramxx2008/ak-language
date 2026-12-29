@@ -93,6 +93,16 @@ async function check(id){
   const wanted=String(id||'').trim();
   if(!wanted){box.innerHTML='<p class="bad">اكتب رقم الشهادة الأول.</p>';return;}
   box.innerHTML='<p class="muted">جاري التحقق…</p>';
+  const signingUrl=(window.AK_SIGNING_URL||localStorage.getItem('ak_signing_url')||'https://ak-language-signing.ak-language.workers.dev').replace(/\/$/,'');
+  if(signingUrl){
+    try{
+      const r=await fetch(signingUrl+'/v1/certificates/'+encodeURIComponent(wanted.toUpperCase()));
+      const d=await r.json().catch(()=>({}));
+      if(d.valid&&d.certificate){const c=d.certificate;
+        box.innerHTML='<p class="ok">شهادة موقعة من خادم AK Language وصالحة.</p><p>'+esc(c.name)+' · '+esc(c.lang)+' '+esc(c.level)+' · '+esc(c.date)+' · '+esc(c.score)+'/'+esc(c.total)+'</p>';
+        return;}
+    }catch(e){/* fall through to manual registry */}
+  }
   try{
     const data=await loadRegistry();
     const cert=findCert(data,wanted);

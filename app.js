@@ -4271,7 +4271,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-print-cert]')){
 // ---- Server-signed certificate exam (Cloudflare Worker) ----
 // Set after deploy, e.g. window.AK_SIGNING_URL='https://ak-language-signing.<sub>.workers.dev'
 // Empty = honest fallback: local internal certificate, NOT server-verified.
-const AK_SIGNING_URL=(window.AK_SIGNING_URL||localStorage.getItem('ak_signing_url')||'').replace(/\/$/,'');
+const AK_SIGNING_URL=(window.AK_SIGNING_URL||localStorage.getItem('ak_signing_url')||'https://ak-language-signing.ak-language.workers.dev').replace(/\/$/,'');
 async function signingFetch(path,opts={}){
   const token=window.AKCloud&&AKCloud.idToken?await AKCloud.idToken():'';
   const r=await fetch(AK_SIGNING_URL+path,{...opts,headers:{'content-type':'application/json',

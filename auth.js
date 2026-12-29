@@ -9,6 +9,18 @@
 (function(){
 const FB='https://www.gstatic.com/firebasejs/10.12.2/';
 const CONFIG={apiKey:'AIzaSyDBuKAO8AYKfH7e6Uaw2FdOtZrz7B_IKAw',authDomain:'ak-language.firebaseapp.com',projectId:'ak-language',storageBucket:'ak-language.firebasestorage.app',messagingSenderId:'588174891143',appId:'1:588174891143:web:04a4b2797d9d1568f38022'};
+/* Firebase App Check (optional, fail-open until enforcement is deliberately
+   enabled in the console after monitoring):
+   1) Google Cloud Console > Fraud Defense/reCAPTCHA Enterprise: create a
+      score-based Web key for ak-language.github.io (never localhost in the
+      production key; leave checkbox challenge unselected).
+   2) Firebase Console > Security > App Check > Apps: register
+      "AK Language Web" with that same public site key.
+   3) Paste ONLY the public site key below. Never paste a secret key,
+      service-account JSON, or debug token into this public file.
+   Empty siteKey = App Check is not initialized and the site works as before.
+   provider may be 'recaptcha-enterprise' (recommended) or 'recaptcha-v3'. */
+const APP_CHECK_CONFIG={provider:'recaptcha-enterprise',siteKey:'6Lfb41MuAAAAANNvu3gLCZ0SH2O-DrINNeA1xDWl'};
 const OWNER_KEY='ak_owner_uid';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bridge=()=>window.AKState;
@@ -161,13 +173,35 @@ const joinDelaySeconds=failures=>[20,60,180,600,1800][Math.min(Math.max((+failur
 const PHOTO_RE=/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 const scopedPhoto=scope=>{try{const v=localStorage.getItem('ak_photo_v1:'+scope);return v&&v.length<=400000&&PHOTO_RE.test(v)?v:''}catch(e){return''}};
 const storeScopedPhoto=(scope,photo)=>{try{if(photo)localStorage.setItem('ak_photo_v1:'+scope,photo);else localStorage.removeItem('ak_photo_v1:'+scope)}catch(e){}};
-window.AKCloudPure={mergeState,summaryOf,cloudState,authErrorAr,validClassCode,isApprovedTeacher,isTeacherPending,isLegacyTeacher,joinDelaySeconds};
+function appCheckPlan(config){
+  const c=config||{},provider=String(c.provider||'').trim().toLowerCase();
+  const siteKey=String(c.siteKey||'').trim();
+  if(!siteKey)return{enabled:false,reason:'missing-site-key'};
+  if(!['recaptcha-enterprise','recaptcha-v3'].includes(provider))return{enabled:false,reason:'unsupported-provider'};
+  if(siteKey.length<20||/^(YOUR_|REPLACE|CHANGE|TODO|XXX)/i.test(siteKey)||/\s/.test(siteKey))
+    return{enabled:false,reason:'invalid-site-key'};
+  return{enabled:true,provider,siteKey};
+}
+window.AKCloudPure={mergeState,summaryOf,cloudState,authErrorAr,validClassCode,isApprovedTeacher,isTeacherPending,isLegacyTeacher,joinDelaySeconds,appCheckPlan};
 
 async function loadFirebase(){
   const [appMod,authMod,fsMod]=await Promise.all([
     import(FB+'firebase-app.js'),import(FB+'firebase-auth.js'),import(FB+'firebase-firestore.js')]);
   const app=appMod.initializeApp(CONFIG);
-  fb={auth:authMod.getAuth(app),db:fsMod.getFirestore(app),A:authMod,F:fsMod};
+  // App Check must initialize before Auth/Firestore are used. It is optional
+  // and fail-open here: a missing/invalid public site key or a reCAPTCHA load
+  // failure must not lock students out before console enforcement is enabled.
+  let appCheck=null,appCheckStatus='disabled';
+  const plan=appCheckPlan(APP_CHECK_CONFIG);
+  if(plan.enabled){
+    try{
+      const acMod=await import(FB+'firebase-app-check.js');
+      const Provider=plan.provider==='recaptcha-v3'?acMod.ReCaptchaV3Provider:acMod.ReCaptchaEnterpriseProvider;
+      appCheck=acMod.initializeAppCheck(app,{provider:new Provider(plan.siteKey),isTokenAutoRefreshEnabled:true});
+      appCheckStatus='initialized';
+    }catch(e){appCheck=null;appCheckStatus='failed-open';}
+  }
+  fb={auth:authMod.getAuth(app),db:fsMod.getFirestore(app),A:authMod,F:fsMod,appCheck,appCheckStatus};
   await authMod.setPersistence(fb.auth,authMod.browserLocalPersistence).catch(()=>{});
 }
 function rerender(){const b=bridge();if(b)b.render()}
