@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s), app=$('#app');
 const LEVELS=['A1','A2','B1','B2','C1','C2'];
 let C=null; // content
 const KEY='ak_public_v1';
-const DEFAULTS=()=>({lang:'ar',level:null,answers:0,days:{},words:{},favs:[],saved:[],errors:[],writing:[],unitsDone:[],exitBest:{},exit:{},certProd:{},prodPrompt:{},certs:{},name:'',photo:'',regDone:false,daily:{},reminder:{enabled:false,time:'19:00',lastNotified:''},speaking:{},settings:{cap:10,session:25},prod:0,updatedAt:0,resetAt:0,learnLang:'en',fr:{level:null,answers:0,words:{},unitsDone:[],exitBest:{},certs:{},prod:{},placementDone:false}});
+const DEFAULTS=()=>({lang:'ar',level:null,answers:0,days:{},words:{},favs:[],saved:[],errors:[],writing:[],unitsDone:[],exitBest:{},exit:{},certProd:{},prodPrompt:{},certs:{},name:'',photo:'',regDone:false,daily:{},reminder:{enabled:false,time:'19:00',lastNotified:''},speaking:{},settings:{cap:10,session:25,newPerDay:10},prod:0,updatedAt:0,resetAt:0,learnLang:'en',fr:{level:null,answers:0,words:{},unitsDone:[],exitBest:{},certs:{},prod:{},placementDone:false}});
 const SAFE_PHOTO_RE=/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const cleanStr=(v,max)=>typeof v==='string'?v.slice(0,max):'';
@@ -25,7 +25,7 @@ function sanitize(o){
    const prodDays=Array.isArray(v.prodDays)?[...new Set(v.prodDays.filter(validDate))].slice(0,100):[];
    const stage=cleanInt(v.stage,0,5);
    r.words[k]={stage,box:cleanInt(v.box,0,10),due:cleanDate(v.due),
-     mastered:!!v.mastered&&stage>=3&&prodDays.length>=2,prodDays,lastDay:cleanDate(v.lastDay)};}
+     mastered:!!v.mastered&&stage>=3&&prodDays.length>=2,prodDays,lastDay:cleanDate(v.lastDay),firstDay:cleanDate(v.firstDay)};}
  const strList=(v,max,len)=>Array.isArray(v)?[...new Set(v.filter(x=>typeof x==='string'&&x.length<=len))].slice(0,max):[];
  r.favs=strList(o.favs,1000,100);r.unitsDone=strList(o.unitsDone,200,100);
  if(Array.isArray(o.saved))r.saved=o.saved.filter(isObj).slice(0,1000)
@@ -64,7 +64,7 @@ function sanitize(o){
    r.reminder.time=/^([01]\d|2[0-3]):[0-5]\d$/.test(o.reminder.time||'')?o.reminder.time:'19:00';
    r.reminder.lastNotified=cleanDate(o.reminder.lastNotified);}
  if(isObj(o.settings)){r.settings.cap=cleanInt(o.settings.cap,5,20);
-   r.settings.session=cleanInt(o.settings.session,5,120);}
+   r.settings.session=cleanInt(o.settings.session,5,120);r.settings.newPerDay=cleanInt(o.settings.newPerDay,1,30);}
  r.learnLang=o.learnLang==='fr'?'fr':'en';
  if(isObj(o.fr)){const f=o.fr;r.fr.level=LEVELS.includes(f.level)?f.level:null;r.fr.answers=cleanInt(f.answers,0,1000000);r.fr.placementDone=!!f.placementDone;
   if(isObj(f.words))for(const[k,v]of Object.entries(f.words).slice(0,1000))if(k&&k.length<=100&&isObj(v))r.fr.words[k]={stage:cleanInt(v.stage,0,5),mastered:!!v.mastered};
@@ -74,9 +74,10 @@ function sanitize(o){
   if(isObj(f.prod))for(const lv of LEVELS){const x=f.prod[lv];if(isObj(x))r.fr.prod[lv]={text:cleanStr(x.text,30000),words:cleanInt(x.words,0,10000),date:cleanDate(x.date)}}}
  return r}
 
-function load(){try{return sanitize(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return DEFAULTS()}}
+function photoScope(){try{if(localStorage.getItem('ak_owner_device')==='1')return'owner';const uid=localStorage.getItem('ak_owner_uid');return uid&&uid!=='__owner_device__'?uid:''}catch(e){return''}}
+function load(){try{const s=sanitize(JSON.parse(localStorage.getItem(KEY)||'{}'));const scope=photoScope();if(scope){const scoped=localStorage.getItem('ak_photo_v1:'+scope);if(scoped!==null)s.photo=SAFE_PHOTO_RE.test(scoped)&&scoped.length<=400000?scoped:''}return s}catch(e){return DEFAULTS()}}
 let S=load();
-function save(){S.updatedAt=Date.now();try{if(localStorage.getItem('ak_owner_device')==='1')localStorage.setItem('ak_owner_uid','__owner_device__')}catch(e){}localStorage.setItem(KEY,JSON.stringify(S));if(window.AKCloud)AKCloud.schedule()}
+function save(){S.updatedAt=Date.now();try{if(localStorage.getItem('ak_owner_device')==='1')localStorage.setItem('ak_owner_uid','__owner_device__');const scope=photoScope();if(scope){if(S.photo)localStorage.setItem('ak_photo_v1:'+scope,S.photo);else localStorage.removeItem('ak_photo_v1:'+scope)}}catch(e){}localStorage.setItem(KEY,JSON.stringify(S));if(window.AKCloud)AKCloud.schedule()}
 window.AKState={get:()=>S,set:v=>{S=sanitize(v)},defaults:()=>DEFAULTS(),sanitize,saveLocal:()=>localStorage.setItem(KEY,JSON.stringify(S)),render:()=>render()};
 const ar=()=>S.lang==='ar';
 const t=(a,e)=>ar()?a:e;
@@ -217,7 +218,7 @@ $('#regPhoto').onchange=e=>readPhoto(e.target.files[0],d=>{if(d===null)return al
 function registrationPhotoRefresh(d){$('#regAvatar').innerHTML=`<img class="avatar avatar-lg" src="${esc(d)}" alt="">`}
 const rm=$('#regPhotoRemove');if(rm)rm.onclick=()=>{photo='';S.photo='';save();registration()};
 start.onclick=()=>{const n=nameIn.value.trim();if(!n)return;S.name=n;S.photo=photo;S.regDone=true;save();route='home';render()};}
-function renderNav(){renderProfile();$('#mainNav').innerHTML=`<span class="learn-lang" role="group" aria-label="Learning language"><button data-learn="en" class="${S.learnLang!=='fr'?'active':''}">English</button><button data-learn="fr" class="${S.learnLang==='fr'?'active':''}">Français</button></span>`+NAV.map(([r,a,e])=>`<button data-r="${r}" class="nav-${r} ${route===r?'active':''}">${t(a,e)}</button>`).join('');
+function renderNav(){renderProfile();$('#mainNav').innerHTML=`<span class="learn-lang" role="group" aria-label="Learning language"><button data-learn="en" aria-pressed="${S.learnLang!=='fr'}" class="${S.learnLang!=='fr'?'active':''}">English</button><button data-learn="fr" aria-pressed="${S.learnLang==='fr'}" class="${S.learnLang==='fr'?'active':''}">Français</button></span>`+NAV.map(([r,a,e])=>`<button data-r="${r}" ${route===r?'aria-current="page"':''} class="nav-${r} ${route===r?'active':''}">${t(a,e)}</button>`).join('');
 document.querySelectorAll('#mainNav [data-learn]').forEach(b=>b.onclick=()=>{if(exitActive)return alert(t('كمّل امتحان الخروج أو سلّمه الأول؛ تغيير اللغة أثناء الامتحان مقفول.','Finish or submit the exit exam first; language switching is locked during it.'));S.learnLang=b.dataset.learn;save();route='home';render()});
 document.querySelectorAll('#mainNav [data-r]').forEach(b=>b.onclick=()=>{if(exitActive&&b.dataset.r!==route)return alert(t('امتحان الخروج شغال ومحاولته اتسجلت. سلّمه الأول قبل ما تخرج.','The exit exam is running and the attempt is recorded. Submit it before leaving.'));route=b.dataset.r;render()});
 $('#langToggle').textContent=ar()?'EN':'عربي';
@@ -235,9 +236,10 @@ function copyText(txt,btn){const done=()=>{if(btn){const old=btn.textContent;btn
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done).catch(()=>prompt(t('انسخ الرابط:','Copy the link:'),txt));
  else prompt(t('انسخ الرابط:','Copy the link:'),txt)}
 function shareLink(title,text,url,btn){if(navigator.share){navigator.share({title,text,url}).catch(()=>{})}else copyText(url,btn)}
+const newWordsToday=()=>Object.values(S.words||{}).filter(w=>w&&w.firstDay===today()).length;
 function dailyTasks(){const due=dueWords().length;return [
  {id:'level',label:S.level?t(`درس قصير في مستوى ${S.level}`,'Short lesson at your level'):t('اختبار تحديد المستوى (24 سؤالًا)','Placement test (24 questions)'),mins:4,go:S.level?'lessons':'placement'},
- {id:'review',label:due?t(`مراجعة ${due} كلمة مستحقة`,'Review due words'):t('كلمات جديدة من دروسك','New words from your lessons'),mins:3,go:due?'review':'lessons'},
+ {id:'review',label:due?t(`مراجعة ${due} كلمة مستحقة`,'Review due words'):t(`كلمات جديدة النهارده: ${newWordsToday()} من ${S.settings.newPerDay||10}`,`New words today: ${newWordsToday()} of ${S.settings.newPerDay||10}`),mins:3,go:due?'review':'lessons'},
  {id:'speak',label:t('نطق ومحادثة: اسمع وكرر بصوت عالٍ','Speaking: listen and repeat aloud'),mins:3,go:'speaking'}]}
 function dailyPlanHTML(){const td=today(),done=(S.daily&&S.daily[td])||{},tasks=dailyTasks(),finished=tasks.filter(x=>done[x.id]).length;
  return `<section class="card daily-plan"><div class="daily-head"><div><p class="eyebrow">${t('خطة اليوم','Today’s plan')}</p><h2>${t('10 دقائق بس النهارده','Just 10 minutes today')}</h2></div><span class="badge">${finished}/${tasks.length}</span></div>
@@ -342,15 +344,15 @@ document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{curLevel=b.datas
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{lessonTab=b.dataset.t;lessons()});
 ({words:tabWords,units:tabUnits,grammar:tabGrammar,exercises:tabExercises,reading:()=>tabPassages('reading'),listening:()=>tabPassages('listening'),dictation:tabDictation,expressions:tabExpressions,irregular:tabIrregular,frames:tabFrames,pronunciation:tabPronunciation,writing:tabWriting,conversation:tabConversation,exams:tabExams}[lessonTab]||tabWords)();}
 const body=()=>$('#lessonBody');
-function starBtn(key){const on=S.favs.includes(key);return `<button class="star ${on?'on':''}" data-star="${esc(key)}" aria-label="favorite" title="favorite">★</button>`}
-function bindStars(){document.querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>{const k=b.dataset.star;S.favs=S.favs.includes(k)?S.favs.filter(x=>x!==k):[...S.favs,k];save();b.classList.toggle('on')})}
-function schedule(word,ok,prod){const st=S.words[word]||{stage:0,prodDays:[]};const steps=[1,3,7,14,30];const sameDay=st.lastDay===today();st.lastDay=today();st.stage=ok?(sameDay?st.stage:Math.min(st.stage+1,steps.length)):0;const d=new Date(today()+'T12:00:00');d.setDate(d.getDate()+(ok?steps[Math.min(st.stage,4)]:1));
+function starBtn(key){const on=S.favs.includes(key);return `<button class="star ${on?'on':''}" data-star="${esc(key)}" aria-pressed="${on}" aria-label="${on?t('شيل من المفضلة','Remove from favorites'):t('ضيف للمفضلة','Add to favorites')}" title="${t('المفضلة','Favorite')}">★</button>`}
+function bindStars(){document.querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>{const k=b.dataset.star;S.favs=S.favs.includes(k)?S.favs.filter(x=>x!==k):[...S.favs,k];save();const on=S.favs.includes(k);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?t('شيل من المفضلة','Remove from favorites'):t('ضيف للمفضلة','Add to favorites'))})}
+function schedule(word,ok,prod){const st=S.words[word]||{stage:0,prodDays:[],firstDay:today()};if(!st.firstDay)st.firstDay=today();const steps=[1,3,7,14,30];const sameDay=st.lastDay===today();st.lastDay=today();st.stage=ok?(sameDay?st.stage:Math.min(st.stage+1,steps.length)):0;const d=new Date(today()+'T12:00:00');d.setDate(d.getDate()+(ok?steps[Math.min(st.stage,4)]:1));
 st.due=d.toLocaleDateString('en-CA');if(ok&&prod&&!st.prodDays.includes(today()))st.prodDays.push(today());
 st.mastered=st.prodDays.length>=2&&st.stage>=3;S.words[word]=st;save()}
 function tabWords(){const ws=C.words.filter(w=>w.level===curLevel);
-body().innerHTML=`<p class="muted">${ws.length} ${t('كلمة في المستوى','words in level')} ${curLevel} · ${t('المتقن','mastered')} ${mastered(curLevel)}/${ws.length}</p>
+body().innerHTML=`<p class="muted">${ws.length} ${t('كلمة في المستوى','words in level')} ${curLevel} · ${t('المتقن','mastered')} ${mastered(curLevel)}/${ws.length} · ${t('جديد النهارده','new today')} ${newWordsToday()}/${S.settings.newPerDay||10}</p>
 <div class="row lessons-tools"><button class="btn" id="quizBtn">${t('تدريب كلمات','Word practice')}</button>
-<input id="wSearch" placeholder="${t('ابحث بالعربي أو الإنجليزي','Search Arabic or English')}" style="max-width:320px"></div><div id="wList"></div>`;
+<input id="wSearch" aria-label="${t('ابحث بالعربي أو الإنجليزي','Search Arabic or English')}" placeholder="${t('ابحث بالعربي أو الإنجليزي','Search Arabic or English')}" style="max-width:320px"></div><div id="wList"></div>`;
 const list=q=>{const f=ws.filter(w=>!q||w.word.includes(q.toLowerCase())||(w.meaning||'').includes(q));
 $('#wList').innerHTML='<div class="grid">'+f.map(w=>`<div class="card"><div class="row"><span class="en" style="font-size:1.35rem">${esc(w.word)}</span>${starBtn(w.word)}
 <button class="ghost" aria-label="Listen" data-say="${esc(w.word)}">${ICO.speaker}</button></div><p class="muted en">${esc(w.ipa||'')}</p><p>${esc(w.meaning)}</p>
@@ -358,7 +360,10 @@ ${w.collocation?`<p class="en small">${esc(w.collocation)}</p>`:''}<p class="en"
 bindStars();document.querySelectorAll('[data-say]').forEach(b=>b.onclick=()=>speak(b.dataset.say))};
 list('');$('#wSearch').oninput=e=>list(e.target.value.trim());
 $('#quizBtn').onclick=()=>wordQuiz(ws);}
-function wordQuiz(ws){let pool=shuffle(ws).slice(0,S.settings.cap||10),i=0;
+function wordQuiz(ws){const cap=S.settings.cap||10,allowance=Math.max(0,(S.settings.newPerDay||10)-newWordsToday());
+const seen=shuffle(ws.filter(w=>S.words[w.word])),unseen=shuffle(ws.filter(w=>!S.words[w.word]));
+let pool=shuffle([...seen.slice(0,cap),...unseen.slice(0,Math.max(0,Math.min(cap-seen.length,allowance)))]),i=0;
+if(!pool.length){body().innerHTML=`<div class="card"><h2>${t('خلصت حد الكلمات الجديدة النهارده','Daily new-word limit reached')}</h2><p class="muted">${t('راجع كلماتك المستحقة أو ارجع بكره، أو غيّر الحد من تقدمي ← الإعدادات.','Review due words, come back tomorrow, or change the limit in Progress settings.')}</p></div>`;return}
 const show=()=>{if(i>=pool.length){body().innerHTML=`<div class="card"><h2>${t('خلصت التدريب','Practice done')}</h2><p class="muted">${pool.length} ${t('كلمة في الجلسة دي. الإنتاج الأخير بيقفل التدريب.','words in this session. Final production closes the practice.')}</p>
 <label>${t('إنتاج أخير: اكتب جملة من عندك بكلمة من اللي اتدربت عليها','Final production: write your own sentence with one practiced word')}</label>
 <textarea id="prodT"></textarea><p><button class="btn" id="prodSave">${t('احفظ الإنتاج','Save production')}</button></p></div>`;
@@ -4056,6 +4061,59 @@ return q.createSvgTag({cellSize:4,margin:8,scalable:true})}catch(e){return ''}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-print-cert]')){window.print();return}const sh=e.target.closest('[data-share-cert]'),cp=e.target.closest('[data-copy-cert]');
  if(sh)shareLink('AK Language',t(`شهادة إتمام داخلية من AK Language مستوى ${sh.dataset.shareLevel}. رابط التحقق:` ,`AK Language internal certificate of completion, level ${sh.dataset.shareLevel}. Verification link:`),VERIFY_BASE+'?id='+encodeURIComponent(sh.dataset.shareCert),sh);
  if(cp)copyText(VERIFY_BASE+'?id='+encodeURIComponent(cp.dataset.copyCert),cp)});
+
+// ---- Server-signed certificate exam (Cloudflare Worker) ----
+// Set after deploy, e.g. window.AK_SIGNING_URL='https://ak-language-signing.<sub>.workers.dev'
+// Empty = honest fallback: local internal certificate, NOT server-verified.
+const AK_SIGNING_URL=(window.AK_SIGNING_URL||localStorage.getItem('ak_signing_url')||'').replace(/\/$/,'');
+async function signingFetch(path,opts={}){
+  const token=window.AKCloud&&AKCloud.idToken?await AKCloud.idToken():'';
+  const r=await fetch(AK_SIGNING_URL+path,{...opts,headers:{'content-type':'application/json',
+    ...(token?{authorization:'Bearer '+token}:{})}});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||('http_'+r.status));
+  return d;
+}
+function mountSigningPanel(lang){
+  const host=document.createElement('div');host.className='card';host.id='signingPanel';
+  if(!AK_SIGNING_URL){host.innerHTML=`<h3>${t('شهادة موقعة من الخادم','Server-signed certificate')}</h3>
+    <p class="small muted">${t('خادم التوقيع لسه مش منشور، فالشهادة الحالية داخلية وغير موثقة من خادم. أول ما يتنشر هيظهر هنا اختبار خروج بتصحيح خادمي وشهادة موقعة قابلة للتحقق برقمها.','The signing server is not deployed yet, so the current certificate is internal and not server-verified. Once deployed, a server-graded exit exam and signed, verifiable certificate will appear here.')}</p>`;
+    app.appendChild(host);return;}
+  host.innerHTML=`<h3>${t('اختبار خروج موقّع من الخادم','Server-signed exit exam')}</h3>
+    <p class="small muted">${t('الأسئلة والتصحيح والتوقيع على الخادم. اختر المستوى وابدأ.','Questions, grading and signing happen on the server. Choose a level and start.')}</p>
+    <p>${LEVELS.map(l=>`<button class="btn ghost2" data-sign-exam="${l}">${l}</button>`).join(' ')}</p>
+    <div id="signExamBox"></div>`;
+  app.appendChild(host);
+  host.querySelectorAll('[data-sign-exam]').forEach(b=>b.onclick=()=>runSigningExam(lang,b.dataset.signExam));
+}
+async function runSigningExam(lang,level){
+  const box=$('#signExamBox');box.innerHTML='<p>…</p>';
+  let exam;try{exam=await signingFetch('/v1/exams/start',{method:'POST',body:JSON.stringify({lang,level})})}
+  catch(e){box.innerHTML=`<p>${esc(e.message)}</p>`;return}
+  const answers=new Array(exam.questions.length).fill(null);
+  box.innerHTML=exam.questions.map((q,i)=>`<div class="card"><p><b>${i+1}/${exam.questions.length}</b> · ${esc(q.section)}</p>
+    ${q.passage?`<p class="small">${esc(q.passage)}</p>`:''}
+    ${q.audioText?`<p><button class="btn ghost2" data-sign-audio="${i}">🔊</button></p>`:''}
+    <p>${esc(q.q)}</p>${q.options.map((o,j)=>`<p><label><input type="radio" name="sq${i}" value="${j}"> ${esc(o)}</label></p>`).join('')}</div>`).join('')
+    +`<div class="card"><label>${t('إنتاجك المكتوب','Your written production')}</label>
+      <textarea id="signProd" rows="6"></textarea>
+      <p><button class="btn" id="signSubmit">${t('سلّم للتصحيح الخادمي','Submit for server grading')}</button></p>
+      <div id="signResult"></div></div>`;
+  box.querySelectorAll('[data-sign-audio]').forEach(b=>b.onclick=()=>speak(exam.questions[+b.dataset.signAudio].audioText,lang==='fr'?'fr-FR':'en-US'));
+  $('#signSubmit').onclick=async()=>{
+    exam.questions.forEach((q,i)=>{const sel=box.querySelector(`input[name="sq${i}"]:checked`);answers[i]=sel?+sel.value:null});
+    try{
+      const r=await signingFetch('/v1/exams/submit',{method:'POST',body:JSON.stringify(
+        {attemptId:exam.attemptId,answers,production:$('#signProd').value})});
+      $('#signResult').innerHTML=`<p><b>${r.score}/${r.total}</b> — ${r.passed?t('ناجح','Passed'):t('لسه ما نجحتش','Not passed yet')}</p>`
+        +(r.certificate?`<p>${t('شهادة موقعة من الخادم','Server-signed certificate')}: <b dir="ltr">${esc(r.certificate.id)}</b></p>`
+          :r.certError?`<p class="small muted">${esc(r.certError)}</p>`:'');
+      if(r.certificate){const rec={id:r.certificate.id,date:r.certificate.date,name:r.certificate.name,verified:true};
+        if(lang==='fr')S.fr.certs[level]=rec;else S.certs[level]=rec;save();}
+    }catch(e){$('#signResult').innerHTML=`<p>${esc(e.message)}</p>`}
+  };
+}
+
 function certs(){app.innerHTML=`<h1>${t('الشهادات','Certificates')}</h1>
 <p class="muted small"><b>${t('تنبيه:','Note:')}</b> ${t('الدرجات والتقدم هنا مُبلّغة من حساب الطالب ومحسوبة في متصفحه، وليست دليلًا رسميًا وحدها.','Grades and progress here are reported from the student account and calculated in their browser; they are not official evidence on their own.')}</p>
 <p class="muted">${t('شهادة لكل مستوى من A1 إلى C2، وبتتفتح بإتمام حقيقي بس: 72 من 90 كلمة متقنة، و80% على الأقل (48 من 60) في امتحان خروج داخلي على طراز TOEFL من 60 سؤالًا في 75 دقيقة، وإنتاج مكتوب خاص بالمستوى بالحد الأدنى لعدد الكلمات. شهادات إتمام داخلية من AK Language.','One certificate per level A1–C2, unlocked only by real completion: 72/90 mastered words, at least 80% (48/60) on a 60-question, 75-minute TOEFL-style internal exit exam, and level-specific written production meeting the minimum word count. AK Language internal certificates of completion.')}</p>
@@ -4084,6 +4142,7 @@ const first=!productionDone(l),prompt=productionPrompt(l);
 S.certProd=S.certProd||{};S.certProd[l]={promptId:prompt?prompt.id:'',prompt:prompt?(prompt.prompt||prompt.promptAr||''):'',text,words,date:today()};
 S.writing.push({date:today(),kind:'certificate production '+l,text});
 if(first)S.prod++;learn(1);save();certs()}});
+mountSigningPanel('en');
 document.querySelectorAll('[data-cert]').forEach(b=>b.onclick=()=>{const lv=b.dataset.cert,rec=certRecord(lv);$('#certBox').innerHTML=
 `<div class="cert">${certSeal}<div class="cert-body"><p class="muted">AK Language</p><h2>${t('شهادة إتمام مستوى','Certificate of Completion')} ${lv}</h2>
 <p style="font-size:1.6rem">${esc(rec.name||S.name||t('متعلم AK Language','AK Language learner'))}</p>
@@ -4252,7 +4311,7 @@ ${passed?'':`<p class="small muted">⏳ ${esc(cooldownText(lv))}</p>`}
 $('#backCerts').onclick=()=>{route='certs';render()}};
 show()}
 function progress(){app.innerHTML=`<h1>${t('تقدمي','My progress')}</h1><p class="muted small">${t('الأرقام دي تقدم مُبلّغ من حسابك ومحسوب في متصفحك، وليست دليلًا رسميًا وحدها.','These numbers are progress reported from your account and calculated in your browser; they are not official evidence on their own.')}</p>${statsHTML()}<div id="cloudPanel"></div>
-<div class="card"><h2>${t('بحث شامل','Search everything')}</h2><input id="gSearch" placeholder="${t('كلمة أو معنى أو قاعدة…','Word, meaning or grammar…')}"><div id="gOut"></div></div>
+<div class="card"><h2>${t('بحث شامل','Search everything')}</h2><input id="gSearch" aria-label="${t('بحث شامل','Search everything')}" placeholder="${t('كلمة أو معنى أو قاعدة…','Word, meaning or grammar…')}"><div id="gOut"></div></div>
 <div class="card"><h2>${t('دفتر الأخطاء','Error notebook')}</h2>
 ${S.errors.slice(-20).reverse().map(e=>`<p class="small">${esc(e.date)} — <span class="en">${esc(e.q||'')}</span> ${esc(e.note||'')}</p>`).join('')||('<p class="muted">'+t('لسه فاضي.','Still empty.')+'</p>')}</div>
 <div class="card"><h2>${t('أرشيف الكتابة والإنتاج','Writing & production archive')}</h2>
@@ -4264,8 +4323,11 @@ ${S.photo?`<button class="ghost" id="profPhotoRemove" type="button">${t('شيل 
 <label for="profName">${t('اسمك','Your name')}</label><input id="profName" maxlength="80" value="${esc(S.name||'')}" style="max-width:340px">
 <p class="muted small">${t('الاسم بيتحفظ في حسابك وبيظهر على شهادتك. الصورة على جهازك بس ومش بتتبعت لحد.','Your name is saved to your account and appears on your certificate. Your photo stays on this device only.')}</p></div>
 ${reminderHTML()}<div class="card"><h2>${t('الإعدادات والبيانات','Settings & data')}</h2>
-<label>${t('كلمات في جلسة التدريب (5–20)','Words per practice session (5–20)')}</label>
+<label for="capIn">${t('كلمات في جلسة التدريب (5–20)','Words per practice session (5–20)')}</label>
 <input id="capIn" type="number" min="5" max="20" value="${S.settings.cap||10}" style="max-width:120px">
+<label for="newPerDayIn">${t('كلمات جديدة في اليوم (1–30)','New words per day (1–30)')}</label>
+<input id="newPerDayIn" type="number" min="1" max="30" value="${S.settings.newPerDay||10}" style="max-width:120px">
+<p class="muted small">${t('التدريب بيقدم الكلمات اللي شفتها قبل كده الأول، والجديدة ما تزيدش عن الحد اليومي.','Practice puts previously seen words first; new words never exceed your daily limit.')}</p>
 <label><input id="visitOptOut" type="checkbox" style="width:auto" ${localStorage.getItem('ak_visit_optout')==='1'?'checked':''}> ${t('إيقاف عدّاد الزيارات المجهول على هذا الجهاز','Turn off the anonymous visit counter on this device')}</label>
 <p class="muted small">${t('العدّاد مجهول: بيبعت نوع الجهاز ونطاق مدة الزيارة بس لخدمة Abacus، من غير اسم أو صورة أو تقدم، لكن طلب الشبكة بيكشف عنوان IP ونوع المتصفح لمزود الخدمة. إيقافه هنا بيمنع طلبات العدّاد من هذا المتصفح.','The counter is anonymous: it sends only device type and a visit-duration range to Abacus, with no name, photo or progress, but the network request reveals IP address and browser type to the provider. Turning it off here stops counter requests from this browser.')}</p>
 <p class="row"><button class="btn ghost2" id="exportBtn">${t('تصدير تقدمي','Export my progress')}</button>
@@ -4279,7 +4341,7 @@ $('#gOut').innerHTML=hits.join('')||('<p class="muted">'+t('مفيش نتائج.
 $('#profName').oninput=e=>{S.name=e.target.value.slice(0,80);if(S.name.trim())S.regDone=true;save();renderProfile()};
 $('#profPhoto').onchange=e=>readPhoto(e.target.files[0],d=>{if(d===null)return alert(t('الصورة دي ما اتقرتش، جرّب صورة تانية.','That image could not be read; try another.'));if(d){S.photo=d;save();render()}});
 const ppr=$('#profPhotoRemove');if(ppr)ppr.onclick=()=>{S.photo='';save();render()};
-bindReminder();const vo=$('#visitOptOut');if(vo)vo.onchange=e=>{try{e.target.checked?localStorage.setItem('ak_visit_optout','1'):localStorage.removeItem('ak_visit_optout')}catch(err){}};$('#capIn').onchange=e=>{S.settings.cap=Math.min(20,Math.max(5,+e.target.value||10));save()};
+bindReminder();const vo=$('#visitOptOut');if(vo)vo.onchange=e=>{try{e.target.checked?localStorage.setItem('ak_visit_optout','1'):localStorage.removeItem('ak_visit_optout')}catch(err){}};$('#capIn').onchange=e=>{S.settings.cap=Math.min(20,Math.max(5,+e.target.value||10));e.target.value=S.settings.cap;save()};$('#newPerDayIn').onchange=e=>{S.settings.newPerDay=Math.min(30,Math.max(1,+e.target.value||10));e.target.value=S.settings.newPerDay;save()};
 $('#exportBtn').onclick=()=>{if(!confirm(t('ملف التصدير فيه اسمك وصورتك وتقدمك ونصوص كتابتك وأخطائك ونطقك. احتفظ بيه في مكان آمن وما تبعتوش لحد ما تعرفوش. تكمل التصدير؟','The export file contains your name, photo, progress, writing, errors and speaking text. Keep it somewhere safe and do not send it to people you do not know. Continue?')))return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='ak-language-progress.json';a.click()};
 $('#importIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  if(f.size>1000000){alert(t('ملف الاستيراد كبير قوي. الحد الأقصى 1 ميجابايت.','Import file is too large. Maximum is 1 MB.'));return}
@@ -5273,10 +5335,10 @@ function frLessons(){frLevel=frLevel||S.fr.level||'A1';const f=F();
  const tabs=[['words','كلمات'],['grammar','قواعد'],['reading','قراءة'],['listening','استماع'],['conversation','محادثة'],['writing','كتابة']];
  let body='';
  if(frTab==='words'){const ws=f.words.filter(w=>w.level===frLevel);
-  body=`<p class="muted">اتقن 40 من ${ws.length} كلمة في المستوى للشهادة. اضغط «أتقنتها» بعد ما تعرف معناها ونطقها.</p>`+ws.map(w=>`<div class="card"><p><b class="en" style="font-size:1.3rem">${esc(w.word)}</b> <span class="muted">${esc(w.pron||'')}</span>
+  body=`<p class="muted">اتقن 40 من ${ws.length} كلمة في المستوى للشهادة. الإتقان بيزيد بإجابات صحيحة في اختبار الكلمة، مش بزر ذاتي.</p>`+ws.map(w=>`<div class="card"><p><b class="en" style="font-size:1.3rem">${esc(w.word)}</b> <span class="muted">${esc(w.pron||'')}</span>
    <button class="ghost" data-sayfr="${esc(w.word)}">نطق</button></p><p>${esc(w.meaning)} ${w.gender?'· '+esc(w.gender):''} ${w.pos?'· '+esc(w.pos):''}</p>
    <p class="en">${esc(w.example||'')}</p><p class="muted">${esc(w.exampleAr||'')}</p>
-   <button class="btn ghost2" data-master="${esc(w.word)}">${S.fr.words[w.word]&&S.fr.words[w.word].mastered?'متقنة ✓':'أتقنتها'}</button></div>`).join('')}
+   <button class="btn ghost2" data-master="${esc(w.word)}">${S.fr.words[w.word]&&S.fr.words[w.word].mastered?'متقنة ✓ — اختبرني تاني':'اختبرني في الكلمة'}${S.fr.words[w.word]&&!S.fr.words[w.word].mastered?' ('+(S.fr.words[w.word].stage||0)+'/3)':''}</button></div>`).join('')}
  else if(frTab==='grammar'){body=f.grammar.filter(g=>g.level===frLevel).map(g=>`<div class="card"><h3>${esc(g.title)}</h3><p>${esc(g.explain)}</p><p><b>الشكل:</b> <span class="en">${esc(g.form||'')}</span></p>
    ${(g.examples||[]).map(e=>`<p class="en">${esc(e.fr)} <button class="ghost" data-sayfr="${esc(e.fr)}">نطق</button></p><p class="muted">${esc(e.ar)}</p>`).join('')}
    <p class="muted">خطأ شائع: ${esc(g.mistake||'')}</p>
@@ -5292,7 +5354,10 @@ function frLessons(){frLevel=frLevel||S.fr.level||'A1';const f=F();
  document.querySelectorAll('[data-frlv]').forEach(b=>b.onclick=()=>{frLevel=b.dataset.frlv;render()});
  document.querySelectorAll('[data-frtab]').forEach(b=>b.onclick=()=>{frTab=b.dataset.frtab;render()});
  document.querySelectorAll('[data-sayfr]').forEach(b=>b.onclick=()=>speakFr(b.dataset.sayfr));
- document.querySelectorAll('[data-master]').forEach(b=>b.onclick=()=>{const w=b.dataset.master;S.fr.words[w]={stage:3,mastered:true};S.fr.answers++;save();render()});
+ document.querySelectorAll('[data-master]').forEach(b=>b.onclick=()=>{const word=b.dataset.master,w=f.words.find(x=>x.word===word);if(!w)return;
+ const options=[w.meaning,...shuffle(f.words.filter(x=>x.level===w.level&&x.word!==w.word&&x.meaning!==w.meaning)).slice(0,3).map(x=>x.meaning)];
+ frQuiz([{level:w.level,q:'معنى '+w.word+'؟',options,answer:w.meaning,why:w.example}],'اختبار كلمة فرنساوي',score=>{const old=S.fr.words[word]||{stage:0,mastered:false};const stage=score.correct?Math.min(3,(old.stage||0)+1):Math.max(0,(old.stage||0)-1);
+  S.fr.words[word]={stage,mastered:stage>=3};S.fr.answers++;save();route='lessons';render()})});
  document.querySelectorAll('[data-gq]').forEach(b=>b.onclick=()=>{const g=f.grammar.find(x=>x.id===b.dataset.gq);markOptions(b.parentElement,b);
    const el=document.getElementById('why-'+g.id);if(el)el.innerHTML=explainHTML({chosen:b.textContent,correct:g.quiz.answer,ok:b.dataset.ok==='true',meta:{explain:g.quiz.why||g.explain}});S.fr.answers++;save()});
  document.querySelectorAll('[data-savewrite]').forEach(b=>b.onclick=()=>{const ta=document.querySelector(`[data-frwrite="${b.dataset.savewrite}"]`);const txt=ta?ta.value:'';const words=(txt.match(/[A-Za-zÀ-ÿ']+/g)||[]).length;
@@ -5327,9 +5392,10 @@ function frAssistantUI(){app.innerHTML=`<h1>مساعد الفرنساوي</h1><p
   const b=$('#frAsSay');if(b)b.onclick=()=>speakFr(r.text)}}
 function frCerts(){app.innerHTML=`<h1>شهادات الفرنساوي</h1>
 <p class="muted">شهادة إتمام داخلية من AK Language — مرحلة أولى. بتتفتح بـ40 كلمة متقنة + 80% في اختبار خروج 30 سؤالًا + إنتاج 40 كلمة. الدرجات مُبلّغة من حساب الطالب وليست دليلًا رسميًا وحدها.</p>
-${LEVELS.map(lv=>{const m=frMastered(lv),best=S.fr.exitBest[lv]||0,prod=(S.fr.prod[lv]||{}).words||0,ok=m>=40&&best>=80&&prod>=40;
+${LEVELS.map(lv=>{const m=frMastered(lv),best=S.fr.exitBest[lv]||0,prodRec=S.fr.prod[lv]||{},prod=prodRec.words||0,prodOk=prodRec.text?productionQuality(prodRec.text.replace(/[À-ÿ]/g,'a'),40).ok:prod>=40,ok=m>=40&&best>=80&&prodOk;
  return `<div class="card"><h3>Français ${lv}</h3><p>كلمات متقنة ${m}/40 · أفضل خروج ${best}% · إنتاج ${prod}/40 كلمة</p>
- ${S.fr.certs[lv]?`<p><b>شهادة داخلية</b> · ${esc(S.fr.certs[lv].id)} · ${esc(S.fr.certs[lv].date)} · ${esc(S.name||'')}</p>`:ok?`<button class="btn" data-frcert="${lv}">اصدر الشهادة الداخلية</button>`:`<button class="btn ghost2" data-frexit="${lv}">اختبار خروج 30 سؤالًا</button>`}</div>`}).join('')}`;
+ ${S.fr.certs[lv]?`<p><b>شهادة داخلية</b> · ${esc(S.fr.certs[lv].id)} · ${esc(S.fr.certs[lv].date)} · ${esc(S.fr.certs[lv].name||S.name||'')}</p>`:ok?`<button class="btn" data-frcert="${lv}">اصدر الشهادة الداخلية</button>`:`<button class="btn ghost2" data-frexit="${lv}">اختبار خروج 30 سؤالًا</button>`}</div>`}).join('')}`;
+ mountSigningPanel('fr');
  document.querySelectorAll('[data-frexit]').forEach(b=>b.onclick=()=>{const lv=b.dataset.frexit;
   const pool=[...F().placement.filter(q=>q.level===lv),...F().grammar.filter(g=>g.level===lv&&g.quiz).map(g=>({level:lv,q:g.quiz.q,options:g.quiz.options,answer:g.quiz.answer,why:g.quiz.why})),
    ...F().words.filter(w=>w.level===lv).slice(0,20).map(w=>({level:lv,q:'معنى '+w.word+'؟',options:[w.meaning,...shuffle(F().words.filter(x=>x.level===lv&&x.word!==w.word)).slice(0,3).map(x=>x.meaning)],answer:w.meaning,why:w.example}))];
@@ -5340,7 +5406,7 @@ ${LEVELS.map(lv=>{const m=frMastered(lv),best=S.fr.exitBest[lv]||0,prod=(S.fr.pr
  document.querySelectorAll('[data-frcert]').forEach(b=>b.onclick=()=>{const lv=b.dataset.frcert,date=today();
   const raw=[lv,date,S.name||'',frMastered(lv),S.fr.exitBest[lv]||0].join('|');let h=0x811c9dc5;
   for(let i=0;i<raw.length;i++){h^=raw.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}
-  S.fr.certs[lv]={date,id:'AK-FR-'+lv+'-'+date.replaceAll('-','')+'-'+h.toString(36).toUpperCase().padStart(6,'0').slice(-6)};save();render()})}
+  S.fr.certs[lv]={date,name:(S.name||'').slice(0,80),id:'AK-FR-'+lv+'-'+date.replaceAll('-','')+'-'+h.toString(36).toUpperCase().padStart(6,'0').slice(-6)};save();render()})}
 function frProgress(){app.innerHTML=`<h1>تقدمي — Français</h1>
 <div class="stats"><div><b>${S.fr.level||'—'}</b>مستوى فرنساوي</div><div><b>${S.fr.answers}</b>إجابات</div><div><b>${Object.values(S.fr.words).filter(w=>w.mastered).length}</b>كلمة متقنة</div><div><b>${Object.keys(S.fr.certs).length}</b>شهادة داخلية</div></div>
 <p class="muted">تقدم الإنجليزي محفوظ منفصل: مستوى ${S.level||'—'} و${S.answers} إجابة. بدّل من English فوق.</p>
@@ -5350,7 +5416,7 @@ function frRender(r){({home:frHome,lessons:frLessons,review:frLessons,translator
 window.AKFrench={render:frRender,translate:frTranslate,assistant:frAssistant,verbs:FR_VERBS};
 })();
 
-fetch('content.json?v=20261229-2').then(r=>{if(!r.ok)throw 0;return r.json()}).then(c=>{C=c;render()}).catch(()=>{app.innerHTML='<section class="register-wrap"><div class="card register-card"><h1>تعذر تحميل المحتوى</h1><p class="muted">اتأكد من النت وجرّب تاني. تقدمك المحفوظ ما اتمسش.</p><button class="btn" id="reloadContent" type="button">إعادة المحاولة</button></div></section>';const b=$('#reloadContent');if(b)b.onclick=()=>location.reload()});
+fetch('content.json?v=20261229-3').then(r=>{if(!r.ok)throw 0;return r.json()}).then(c=>{C=c;render()}).catch(()=>{app.innerHTML='<section class="register-wrap"><div class="card register-card"><h1>تعذر تحميل المحتوى</h1><p class="muted">اتأكد من النت وجرّب تاني. تقدمك المحفوظ ما اتمسش.</p><button class="btn" id="reloadContent" type="button">إعادة المحاولة</button></div></section>';const b=$('#reloadContent');if(b)b.onclick=()=>location.reload()});
 
 /* Owner device: Ahmed opens the private owner link once per device/browser;
    only its SHA-256 hash is in the code, and his own visits are not counted.

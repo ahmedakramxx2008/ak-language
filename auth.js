@@ -93,7 +93,7 @@ function mergeState(local,cloud,sanitize){
     const stage=Math.max(x.stage||0,y.stage||0);
     r.words[k]={stage,box:Math.max(x.box||0,y.box||0),
       due:[x.due,y.due].filter(Boolean).sort().pop()||'',
-      lastDay:[x.lastDay,y.lastDay].filter(Boolean).sort().pop()||'',
+      lastDay:[x.lastDay,y.lastDay].filter(Boolean).sort().pop()||'',firstDay:[x.firstDay,y.firstDay].filter(Boolean).sort()[0]||'',
       prodDays,mastered:stage>=3&&prodDays.length>=2};
   }
   const union=(x,y,key)=>{const m=new Map();[...(y||[]),...(x||[])].forEach(i=>m.set(key(i),i));return[...m.values()]};
@@ -156,7 +156,12 @@ const validClassCode=c=>/^[A-HJ-NP-Z2-9]{8}$/.test(String(c||'').trim().toUpperC
 // (created before teacherStatus existed) keep working until owner review.
 const isApprovedTeacher=pr=>!!pr&&pr.role==='teacher'&&(!pr.teacherStatus||pr.teacherStatus==='approved');
 const isTeacherPending=pr=>!!pr&&pr.role!=='teacher'&&pr.requestedRole==='teacher'&&pr.teacherStatus==='pending';
-window.AKCloudPure={mergeState,summaryOf,cloudState,authErrorAr,validClassCode,isApprovedTeacher,isTeacherPending};
+const isLegacyTeacher=pr=>!!pr&&pr.role==='teacher'&&!pr.teacherStatus;
+const joinDelaySeconds=failures=>[20,60,180,600,1800][Math.min(Math.max((+failures||1)-1,0),4)];
+const PHOTO_RE=/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+const scopedPhoto=scope=>{try{const v=localStorage.getItem('ak_photo_v1:'+scope);return v&&v.length<=400000&&PHOTO_RE.test(v)?v:''}catch(e){return''}};
+const storeScopedPhoto=(scope,photo)=>{try{if(photo)localStorage.setItem('ak_photo_v1:'+scope,photo);else localStorage.removeItem('ak_photo_v1:'+scope)}catch(e){}};
+window.AKCloudPure={mergeState,summaryOf,cloudState,authErrorAr,validClassCode,isApprovedTeacher,isTeacherPending,isLegacyTeacher,joinDelaySeconds};
 
 async function loadFirebase(){
   const [appMod,authMod,fsMod]=await Promise.all([
@@ -333,7 +338,7 @@ async function hydrateOnce(uid,epoch){
     merged=mergeState(local,cloud,b.sanitize);
   }
   merged.name=profile.name||merged.name||user.displayName||'';
-  merged.photo=localOwner===user.uid||!localOwner?(local.photo||''):'';
+  merged.photo=scopedPhoto(user.uid)||((localOwner===user.uid||!localOwner)?(local.photo||''): '');
   merged.regDone=true;
   b.set(merged);b.saveLocal();
   // Confirm cloud save before tagging the cache as this account's.
@@ -341,7 +346,7 @@ async function hydrateOnce(uid,epoch){
     summary:summaryOf(merged),stateJson:cloudState(merged),
     stateUpdatedAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
   if(!stillCurrent())return;
-  localStorage.setItem(OWNER_KEY,uid);
+  localStorage.setItem(OWNER_KEY,uid);storeScopedPhoto(uid,merged.photo);
   hydratedUid=uid;setSyncState('ok');
   await refreshMemberships();
   if(!stillCurrent()){profile=null;hydratedUid=null}
@@ -395,6 +400,7 @@ async function signOut(){
   authEpoch++;
   await syncNow().catch(()=>{});
   hydratedUid=null;profile=null;myMemberships=[];myClasses=[];classMembers={};
+  try{const b=bridge();if(b){if(user&&b.get().photo)storeScopedPhoto(user.uid,b.get().photo);b.set({...b.get(),photo:''});b.saveLocal()}}catch(e){}
   await fb.A.signOut(fb.auth).catch(()=>{});
 }
 function makeCode(){
@@ -412,18 +418,18 @@ function mount(){
     <p><button class="btn ghost2" id="ownerUnmark">${t('إلغاء علامة الجهاز والعودة لتسجيل الدخول','Remove device mark and return to sign-in')}</button></p></div>`;
     document.getElementById('ownerUnmark').onclick=()=>{
       try{localStorage.removeItem('ak_owner_device')}catch(e){}
-      ownerMode=false;clearTimeout(syncTimer);
+      ownerMode=false;clearTimeout(syncTimer);try{const b=bridge();if(b){if(b.get().photo)storeScopedPhoto('owner',b.get().photo);b.set({...b.get(),photo:''});b.saveLocal()}}catch(e){}
       if(!firebaseStarted){ready=false;startFirebase()}
       rerender();
     };
     return;
   }
-  const S=bridge().get(),isTeacher=isApprovedTeacher(profile),teacherPending=isTeacherPending(profile);
+  const S=bridge().get(),isTeacher=isApprovedTeacher(profile),teacherPending=isTeacherPending(profile),legacyTeacher=isLegacyTeacher(profile);
   const statusAr=s=>({pending:t('في انتظار موافقة المعلم','Waiting for teacher approval'),
     approved:t('مقبول في الفصل','Approved in class'),
     rejected:t('مرفوض','Rejected')}[s]||s);
   let html=`<div class="card"><h2>${t('حسابي','My account')}</h2>
-  <p>${esc(profile.name||S.name)} · <span dir="ltr">${esc(user.email||'')}</span> · ${isTeacher?t('معلم معتمد','Approved teacher'):teacherPending?t('طالب · طلب معلم قيد الاعتماد','Student · teacher request pending approval'):t('طالب','Student')}</p>
+  <p>${esc(profile.name||S.name)} · <span dir="ltr">${esc(user.email||'')}</span> · ${legacyTeacher?t('معلم معتمد — حساب قديم يحتاج مراجعة إدارة','Approved teacher — legacy account needing admin review'):isTeacher?t('معلم معتمد','Approved teacher'):teacherPending?t('طالب · طلب معلم قيد الاعتماد','Student · teacher request pending approval'):t('طالب','Student')}</p>
   <p class="muted small">${t('تقدمك محفوظ في حسابك وبيتزامن تلقائيًا. صورتك على جهازك بس ومش بتتبعت للمعلم.','Your progress is saved to your account and syncs automatically. Your photo stays on your device and is not sent to the teacher.')}</p>
   <p id="syncStatus" class="muted small" role="status">${esc(syncStatusText())}</p>
   <p><button class="btn ghost2" id="cloudOut">${t('تسجيل الخروج','Sign out')}</button></p>
@@ -438,10 +444,10 @@ function mount(){
     ${myMemberships.length?myMemberships.map(m=>`<p><b>${esc(m.className||'')}</b> — ${esc(statusAr(m.status))}</p>`).join('')
       :`<p class="muted">${t('لسه مش منضم لفصل. لو معلمك اداك كود فصل، دخّله هنا.','You have not joined a class yet. If your teacher gave you a class code, enter it here.')}</p>`}
     <label for="joinCode">${t('كود الفصل','Class code')}</label>
-    <p class="row"><input id="joinCode" maxlength="8" dir="ltr" style="max-width:200px;text-transform:uppercase">
+    <p class="row"><input id="joinCode" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" style="max-width:200px;text-transform:uppercase">
     <button class="btn" id="joinBtn">${t('اطلب الانضمام','Request to join')}</button></p></div>`;
   }else{
-    html+=`<div class="card"><h2>${t('لوحة المعلم','Teacher dashboard')}</h2>
+    html+=`<div class="card"><h2>${t('لوحة المعلم','Teacher dashboard')}</h2>${legacyTeacher?`<p class="muted small"><b>${t('حساب معلم قديم:','Legacy teacher account:')}</b> ${t('صلاحيتك شغالة عشان ما نكسرش حسابات معتمدة قبل نظام الاعتماد، لكن إدارة AK Language لازم تراجع الحساب وتثبت teacherStatus=approved أو تلغي الصلاحية من Firebase Console.','Your access still works so pre-approval accounts are not broken, but AK Language admin must review it and set teacherStatus=approved or revoke access in Firebase Console.')}</p>`:''}
     <p class="muted small"><b>${t('تنبيه مهم:','Important:')}</b> ${t('الأرقام اللي تحت تقدم مُبلّغ من حساب الطالب — ليس دليلًا رسميًا وحده. التقدم بيتحسب في متصفح الطالب، فما تعتمدش عليه لوحده في قرارات رسمية أو شهادات من غير تحقق إضافي.','The numbers below are progress reported from the student account — not official evidence on their own. Progress is calculated in the student browser, so do not rely on it alone for official decisions or certificates without additional verification.')}</p>
     <label for="className">${t('اسم فصل جديد','New class name')}</label>
     <p class="row"><input id="className" maxlength="80" style="max-width:320px">
@@ -493,8 +499,10 @@ function mount(){
   if(joinBtn)joinBtn.onclick=async()=>{
     const code=document.getElementById('joinCode').value.trim().toUpperCase();
     if(!validClassCode(code)){msg('cloudMsg',t('كود الفصل 8 حروف وأرقام. اتأكد منه من معلمك.','A class code is 8 letters/digits. Check it with your teacher.'));return}
-    const waitJoin=cooldown('join',20);
-    if(waitJoin){msg('cloudMsg',t(`استنى ${waitJoin} ثانية قبل محاولة انضمام تانية.`,`Wait ${waitJoin} seconds before another join attempt.`));return}
+    const joinState=(()=>{try{return JSON.parse(localStorage.getItem('ak_cooldown_join')||'{}')}catch(e){return{}}})();
+    const waitJoin=Math.max(0,Math.ceil(((+joinState.until||0)-Date.now())/1000));
+    if(waitJoin){msg('cloudMsg',t(`محاولات كود غلط كتير. استنى ${waitJoin} ثانية قبل محاولة انضمام تانية.`,`Too many wrong code attempts. Wait ${waitJoin} seconds before another join attempt.`));return}
+    try{localStorage.setItem('ak_cooldown_join',JSON.stringify({count:+joinState.count||0,until:Date.now()+20000}))}catch(e){}
     joinBtn.disabled=true;
     try{
       const {doc,getDoc,setDoc,updateDoc,serverTimestamp}=fb.F;
@@ -509,18 +517,20 @@ function mount(){
           const S3=bridge().get();
           await updateDoc(doc(fb.db,'memberships',mid),{status:'pending',
             studentName:S3.name||profile.name||'',summary:summaryOf(S3),updatedAt:serverTimestamp()});
-          await refreshMemberships();mount();
+          try{localStorage.removeItem('ak_cooldown_join')}catch(e){}await refreshMemberships();mount();
           msg('cloudMsg',t('اتبعت طلب انضمام جديد. استنى موافقة المعلم.','A new join request was sent. Wait for teacher approval.'),true);return}
-        msg('cloudMsg',t('انت طلبت الانضمام للفصل ده قبل كده، وحالتك: ','You already requested this class. Status: ')+statusAr(existing.data().status),true);return}
+        try{localStorage.removeItem('ak_cooldown_join')}catch(e){}msg('cloudMsg',t('انت طلبت الانضمام للفصل ده قبل كده، وحالتك: ','You already requested this class. Status: ')+statusAr(existing.data().status),true);return}
       const S2=bridge().get();
       await setDoc(doc(fb.db,'memberships',mid),{
         classId:cd.classId,className:cd.className||'',code,teacherUid:cd.teacherUid,
         studentUid:user.uid,studentName:S2.name||profile.name||'',studentEmail:user.email||'',
         status:'pending',summary:summaryOf(S2),
         createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
-      await refreshMemberships();mount();
+      try{localStorage.removeItem('ak_cooldown_join')}catch(e){}await refreshMemberships();mount();
       msg('cloudMsg',t('اتبعت طلب الانضمام. استنى موافقة المعلم.','Join request sent. Wait for your teacher to approve.'),true);
     }catch(err){
+      if(err&&err.code==='class-not-found'){const failures=(+joinState.count||0)+1;
+        try{localStorage.setItem('ak_cooldown_join',JSON.stringify({count:failures,until:Date.now()+joinDelaySeconds(failures)*1000}))}catch(e){}}
       msg('cloudMsg',err&&err.code==='class-not-found'
         ?t('كود الفصل ده مش موجود. اتأكد من الحروف والأرقام.','That class code does not exist. Check the letters and digits.')
         :authErrorAr(err&&err.code));
@@ -575,7 +585,7 @@ function mount(){
       await refreshMemberships();mount();
     }catch(err){msg('cloudMsg',authErrorAr(err&&err.code))}});
 }
-window.AKCloud={canEnter,gate,mount,schedule,syncNow,signOut,get ownerMode(){return ownerMode},
+window.AKCloud={canEnter,gate,mount,schedule,syncNow,signOut,idToken:async()=>user?user.getIdToken():'',get ownerMode(){return ownerMode},
   get user(){return user},get profile(){return profile}};
 
 function startFirebase(){
