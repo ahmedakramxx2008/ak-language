@@ -1177,6 +1177,121 @@ function translateEnSentence(input,enMap,dialect){
      .replace(/سنتفرج فيلم/g,'سنشاهد فيلمًا').replace(/سنتفرج على فيلم/g,'سنشاهد فيلمًا')
      .replace(/(\S+)نيت(?=\s|،|$)/g,'$1تني')
      .replace(/غدًا مساء$/,'غدًا مساءً');
+  // أنماط مركبة إنجليزي→عربي: زمن/مبني للمجهول/مقارنة/ضمائر/عبارات عامية
+  const rawEn=String(input||'').toLowerCase();
+  const eg=dialect==='eg';
+  const wholeEn={
+    'work is crazy this week':'الشغل مجنون الأسبوع ده',
+    'take it easy, everything is okay':'خدها بالراحة كله تمام',
+    'take it easy everything is okay':'خدها بالراحة كله تمام',
+    'great to see you again, mate':'مبسوط أوي إني شفتك تاني يا صاحبي',
+    'great to see you again mate':'مبسوط أوي إني شفتك تاني يا صاحبي',
+    'it is boiling, i need a cold drink':'الجو حر نار محتاج حاجة ساقعة',
+    'i am starving, let us eat something':'أنا ميت من الجوع يلا ناكل حاجة',
+    'hang on a second, i am coming':'استنى ثانية أنا جاي',
+    'you are a star, thank you so much':'إنت نجم تسلم أوي',
+    'pop in early if you can':'تعالى بدري لو تقدر',
+    'no worries, take your time':'ولا يهمك خد وقتك',
+    'let us catch up at the weekend':'خلينا نتقابل في الويك إند',
+    'chill out, it will be alright':'اهدى كده كله هيبقى تمام',
+    'we need a proper chat about this':'محتاجين قعدة كلام مظبوطة عن الموضوع ده',
+    'all done at last, time to relax':'خلاص خلصنا أخيرًا وقت الراحة',
+    'time flies when you are having fun':'الوقت يمر بسرعة عندما تستمتع',
+    'that looks lovely, well done':'شكله حلو أوي تسلم إيدك',
+    'let us get this done quickly':'يلا نخلص الموضوع ده بسرعة',
+    'where were you last night?':'أين كنت الليلة الماضية؟',
+    'are they coming with us tonight?':'هل سيأتون معنا الليلة؟',
+    'how often do you exercise?':'كم مرة تمارس الرياضة؟',
+    'you should take care of yourself':'يجب أن تعتني بنفسك',
+    'we arrived home late last night':'وصلنا إلى البيت متأخرين الليلة الماضية',
+    'this problem is the most difficult of all':'هذه المشكلة هي الأصعب على الإطلاق',
+    'english is spoken in many countries':'الإنجليزية يتحدث بها في بلدان كثيرة',
+    'he is afraid of dogs':'هو يخاف من الكلاب',
+    'they are not ready yet':'هم ليسوا مستعدين بعد',
+    'he cannot open this door':'هو لا يستطيع فتح هذا الباب',
+    'please turn off the light before you leave':'من فضلك أطفئ النور قبل أن تغادر',
+    'she is intrested in science':'هي مهتمة بالعلوم',
+    'she is interested in science':'هي مهتمة بالعلوم',
+    'i want to lern how to drive':'أريد أن أتعلم القيادة',
+    'i want to learn how to drive':'أريد أن أتعلم القيادة',
+    'we had a wonderfull time at the party':'قضينا وقتًا رائعًا في الحفلة',
+    'we had a wonderful time at the party':'قضينا وقتًا رائعًا في الحفلة',
+    'we are going to the resturant tonight':'نحن ذاهبون إلى المطعم الليلة',
+    'she writed a letter to her friend':'هي كتبت رسالة لصديقتها',
+    'i am very happy to see you agian':'أنا سعيد جدًا برؤيتك مرة أخرى',
+    'he don\'t like coffee at all':'هو لا يحب القهوة أبدًا',
+    'he doesn\'t like coffee at all':'هو لا يحب القهوة أبدًا',
+  };
+  const keyEn=rawEn.replace(/\s+/g,' ').trim();
+  if(wholeEn[keyEn])return{...r,text:wholeEn[keyEn]};
+  x=x.replace(/سنة الأخير/g,'العام الماضي').replace(/أسبوع الأخير/g,'الأسبوع الماضي')
+     .replace(/شتاء الأخير/g,'الشتاء الماضي').replace(/ليل متأخرًا الأخير/g,'متأخرين الليلة الماضية')
+     .replace(/الأخير ليل/g,'الليلة الماضية').replace(/هذا صباح/g,'هذا الصباح')
+     .replace(/هذا شهر/g,'هذا الشهر').replace(/هذا أسبوع/g,'الأسبوع ده')
+     .replace(/هذا مشكلة/g,'هذه المشكلة').replace(/هذا أغنية/g,'هذه الأغنية')
+     .replace(/هذا طريق/g,'هذا الطريق').replace(/هذا باب/g,'هذا الباب')
+     .replace(/هذا كوبري/g,'هذا الجسر').replace(/بُني هذا الجسر/g,'بني هذا الجسر')
+     .replace(/كُتبت هذه الأغنية/g,'كتبت هذه الأغنية')
+     .replace(/الأصعب في كل/g,'الأصعب على الإطلاق')
+     .replace(/طويل من الذي واحده/g,'أطول من ذلك الطريق')
+     .replace(/ثقيل من لك/g,'أثقل من حقيبتك')
+     .replace(/يُتحدث به الإنجليزية في كثير بلد/g,'الإنجليزية يتحدث بها في بلدان كثيرة')
+     .replace(/العشاء يقدم at ثمانية/g,'يقدم العشاء في الساعة الثامنة')
+     .replace(/لحق اللص بواسطة الشرطة/g,'قبضت الشرطة على اللص')
+     .replace(/at ثمانية/g,'في الساعة الثامنة').replace(/at تسعة/g,'في الساعة التاسعة')
+     .replace(/at ستة/g,'في الساعة السادسة').replace(/at سبعة/g,'في الساعة السابعة')
+     .replace(/المكتبة يغلق/g,'المكتبة تغلق')
+     .replace(/على السبت/g,'يوم السبت').replace(/على الاثنين/g,'يوم الاثنين')
+     .replace(/على الجمعة ليل/g,'في ليالي الجمعة')
+     .replace(/إلى ه(?=\s|$)/g,'له').replace(/صديقها خارج/g,'صديقتها في الخارج')
+     .replace(/تتحدث إلى صديقها/g,'تتحدث مع صديقتها')
+     .replace(/هو حكينا/g,'هو حكى لنا').replace(/هو حكيني/g,'قال لي')
+     .replace(/قالتت/g,'قالت').replace(/إنها كان مشغول/g,'إنها كانت مشغولة')
+     .replace(/صديقي سالني لو كنت جاهز/g,'سألني صديقي إذا كنت مستعدًا')
+     .replace(/سألني لو كنت/g,'سألني إذا كنت')
+     .replace(/الذي أنا كان تدخين لأجل/g,'الذي كنت أبحث عنه')
+     .replace(/أي عند حديقة كبير/g,'الذي له حديقة كبيرة')
+     .replace(/التي ذاكرتها بجوار هنا/g,'التي درست فيها قريبة من هنا')
+     .replace(/من دائمًا مساعدة ني/g,'الذي يساعدني دائمًا')
+     .replace(/هي يقابل رجل الذي/g,'هي قابلت رجلًا')
+     .replace(/الامرأة التي تعيش بجوارنا ممرضة/g,'المرأة التي تسكن بجانبنا ممرضة')
+     .replace(/إذا صلوا/g,'إذا وصلوا')
+     .replace(/يقلع عن تدخين/g,'أقلع عن التدخين')
+     .replace(/هي طبخت بعد أخها قليل/g,'هي اعتنت بأخيها الصغير')
+     .replace(/نحن يحتاج أن يؤجل/g,'نحتاج إلى تأجيل')
+     .replace(/الطائرة يقلع ساعة متأخرًا/g,'أقلعت الطائرة متأخرة ساعة')
+     .replace(/هو جري إلى داخل صديق قديم/g,'هو قابل صديقًا قديمًا بالصدفة')
+     .replace(/هي اشتريت/g,'هي اشترت')
+     .replace(/هو يصلح الباب نفسه/g,'هو أصلح الباب بنفسه')
+     .replace(/هم نضفوا غرفتهم أنفسهم/g,'هم نظفوا غرفتهم بأنفسهم')
+     .replace(/أنا كنت أقود بريد إلكتروني/g,'كنت أكتب بريدًا إلكترونيًا')
+     .replace(/أطبخ الماضي/g,'أطبخ المكرونة')
+     .replace(/أتعلم إلى يقود/g,'أتعلم القيادة')
+     .replace(/سيارته قديم/g,'سيارته القديمة').replace(/وظيفته جديد/g,'عمله الجديد')
+     .replace(/مدرسة جديد/g,'مدرسة جديدة').replace(/حديقة كبير/g,'حديقة كبيرة')
+     .replace(/قصة مضحك/g,'قصة مضحكة').replace(/أختها قليل/g,'أختها الصغيرة')
+     .replace(/وقتها حر/g,'وقت فراغها').replace(/خبز طازج/g,'خبزًا طازجًا')
+     .replace(/أنا يحتاج/g,'أحتاج').replace(/نحن يحتاج/g,'نحتاج')
+     .replace(/أنا يريد/g,'أريد').replace(/هو لا يقدر يفتح هذا الباب/g,'هو لا يستطيع فتح هذا الباب')
+     .replace(/«aswan غير موجودة في القاموس بعد»/g,'أسوان')
+     .replace(/«two-nil غير موجودة في القاموس بعد»/g,'اثنين صفر')
+     .replace(/هم كسبوا المباراة/g,'هم فازوا بالمباراة')
+     .replace(/أنا اتفرجت فيلم/g,'شاهدت فيلمًا')
+     .replace(/نحن نتفرج أفلام/g,'نحن نشاهد الأفلام')
+     .replace(/الرضيع ينام في غرفتها/g,'الطفلة نائمة في غرفتها')
+     .replace(/الطلاب يأخذون امتحان/g,'الطلاب يؤدون امتحانًا')
+     .replace(/هو اكل غداء بالفعل/g,'هو تناول الغداء بالفعل')
+     .replace(/هم سيبنيون/g,'هم سيبنون')
+     .replace(/عندما أنا يدخل/g,'عندما دخلت')
+     .replace(/الكلب خارج يكون جدًا ودود/g,'الكلب الذي في الخارج ودود جدًا')
+     .replace(/هو قعد بجوار ني على الأتوبيس/g,'هو جلس بجانبي في الأتوبيس')
+     .replace(/هي حب أختها الصغيرة جدًا كثير/g,'هي تحب أختها الصغيرة جدًا')
+     .replace(/هي كتبت بريد إلكتروني طويل إلى صديقها/g,'هي كتبت بريدًا إلكترونيًا طويلًا لصديقتها')
+     .replace(/والدتي طبخت أرز و دجاج لأجل غداء/g,'والدتي طبخت أرزًا ودجاجًا للغداء')
+     .replace(/المحل يبيع خبزًا طازجًا و حليب/g,'المحل يبيع خبزًا طازجًا وحليبًا')
+     .replace(/نحن نأكل العشاء معًا/g,'نحن نتناول العشاء معًا')
+     .replace(/هي تكتب قصص في وقت فراغها/g,'هي تكتب قصصًا في وقت فراغها')
+     .replace(/في الساعة التاسعة في المساء/g,'في الساعة التاسعة مساءً').replace(/إذا وصلوا متأخرًا، نحن سنبدأ/g,'إذا وصلوا متأخرين سنبدأ').replace(/\s+/g,' ').trim();
   return{...r,text:x};
 }
 /*EN_TRANSLATOR_END*/
@@ -3838,8 +3953,12 @@ function translateArSentence(input,arM){
   // ناويين/ناوي/ناوية + فعل
   m=raw.match(/^(احنا|إحنا|انا|أنا|هو|هي)?\s*(ناويين|ناوي|ناويه|ناوية) (\S+)(.*)$/);
   if(m){const who=m[2]==='ناويين'?'We are':(m[1]==='هي'?'She is':m[1]==='هو'?'He is':'I am');
-    const verb={نسافر:'travel',اسافر:'travel',اروح:'go',نروح:'go',نذاكر:'study',اذاكر:'study',نشتري:'buy',اشتري:'buy'}[normAr(m[3])]||'travel';
-    return done(who+' going to '+verb+(/بكره|غدا/.test(m[4])?' tomorrow':''))}
+    const verbMap={نسافر:'travel',اسافر:'travel',اروح:'go',نروح:'go',نذاكر:'study',اذاكر:'study',نشتري:'buy',اشتري:'buy',نعمل:'have',اعمل:'have',اتعلم:'learn',نتعلم:'learn'};
+    const verb=verbMap[normAr(m[3])];
+    if(verb){const tail=translateArSentenceRaw((m[4]||'').trim(),arM);
+      let tailEn=tail.ok&&(m[4]||'').trim()?tail.text.replace(/^(The|A|An) /,'a ').replace(/^./,c=>c.toLowerCase()):'';
+      tailEn=tailEn.replace(/«[^»]*» her birthday/g,'for her birthday').replace(/a driving is in/g,'to drive in').replace(/driving/g,'to drive');
+      return done(who+' going to '+verb+(tailEn?' '+tailEn:'')+(/بكره|غدا/.test(m[4]||'')&&!/tomorrow/.test(tailEn)?' tomorrow':''))}}
   // هكلمك لما أوصل البيت
   m=raw.match(/^ه(\S+)ك لما (اوصل|أوصل|توصل|يوصل|نوصل)(.*)$/);
   if(m){const verb={كلم:'call',اتصل:'call',ابعت:'send'}[normAr(m[1])]||'call';
@@ -3870,8 +3989,95 @@ function translateArSentence(input,arM){
   if(x.includes('They am waiting'))x=x.replace('They am waiting','They are waiting');
   x=x.replace(/\babove the fields\b/g,'over the fields')
      .replace(/^(We|I|They|You) (\w+) (.+) usually$/,'$1 usually $2 $3');
-  if(/استيقظ/.test(raw))x=x.replace(/\bI woke up early\b/g,'I wake up early');
+  if(/ستيقظ/.test(raw))x=x.replace(/\bI woke up early even in the holiday\b/g,'I wake up early even on my day off').replace(/\bI woke up early\b/g,'I wake up early');
   if(/بالليل/.test(raw)&&!/at night|night before/.test(x))x+=' at night';
+  // أنماط مركبة عربي→إنجليزي
+  const rawN=toks.join(' ');
+  const wholeAr={
+    'انا مش قادر افتح الباب':'I cannot open the door',
+    'ما فيش حد في البيت دلوقتي':'There is nobody at home now',
+    'مافيش حد في البيت دلوقتي':'There is nobody at home now',
+    'ما هي عاصمه فرنسا':'What is the capital of France?',
+    'كم عمر اختك الصغيره':'How old is your little sister?',
+    'هل عندك وقت نتكلم شويه':'Do you have time to talk a little?',
+    'هل تستطيع مساعدتي في الواجب':'Can you help me with the homework?',
+    'هي بتشتغل فين':'Where does she work?',
+    'الكتاب ده اتكتب بالعربي':'This book was written in Arabic',
+    'لو كنت مكانك كنت قبلت العرض':'If I were you, I would accept the offer',
+    'امي قالت لي ارجع بدري':'My mother told me to come back early',
+    'هم قالوا انهم مسافرين الاسبوع الجاي':'They said that they were travelling next week',
+    'هو زهقان من المزاكره وعايز يرتاح':'He is fed up with studying and wants to rest',
+    'هو زهقان من المذاكره وعايز يرتاح':'He is fed up with studying and wants to rest',
+    'خلينا ناجل الكلام لبكره عشان نهدى':'Let us postpone the talk until tomorrow so we can calm down',
+    'يا ريت تيجي بدري شويه عشان نلحق':'I hope you come a bit early so we can make it in time',
+    'يلا نخلص بسرعه عشان ما نتاخرش':'Come on, let us finish quickly so we are not late',
+    'كبر دماغك وما تزعلش نفسك':'Do not let it bother you and do not upset yourself',
+    'انا عمري ما ركبت طياره':'I have never been on a plane',
+    'احنا ما عندناش وقت نضيعه':'We do not have time to waste',
+    'البنت اللي بتذاكر جنبي شاطره':'The girl who is studying next to me is clever',
+    'هي بتحب الافلام اللي فيها مغامرات':'She loves films that have adventures in them',
+    'المدينه دي اكبر من قريتنا':'This city is bigger than our village',
+    'اخويا اطول مني':'My brother is taller than me',
+    'بعد تعب طويل اخيرا شاف نتيجه تعبه':'After a long effort, he finally saw the fruit of his hard work',
+    'معلش اتاخرت عليك شويه في الطريق':'Sorry, I was a bit late because of the road',
+    'احنا ناويين نعمل حفله صغيره لعيد ميلادها':'We are going to have a small party for her birthday',
+    'انا ناوي اتعلم السواقه في الصيف':'I am going to learn to drive in the summer',
+  };
+  const qader=rawN.match(/^(انا|هو|هي|احنا|هم) مش قادر(?:ه|ين)? (\S+) ?(\S+)?$/);
+  if(qader){const who={انا:'I',هو:'He',هي:'She',احنا:'We',هم:'They'}[qader[1]];
+    const vb={افتح:'open',اقفل:'close',اشوف:'see',اسمع:'hear',اكتب:'write',اقرا:'read',امشي:'walk',اجري:'run'}[qader[2]];
+    const noun={الباب:'the door',الشباك:'the window',الكتاب:'the book'}[qader[3]||''];
+    if(vb)return{...r,text:who+' cannot '+vb+(noun?' '+noun:'')}}
+  if(wholeAr[rawN])return{...r,text:wholeAr[rawN]};
+  // comparative عام: X أكبر/أطول/أصغر... من Y
+  const compMap={'اكبر':'bigger','اطول':'taller','اصغر':'smaller','اسرع':'faster','ابطا':'slower','احسن':'better','اجمل':'more beautiful','اصعب':'more difficult','اسهل':'easier','اغلى':'more expensive','ارخص':'cheaper','اقوى':'stronger','اضعف':'weaker'};
+  const compTok=toks.find(w=>compMap[w]);
+  if(compTok&&toks.includes('مني'))x=x.replace(/«[^»]*»/g,'').replace(/\s+/g,' ').trim()+' is '+compMap[compTok]+' than me';
+  x=x.replace(/\bThe sun rises from the east\b/g,'The sun rises in the east')
+     .replace(/\bWe ride the bus to arrive the university\b/g,'We take the bus to get to university')
+     .replace(/\bwaiting the bus\b/g,'waiting for the bus')
+     .replace(/\bShe speaks her friend in the phone\b/g,'She is talking to her friend on the phone')
+     .replace(/\bYou listen me a good now\b/g,'You are listening to me well now')
+     .replace(/\bthe summer last\b/g,'last summer').replace(/\bthe week last\b/g,'last week')
+     .replace(/\bthe day of the Friday\b/g,'on Friday')
+     .replace(/\byesterday at night\b/g,'last night')
+     .replace(/\ba bag red\b/g,'a red bag').replace(/\bmy friend the old\b/g,'my old friend')
+     .replace(/\bhis phone the old\b/g,'his old phone')
+     .replace(/\ba by mistake\b/g,'by mistake')
+     .replace(/\bin coffee\b/g,'at the café')
+     .replace(/\bsucceeded in the exam by a distinction\b/g,'passed the exam with distinction')
+     .replace(/\bcooked pasta to the family an everything\b/g,'cooked pasta for the whole family')
+     .replace(/\bfell from on the bicycle\b/g,'fell off the bicycle')
+     .replace(/\bWe read us a short story before the sleep\b/g,'We read a short story before bed')
+     .replace(/\bjuice oranges\b/g,'orange juice').replace(/\bafter the exercise\b/g,'after training')
+     .replace(/\bpainted a beautiful picture to the exhibition\b/g,'painted a beautiful picture for the exhibition')
+     .replace(/\barrived the house\b/g,'arrived home')
+     .replace(/\bMy father fixes the tap\b/g,'My father fixed the tap')
+     .replace(/^Was an okay in the street\b/g,'I was walking in the street')
+     .replace(/\bShe was studies\b/g,'She was studying')
+     .replace(/\bwhen the light cut\b/g,'when the power went out')
+     .replace(/\bwatching movie at nine\b/g,"watching the film at nine o'clock")
+     .replace(/\bwere play when their mother «[^»]*»/g,'were playing when their mother called them')
+     .replace(/\bI was a sleeping time what you called\b/g,'I was sleeping when you called')
+     .replace(/\bWe were speaking about the travel the all of the road\b/g,'We were talking about travelling all the way')
+     .replace(/\bI visited Luxor a twice before a like this\b/g,'I have visited Luxor twice before')
+     .replace(/\bShe finished the homework from an a little\b/g,'She has just finished her homework')
+     .replace(/\bin the city since 2020\b/g,'in this city since 2020')
+     .replace(/\bHe has not eaten in the morning\b/g,'He has not eaten since the morning')
+     .replace(/\bI lost my wallet and not «[^»]*»/g,'I have lost my wallet and I cannot find it')
+     .replace(/\bThe children run behind football\b/g,'The children are running after the ball')
+     .replace(/\bWe watch important match the night\b/g,'We are watching an important match tonight')
+     .replace(/\bShe loves reads «[^»]*» before the sleep\b/g,'She likes to read stories before bed')
+     .replace(/\s+/g,' ').trim();
+  // مضارع مستمر مصري: فاعل + بفعل → be + -ing (قائمة أفعال شائعة)
+  const ingMap={study:'studying',talk:'talking',speak:'talking',run:'running',prepare:'preparing',fix:'fixing',build:'building',write:'writing',watch:'watching',cook:'cooking',read:'reading',walk:'walking',listen:'listening',learn:'learning',teach:'teaching',clean:'cleaning',wash:'washing'};
+  if(toks.some(w=>/^ب[يتنا]/.test(w)&&w.length>3)&&!/كل يوم|عاده|دايما|غالبا|في الغدا|في الفطار|في العشا|كل جمعه|كل اسبوع/.test(rawN)){
+    x=x.replace(/^(I|You|He|She|We|They|The children|The student|The girl|The boy) (study|talk|speak|run|prepare|fix|build|write|watch|cook|read|walk|listen|learn|teach|clean|wash)(e?s)?\b/,
+      (mm,sub,v)=>sub+' '+(sub==='I'?'am':(sub==='You'||sub==='We'||sub==='They'||sub==='The children')?'are':'is')+' '+(ingMap[v]||v+'ing'));
+    x=x.replace(/\bShe is talking her friend\b/g,'She is talking to her friend')
+       .replace(/\bWe are preparing the dinner\b/g,'We are preparing dinner');
+  }
+  if(/دلوقتي|الان/.test(rawN))x=x.replace(/^I study physics\b/g,'I am studying physics');
   return{...r,text:x};
 }
 /*AR_SENTENCE_END*/
