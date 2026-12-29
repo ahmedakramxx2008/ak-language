@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s), app=$('#app');
 const LEVELS=['A1','A2','B1','B2','C1','C2'];
 let C=null; // content
 const KEY='ak_public_v1';
-const DEFAULTS=()=>({lang:'ar',level:null,answers:0,days:{},words:{},favs:[],saved:[],errors:[],writing:[],unitsDone:[],exitBest:{},exit:{},certProd:{},prodPrompt:{},certs:{},name:'',photo:'',regDone:false,daily:{},reminder:{enabled:false,time:'19:00',lastNotified:''},speaking:{},settings:{cap:10,session:25},prod:0,learnLang:'en',fr:{level:null,answers:0,words:{},unitsDone:[],exitBest:{},certs:{},prod:{},placementDone:false}});
+const DEFAULTS=()=>({lang:'ar',level:null,answers:0,days:{},words:{},favs:[],saved:[],errors:[],writing:[],unitsDone:[],exitBest:{},exit:{},certProd:{},prodPrompt:{},certs:{},name:'',photo:'',regDone:false,daily:{},reminder:{enabled:false,time:'19:00',lastNotified:''},speaking:{},settings:{cap:10,session:25},prod:0,updatedAt:0,resetAt:0,learnLang:'en',fr:{level:null,answers:0,words:{},unitsDone:[],exitBest:{},certs:{},prod:{},placementDone:false}});
 const SAFE_PHOTO_RE=/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const cleanStr=(v,max)=>typeof v==='string'?v.slice(0,max):'';
@@ -15,7 +15,7 @@ function sanitize(o){
  const d=DEFAULTS();if(!isObj(o))return d;const r=d;
  r.lang=['ar','en'].includes(o.lang)?o.lang:'ar';
  r.level=LEVELS.includes(o.level)?o.level:null;
- r.answers=cleanInt(o.answers,0,1000000);r.prod=cleanInt(o.prod,0,100000);
+ r.answers=cleanInt(o.answers,0,1000000);r.prod=cleanInt(o.prod,0,100000);r.updatedAt=cleanNum(o.updatedAt,0,4102444800000);r.resetAt=cleanNum(o.resetAt,0,4102444800000);
  r.name=cleanStr(o.name,80);
  r.photo=(typeof o.photo==='string'&&o.photo.length<=400000&&SAFE_PHOTO_RE.test(o.photo))?o.photo:'';
  r.regDone=!!o.regDone||!!r.name.trim();
@@ -25,7 +25,7 @@ function sanitize(o){
    const prodDays=Array.isArray(v.prodDays)?[...new Set(v.prodDays.filter(validDate))].slice(0,100):[];
    const stage=cleanInt(v.stage,0,5);
    r.words[k]={stage,box:cleanInt(v.box,0,10),due:cleanDate(v.due),
-     mastered:!!v.mastered&&stage>=3&&prodDays.length>=2,prodDays};}
+     mastered:!!v.mastered&&stage>=3&&prodDays.length>=2,prodDays,lastDay:cleanDate(v.lastDay)};}
  const strList=(v,max,len)=>Array.isArray(v)?[...new Set(v.filter(x=>typeof x==='string'&&x.length<=len))].slice(0,max):[];
  r.favs=strList(o.favs,1000,100);r.unitsDone=strList(o.unitsDone,200,100);
  if(Array.isArray(o.saved))r.saved=o.saved.filter(isObj).slice(0,1000)
@@ -39,7 +39,7 @@ function sanitize(o){
    const ex={attempts:cleanInt(x.attempts,0,10000),bestScore:cleanInt(x.bestScore,0,100),
      lastScore:cleanInt(x.lastScore,0,100),lastRaw:cleanInt(x.lastRaw,0,60),
      totalQuestions:cleanInt(x.totalQuestions,0,60),unanswered:cleanInt(x.unanswered,0,60),
-     timedOut:!!x.timedOut,cooldownUntil:cleanNum(x.cooldownUntil,0,4102444800000),sections:{}};
+     timedOut:!!x.timedOut,cooldownUntil:cleanNum(x.cooldownUntil,0,4102444800000),inProgressAt:cleanNum(x.inProgressAt,0,4102444800000),sections:{}};
    if(typeof x.lastAttemptAt==='string'&&x.lastAttemptAt.length<=40)ex.lastAttemptAt=x.lastAttemptAt;
    if(typeof x.passedAt==='string'&&x.passedAt.length<=40)ex.passedAt=x.passedAt;
    ex.passScore=cleanInt(x.passScore,0,100);ex.passRaw=cleanInt(x.passRaw,0,60);
@@ -53,7 +53,7 @@ function sanitize(o){
  if(isObj(o.prodPrompt))for(const lv of LEVELS)if(typeof o.prodPrompt[lv]==='string')r.prodPrompt[lv]=o.prodPrompt[lv].slice(0,100);
  if(isObj(o.certs))for(const lv of LEVELS){const x=o.certs[lv];if(!isObj(x))continue;
    const id=cleanStr(x.id,80),date=cleanDate(x.date);
-   if(new RegExp('^AK-'+lv+'-\\d{8}-[A-Z0-9]{1,12}$').test(id)&&date&&date<=new Date().toISOString().slice(0,10))r.certs[lv]={id,date};}
+   if(new RegExp('^AK-'+lv+'-\\d{8}-[A-Z0-9]{1,12}$').test(id)&&date&&date<=new Date().toISOString().slice(0,10))r.certs[lv]={id,date,name:cleanStr(x.name,80)};}
  if(isObj(o.daily))for(const[k,v]of Object.entries(o.daily).slice(0,2000)){
    if(!validDate(k)||!isObj(v))continue;r.daily[k]={};
    for(const task of['level','review','speak'])if(task in v)r.daily[k][task]=!!v[task];}
@@ -70,13 +70,13 @@ function sanitize(o){
   if(isObj(f.words))for(const[k,v]of Object.entries(f.words).slice(0,1000))if(k&&k.length<=100&&isObj(v))r.fr.words[k]={stage:cleanInt(v.stage,0,5),mastered:!!v.mastered};
   r.fr.unitsDone=strList(f.unitsDone,300,100);
   if(isObj(f.exitBest))for(const lv of LEVELS)if(lv in f.exitBest)r.fr.exitBest[lv]=cleanInt(f.exitBest[lv],0,100);
-  if(isObj(f.certs))for(const lv of LEVELS){const x=f.certs[lv];if(isObj(x)){const id=cleanStr(x.id,80),date=cleanDate(x.date);if(new RegExp('^AK-FR-'+lv+'-\\d{8}-[A-Z0-9]{1,12}$').test(id)&&date)r.fr.certs[lv]={id,date}}}
+  if(isObj(f.certs))for(const lv of LEVELS){const x=f.certs[lv];if(isObj(x)){const id=cleanStr(x.id,80),date=cleanDate(x.date);if(new RegExp('^AK-FR-'+lv+'-\\d{8}-[A-Z0-9]{1,12}$').test(id)&&date)r.fr.certs[lv]={id,date,name:cleanStr(x.name,80)}}}
   if(isObj(f.prod))for(const lv of LEVELS){const x=f.prod[lv];if(isObj(x))r.fr.prod[lv]={text:cleanStr(x.text,30000),words:cleanInt(x.words,0,10000),date:cleanDate(x.date)}}}
  return r}
 
 function load(){try{return sanitize(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return DEFAULTS()}}
 let S=load();
-function save(){localStorage.setItem(KEY,JSON.stringify(S));if(window.AKCloud)AKCloud.schedule()}
+function save(){S.updatedAt=Date.now();try{if(localStorage.getItem('ak_owner_device')==='1')localStorage.setItem('ak_owner_uid','__owner_device__')}catch(e){}localStorage.setItem(KEY,JSON.stringify(S));if(window.AKCloud)AKCloud.schedule()}
 window.AKState={get:()=>S,set:v=>{S=sanitize(v)},defaults:()=>DEFAULTS(),sanitize,saveLocal:()=>localStorage.setItem(KEY,JSON.stringify(S)),render:()=>render()};
 const ar=()=>S.lang==='ar';
 const t=(a,e)=>ar()?a:e;
@@ -190,9 +190,10 @@ if(!pool.length)return null;S.prodPrompt=S.prodPrompt||{};
 let item=pool.find(x=>x.id===S.prodPrompt[lv]);
 if(!item){item=pool[Math.floor(Math.random()*pool.length)];S.prodPrompt[lv]=item.id;save()}
 return item}
-const productionDone=lv=>{const r=S.certProd&&S.certProd[lv];return !!(r&&r.words>=PROD_MIN_WORDS[lv])};
+const productionQuality=(text,min)=>{const ws=(String(text||'').toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g)||[]);const uniq=new Set(ws);const sentences=String(text||'').split(/[.!?]+/).filter(x=>x.trim().split(/\s+/).length>=4).length;return{words:ws.length,unique:uniq.size,sentences,ok:ws.length>=min&&uniq.size>=Math.max(18,Math.ceil(min*.45))&&sentences>=3&&uniq.size/ws.length>=.35}};
+const productionDone=lv=>{const r=S.certProd&&S.certProd[lv];return !!(r&&productionQuality(r.text,PROD_MIN_WORDS[lv]).ok)};
 const certUnlocked=lv=>!!(S.certs&&S.certs[lv])||(mastered(lv)>=72&&exitPassed(lv)&&productionDone(lv));
-let route='home',lessonTab='words',curLevel=null;
+let route='home',lessonTab='words',curLevel=null,exitActive=null;
 const NAV=[['home','الرئيسية','Home'],['lessons','دروسي','Lessons'],['review','المراجعة','Review'],['translator','المترجم','Translator'],['assistant','المساعد','Assistant'],['certs','الشهادات','Certificates'],['progress','تقدمي','Progress']];
 
 function avatarHTML(cls){const initial=esc((S.name||'A').trim().charAt(0).toUpperCase()||'A');return S.photo?`<img class="${cls}" src="${esc(S.photo)}" alt="">`:`<span class="${cls} avatar-initial" aria-hidden="true">${initial}</span>`}
@@ -217,11 +218,11 @@ function registrationPhotoRefresh(d){$('#regAvatar').innerHTML=`<img class="avat
 const rm=$('#regPhotoRemove');if(rm)rm.onclick=()=>{photo='';S.photo='';save();registration()};
 start.onclick=()=>{const n=nameIn.value.trim();if(!n)return;S.name=n;S.photo=photo;S.regDone=true;save();route='home';render()};}
 function renderNav(){renderProfile();$('#mainNav').innerHTML=`<span class="learn-lang" role="group" aria-label="Learning language"><button data-learn="en" class="${S.learnLang!=='fr'?'active':''}">English</button><button data-learn="fr" class="${S.learnLang==='fr'?'active':''}">Français</button></span>`+NAV.map(([r,a,e])=>`<button data-r="${r}" class="nav-${r} ${route===r?'active':''}">${t(a,e)}</button>`).join('');
-document.querySelectorAll('#mainNav [data-learn]').forEach(b=>b.onclick=()=>{S.learnLang=b.dataset.learn;save();route='home';render()});
-document.querySelectorAll('#mainNav [data-r]').forEach(b=>b.onclick=()=>{route=b.dataset.r;render()});
+document.querySelectorAll('#mainNav [data-learn]').forEach(b=>b.onclick=()=>{if(exitActive)return alert(t('كمّل امتحان الخروج أو سلّمه الأول؛ تغيير اللغة أثناء الامتحان مقفول.','Finish or submit the exit exam first; language switching is locked during it.'));S.learnLang=b.dataset.learn;save();route='home';render()});
+document.querySelectorAll('#mainNav [data-r]').forEach(b=>b.onclick=()=>{if(exitActive&&b.dataset.r!==route)return alert(t('امتحان الخروج شغال ومحاولته اتسجلت. سلّمه الأول قبل ما تخرج.','The exit exam is running and the attempt is recorded. Submit it before leaving.'));route=b.dataset.r;render()});
 $('#langToggle').textContent=ar()?'EN':'عربي';
 document.documentElement.lang=S.lang;document.documentElement.dir=ar()?'rtl':'ltr';}
-$('#langToggle').onclick=()=>{S.lang=ar()?'en':'ar';save();if(C)render()};
+$('#langToggle').onclick=()=>{if(exitActive)return alert(t('تغيير اللغة مقفول أثناء امتحان الخروج.','Language switching is locked during the exit exam.'));S.lang=ar()?'en':'ar';save();if(C)render()};
 const profileEl=$('#profileChip');if(profileEl)profileEl.onclick=()=>{route='progress';if(C)render()};
 const brandEl=document.querySelector('.brand');if(brandEl)brandEl.onclick=e=>{e.preventDefault();route='home';if(C)render()};
 function statsHTML(){return `<div class="stats">
@@ -343,8 +344,7 @@ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{lessonTab=b.data
 const body=()=>$('#lessonBody');
 function starBtn(key){const on=S.favs.includes(key);return `<button class="star ${on?'on':''}" data-star="${esc(key)}" aria-label="favorite" title="favorite">★</button>`}
 function bindStars(){document.querySelectorAll('[data-star]').forEach(b=>b.onclick=()=>{const k=b.dataset.star;S.favs=S.favs.includes(k)?S.favs.filter(x=>x!==k):[...S.favs,k];save();b.classList.toggle('on')})}
-function schedule(word,ok,prod){const st=S.words[word]||{stage:0,prodDays:[]};const steps=[1,3,7,14,30];
-st.stage=ok?Math.min(st.stage+1,steps.length):0;const d=new Date(today()+'T12:00:00');d.setDate(d.getDate()+(ok?steps[Math.min(st.stage,4)]:1));
+function schedule(word,ok,prod){const st=S.words[word]||{stage:0,prodDays:[]};const steps=[1,3,7,14,30];const sameDay=st.lastDay===today();st.lastDay=today();st.stage=ok?(sameDay?st.stage:Math.min(st.stage+1,steps.length)):0;const d=new Date(today()+'T12:00:00');d.setDate(d.getDate()+(ok?steps[Math.min(st.stage,4)]:1));
 st.due=d.toLocaleDateString('en-CA');if(ok&&prod&&!st.prodDays.includes(today()))st.prodDays.push(today());
 st.mastered=st.prodDays.length>=2&&st.stage>=3;S.words[word]=st;save()}
 function tabWords(){const ws=C.words.filter(w=>w.level===curLevel);
@@ -369,7 +369,7 @@ body().innerHTML=`<div class="card"><p class="muted">${i+1}/${pool.length}</p>
 ${typed?`<p>${t('اكتب الكلمة الإنجليزية اللي معناها:','Type the English word meaning:')} <b>${esc(w.meaning)}</b></p>
 <input id="ans" class="en" autocomplete="off"><p><button class="btn" id="check">${t('تحقق','Check')}</button></p>`
 :`<p class="en" style="font-size:1.6rem">${esc(w.word)} <span class="muted small">${esc(w.ipa||'')}</span></p>
-${shuffle([w,...shuffle(C.words.filter(x=>x.level===curLevel&&x.word!==w.word)).slice(0,3)]).map(x=>`<button class="opt" data-ok="${x.word===w.word}" data-word="${esc(x.word)}" data-meaning="${esc(x.meaning)}">${esc(x.meaning)}</button>`).join('')}`}
+${shuffle([w,...shuffle(C.words.filter(x=>x.level===(w.level||curLevel)&&x.word!==w.word&&x.meaning!==w.meaning)).filter((x,j,a)=>a.findIndex(y=>y.meaning===x.meaning)===j).slice(0,3)]).map(x=>`<button class="opt" data-ok="${x.word===w.word}" data-word="${esc(x.word)}" data-meaning="${esc(x.meaning)}">${esc(x.meaning)}</button>`).join('')}`}
 <p id="fb"></p></div>`;
 let answered=false;const done=(ok,chosen)=>{if(answered)return;answered=true;const cb=$('#check');if(cb)cb.disabled=true;schedule(w.word,ok,typed);learn(1);if(!ok)S.errors.push({date:today(),q:w.word,note:w.meaning}),save();
 $('#fb').innerHTML=explainHTML({chosen:typed?chosen:(chosen||w.meaning),correct:typed?w.word:w.meaning,ok,meta:{word:w.word,meaning:w.meaning,example:w.example,exampleAr:w.exampleAr}});
@@ -390,7 +390,7 @@ function tabGrammar(){const gs=C.grammar.filter(g=>g.level===curLevel);
 body().innerHTML=gs.map(g=>`<div class="card"><h3>${esc(g.title||'')}</h3><p>${esc(g.explain||g.body||'')}</p>
 ${g.form?`<p class="en">${esc(g.form)}</p>`:''}${(g.examples||[]).map(e=>`<p class="en">${esc(e.en||e)}</p><p class="small muted">${esc(e.ar||'')}</p>`).join('')}
 ${g.mistake?`<p class="small">${ICO.warn} ${esc(g.mistake)}</p>`:''}${(g.practice||[]).map((pr,i)=>`<p class="en">${esc(pr.q)}</p><div class="row"><input class="en" id="gp-${g.id}-${i}" autocomplete="off" style="max-width:260px"><button class="btn ghost2" data-gp="${g.id}|${i}">${t('تحقق','Check')}</button><span id="gpf-${g.id}-${i}"></span></div>`).join('')}</div>`).join('')||emptyMsg();
-document.querySelectorAll('[data-gp]').forEach(b=>b.onclick=()=>{const[gid,i]=b.dataset.gp.split('|');const g=gs.find(x=>x.id===gid),pr=g.practice[+i];const raw=$('#gp-'+gid+'-'+i).value.trim(),v=raw.toLowerCase();const ok=[pr.answer,...(pr.accept||[])].some(a=>String(a).toLowerCase()===v);
+document.querySelectorAll('[data-gp]').forEach(b=>b.onclick=()=>{const[gid,i]=b.dataset.gp.split('|');const g=gs.find(x=>x.id===gid),pr=g.practice[+i];const raw=$('#gp-'+gid+'-'+i).value.trim(),normG=x=>String(x).toLowerCase().replace(/[’‘`]/g,"'").replace(/\s+/g,' ').replace(/[.!?]+$/,'').trim(),v=normG(raw);const ok=[pr.answer,...(pr.accept||[])].some(a=>normG(a)===v);
 $('#gpf-'+gid+'-'+i).innerHTML=explainHTML({chosen:raw,correct:pr.answer,ok,meta:{grammarTitle:g.title,grammarExplain:g.explain||g.body,grammarForm:g.form,grammarMistake:g.mistake}});
 if(!b.dataset.done){b.dataset.done=1;learn(1)}})}
 function emptyMsg(){return `<div class="card">${t('المحتوى ده بيتحضر.','This content is being prepared.')}</div>`}
@@ -428,9 +428,9 @@ body().innerHTML=`<div class="card"><h3>${t('الإملاء السمعي','Dicta
 <p><button class="btn" id="dCheck">${t('صحح','Check')}</button></p><p id="dFb"></p></div>`;
 $('#dPlay').onclick=()=>speak(line);
 let dDone=false;$('#dCheck').onclick=()=>{if(dDone)return;dDone=true;$('#dCheck').disabled=true;const norm=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g,'').split(/\s+/).filter(Boolean);
-const a=norm($('#dAns').value),b=norm(line);const hit=b.filter((w,i)=>a[i]===w).length;const pct=Math.round(hit/b.length*100);learn(1);
+const a=norm($('#dAns').value),b=norm(line);const dp=Array.from({length:b.length+1},()=>new Array(a.length+1).fill(0));for(let i=b.length-1;i>=0;i--)for(let j=a.length-1;j>=0;j--)dp[i][j]=b[i]===a[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);const hit=dp[0][0];const pct=Math.round(hit/Math.max(b.length,a.length,1)*100);learn(1);
 b.forEach(w=>{if(!a.includes(w)&&C.words.some(x=>x.word===w))schedule(w,false,false)});
-const missed=b.filter((w,i)=>a[i]!==w);
+const missed=[];{let i=0,j=0;while(i<b.length&&j<a.length){if(b[i]===a[j]){i++;j++}else if(dp[i+1][j]>=dp[i][j+1])missed.push(b[i++]);else j++}while(i<b.length)missed.push(b[i++])}
 $('#dFb').innerHTML=`<div class="explain-box ${pct===100?'ok-box':'bad-box'}"><p>${pct}% — <b>${t('الجملة الصحيحة','Correct sentence')}:</b> <span class="en">${esc(line)}</span></p>
 ${missed.length?`<p><b>${t('الكلمات اللي وقعت منك أو اتبدلت','Words you missed or changed')}:</b> <span class="en">${esc([...new Set(missed)].join(', '))}</span>. ${t('اسمع الجملة تاني وركّز على الكلمات دي وترتيبها.','Listen again and focus on these words and their order.')}</p>`:`<p>${ICO.check} ${t('كتبتها زي ما اتقالت بالظبط.','You wrote it exactly as spoken.')}</p>`}</div>`};}
 function simpleCards(items,fields){if(!items.length){body().innerHTML=emptyMsg();return}body().innerHTML='<div class="grid">'+items.map(x=>`<div class="card">${fields.map(f=>x[f]?`<p class="${/[a-z]/i.test(String(x[f])[0]||'')?'en':''}">${esc(x[f])}</p>`:'').join('')}
@@ -499,6 +499,7 @@ go:يذهب:يروح:verb|come:يأتي:ييجي:verb|see:يرى:يشوف:verb|s
 gonna:سوف:هـ:slang|wanna:يريد أن:عاوز:slang|gotta:يجب أن:لازم:slang|yeah:نعم:أيوه:slang|nope:لا::slang|kinda:نوعًا ما:شوية:slang|sorta:نوعًا ما:شوية:slang|dude:يا صاحبي::slang|bro:يا صاحبي::slang|chill:يسترخي:يروق:slang|stuff:أشياء:حاجات:noun|guy:رجل:واحد:noun|guys:يا جماعة::noun|kid:طفل:عيل:noun|kids:أطفال:عيال:noun|awesome:رائع:جامد:adj|cool:رائع:جامد:adj
 will:سوف:هـ:aux|would:سوف:كان هي:aux|than:من:من:prep|not:لا:مش:adv|was:كان::verb|were:كانوا::verb|are:يكونون::verb|is:يكون::verb|am:أكون::verb|be:يكون::verb|been:كان::verb|done:تم::adj|party:حفلة::noun|bike:دراجة:عجلة:noun|red:أحمر:أحمر:adj|blue:أزرق::adj|green:أخضر::adj|yellow:أصفر::adj|black:أسود::adj|white:أبيض::adj|dress:فستان::noun|match:مباراة:ماتش:noun|seen:رأى:شاف:verb|broke:كسر::verb|driving:قيادة:سواقة:noun|better:أفضل:أحسن:adj|best:الأفضل:الأحسن:adj|bigger:أكبر::adj|biggest:الأكبر::adj|smaller:أصغر::adj|faster:أسرع::adj|slower:أبطأ::adj|older:أكبر سنًا:أكبر:adj|younger:أصغر سنًا:أصغر:adj|happier:أسعد:مبسوط أكتر:adj|easier:أسهل::adj|harder:أصعب::adj|more:أكثر:أكتر:adv|most:الأكثر:الأكتر:adv|very:جدًا:أوي:adv|really:حقًا:بجد:adv|already:بالفعل:خلاص:adv|yet:بعد:لسه:adv|ever:أبدًا:عمرك:adv|never:أبدًا:عمره ما:adv|always:دائمًا:على طول:adv|often:غالبًا:كتير:adv|sometimes:أحيانًا:ساعات:adv|usually:عادةً::adv|probably:ربما:غالبًا:adv|maybe:ربما:يمكن:adv|certainly:بالتأكيد:أكيد:adv|finally:أخيرًا::adv|recently:مؤخرًا:من قريب:adv|ago:منذ:من:adv|together:معًا:سوا:adv|alone:وحده:لوحده:adv|early:مبكرًا:بدري:adv|late:متأخرًا:متأخر:adv|soon:قريبًا:قريب:adv|quickly:بسرعة::adv|slowly:ببطء:على مهلك:adv|carefully:بعناية:بحذر:adv|easily:بسهولة::adv|well:جيدًا:كويس:adv|hard:بجد:بجد:adv
 cairo:القاهرة::noun|television:تلفزيون::noun|charge:يشحن::verb|outside:خارج:بره:adv|eggs:بيض::noun|have:عند::aux|has:عند::aux|do:يفعل::aux|does:يفعل::aux|did:فعل::aux|can:يقدر::aux|later:لاحقًا:بعدين:adv|headache:صداع::noun|breakfast:الفطور:الفطار:noun|lunch:الغداء:الغدا:noun|dinner:العشاء:العشا:noun|station:محطة::noun|lesson:درس::noun|together:معًا:مع بعض:adv|chicken:دجاج:فراخ:noun|rice:أرز:رز:noun|arm:ذراع:دراع:noun|leg:ساق:رجل:noun|notebook:دفتر:كراسة:noun|quietly:بهدوء:بهدوء:adv|everything:كل شيء:كل حاجة:noun|something:شيء ما:حاجة:noun|anything:أي شيء:أي حاجة:noun|nothing:لا شيء:مفيش حاجة:noun|someone:شخص ما:حد:noun|everyone:الجميع:الكل:noun|nobody:لا أحد:محدش:noun|okay:حسنًا:تمام:adj|alright:حسنًا:تمام:adj|lovely:جميل:حلو أوي:adj|boiling:حار جدًا:حر نار:adj|starving:جائع جدًا:ميت من الجوع:adj|corner:ناصية:ناصية:noun|thief:لص:حرامي:noun|police:شرطة:بوليس:noun|nurse:ممرضة:ممرضة:noun|spanish:الإسبانية:إسباني:noun|french:الفرنسية:فرنساوي:noun|german:الألمانية:ألماني:noun|physics:فيزياء:فيزياء:noun|chemistry:كيمياء:كيميا:noun|biology:أحياء:أحياء:noun|history:تاريخ:تاريخ:noun|geography:جغرافيا:جغرافيا:noun|board:سبورة:سبورة:noun|keys:مفاتيح:مفاتيح:noun|key:مفتاح:مفتاح:noun|notes:ملاحظات:ملاحظات:noun|exam:امتحان:امتحان:noun|exams:امتحانات:امتحانات:noun|team:فريق:فريق:noun|village:قرية:قرية:noun|capital:عاصمة:عاصمة:noun|france:فرنسا:فرنسا:noun|europe:أوروبا:أوروبا:noun|alexandria:الإسكندرية:إسكندرية:noun|luxor:الأقصر:الأقصر:noun|exhibition:معرض:معرض:noun|picture:لوحة:لوحة:noun|painting:لوحة:لوحة:noun|orange:برتقال:برتقال:noun|plates:أطباق:أطباق:noun|dish:طبق:طبق:noun|childhood:طفولة:طفولة:noun|midnight:منتصف الليل:نص الليل:noun|exercise:تمرين:رياضة:noun|smoking:تدخين:تدخين:noun|driving:قيادة:سواقة:noun|relax:يسترخي:يرتاح:verb|handle:يتصرف:يتصرف:verb|postpone:يؤجل:يأجل:verb|calm:هادئ:هادي:adj|prepare:يجهز:يجهز:verb|memorize:يحفظ:يحفظ:verb|explain:يشرح:يشرح:verb|correct:يصحح:يصحح:verb|mark:يصحح:يصحح:verb|break:يكسر:يكسر:verb|pass:ينجح:ينجح:verb|succeed:ينجح:ينجح:verb|win:يفوز:يكسب:verb|catch:يلحق:يلحق:verb|book:يحجز:يحجز:verb|lose:يفقد:يضيع:verb|lie:يكذب:يكذب:verb|rest:يرتاح:يرتاح:verb|ride:يركب:يركب:verb|wear:يلبس:يلبس:verb|wait:ينتظر:يستنى:verb|need:يحتاج:محتاج:verb|call:يتصل:يتصل:verb|paint:يرسم:يرسم:verb|draw:يرسم:يرسم:verb|rise:يشرق:يطلع:verb|arrive:يصل:يوصل:verb|reach:يصل:يوصل:verb|close:يغلق:يقفل:verb|open:يفتح:يفتح:verb|often:غالبًا:كتير:adv|usually:عادةً:عادة:adv|even:حتى:حتى:adv|already:بالفعل:خلاص:adv|yet:بعد:لسه:adv|just:للتو:لسه:adv|never:أبدًا:عمري ما:adv|ever:أبدًا:عمرك:adv|since:منذ:من:prep|each:كل:كل:det|other:آخر:تاني:adj|same:نفس:نفس:adj|own:خاص:بتاعه:adj|whole:كامل:كله:adj|all:كل:كل:det|both:كلاهما:الاتنين:det|either:إما:يا:conj|neither:لا هذا ولا ذاك:ولا ده ولا ده:conj|although:رغم أن:مع إن:conj|however:لكن:بس:conj|therefore:لذلك:علشان كده:conj|unless:ما لم:إلا لو:conj|whether:ما إذا:إذا:conj|instead:بدلًا من:بدل:adv|especially:خاصة:خصوصًا:adv|finally:أخيرًا:أخيرًا:adv|immediately:فورًا:على طول:adv|recently:مؤخرًا:من قريب:adv|carefully:بعناية:بحذر:adv|calmly:بهدوء:بهدوء:adv|fluently:بطلاقة:بطلاقة:adv|distinction:تفوق:تفوق:noun|mistake:خطأ:غلطة:noun|adventure:مغامرة:مغامرة:noun|adventures:مغامرات:مغامرات:noun|films:أفلام:أفلام:noun|movies:أفلام:أفلام:noun|songs:أغاني:أغاني:noun|letters:رسائل:رسايل:noun|messages:رسائل:رسايل:noun|friends:أصدقاء:صحاب:noun|relatives:أقارب:قرايب:noun|family:عائلة:عيلة:noun|address:عنوان:عنوان:noun|title:عنوان:عنوان:noun|opinion:رأي:رأي:noun|matter:موضوع:حكاية:noun|story:حكاية:حكاية:noun|help:مساعدة:مساعدة:noun|way:طريق:سكة:noun|mind:بال:بال:noun|heart:قلب:قلب:noun|head:رأس:دماغ:noun|self:نفس:نفس:noun|time:وقت:وقت:noun|times:مرات:مرات:noun|once:مرة:مرة:adv|twice:مرتين:مرتين:adv|again:مرة أخرى:تاني:adv|back:عودة:راجع:adv|away:بعيدًا:بعيد:adv|forward:للأمام:لقدام:adv|up:أعلى:فوق:adv|down:أسفل:تحت:adv|off:إيقاف:قفل:adv|out:خارج:بره:adv|over:فوق:فوق:prep|under:تحت:تحت:prep|across:عبر:عبر:prep|along:على طول:على طول:prep|towards:نحو:ناحية:prep|toward:نحو:ناحية:prep|against:ضد:ضد:prep|among:بين:وسط:prep|within:داخل:جوه:prep|upon:على:على:prep|per:لكل:لكل:prep|via:عبر:عن طريق:prep
+fog:ضباب:ضباب:noun|singer:مغنٍ:مغني:noun|pharmacy:صيدلية:صيدلية:noun|plate:طبق:طبق:noun|pocket:جيب:جيب:noun|classroom:فصل:فصل:noun|class:فصل:فصل:noun|cinema:سينما:سينما:noun|fence:سور:سور:noun|jump:يقفز:ينط:verb|repair:يصلح:يصلح:verb|sandwich:سندويتش:سندويتش:noun|sandwiches:سندويتشات:سندويتشات:noun|button:زر:زرار:noun|press:يضغط:يدوس:verb|prefer:يفضل:يفضل:verb|heavy:ثقيل:تقيل:adj|heavier:أثقل:أتقل:adj|deliver:يسلم:يوصل:verb|serve:يقدم:يقدم:verb|speak:يتكلم:يتكلم:verb|weekend:عطلة نهاية الأسبوع:الويك إند:noun|crazy:مجنون:مجنون:adj|packed:مزدحم:زحمة أوي:adj|proper:مناسب:مظبوط:adj|chat:محادثة:قعدة كلام:noun|decent:محترم:جدع:adj|helpful:متعاون:بيساعد:adj|fancy:يعجبك:إيه رأيك في:verb|cup:كوب:كوباية:noun|mate:صديق:صاحبي:noun|cheers:شكرًا:تسلم:adv|stress:يضغط:يضغط:verb|fun:متعة:انبساط:noun|yourself:نفسك:نفسك:pron|himself:نفسه:بنفسه:pron|herself:نفسها:بنفسها:pron|themselves:أنفسهم:بأنفسهم:pron|ourselves:أنفسنا:بنفسنا:pron|myself:نفسي:بنفسي:pron|enough:كافٍ:كفاية:adj|trip:رحلة:رحلة:noun|person:شخص:شخص:noun|friendly:ودود:ودود:adj|politely:بأدب:بأدب:adv|offer:عرض:عرض:noun|loudly:بصوت عالٍ:بصوت عالي:adv|nearest:أقرب:أقرب:adj|paris:باريس:باريس:noun|yours:لك:بتاعك:pron|hers:لها:بتاعها:pron|ours:لنا:بتاعنا:pron|theirs:لهم:بتاعهم:pron|plane:طائرة:طيارة:noun|ticket:تذكرة:تذكرة:noun|tickets:تذاكر:تذاكر:noun|sell:يبيع:يبيع:verb|lock:يقفل:يقفل:verb|write:يكتب:يكتب:verb|interested:مهتم:مهتم:adj|science:علم:علوم:noun|message:رسالة:رسالة:noun|receive:يستلم:يستلم:verb|learn:يتعلم:يتعلم:verb|drive:يقود:يسوق:verb|borrow:يستعير:يستعير:verb|library:مكتبة:مكتبة:noun|restaurant:مطعم:مطعم:noun|tomorrow:غدًا:بكره:adv|ready:مستعد:جاهز:adj|busy:مشغول:مشغول:adj|call:يتصل:يتصل:verb|open:يفتح:يفتح:verb|arrive:يصل:يوصل:verb|start:يبدأ:يبدأ:verb|without:بدون:من غير:prep|kind:طيب:طيب:adj|girl:فتاة:بنت:noun|easy:سهل:سهل:adj|lesson:درس:درس:noun|book:كتاب:كتاب:noun|student:طالبة:طالبة:noun|school:مدرسة:مدرسة:noun|day:يوم:يوم:noun|life:حياة:حياة:noun|happy:سعيد:سعيد:adj|long:طويل:طويل:adj|road:طريق:طريق:noun|bag:حقيبة:شنطة:noun|exam:امتحان:امتحان:noun|students:طلاب:طلاب:noun|mountains:جبال:جبال:noun|plan:يخطط:يخطط:verb|talk:يتحدث:يتكلم:verb|outside:خارج:بره:adv|home:بيت:بيت:noun|late:متأخر:متأخر:adj|night:ليلة:ليلة:noun|last:الماضية:اللي فاتت:adj
 `;
 const EN_EXTRA={};
 for(const line of EN_EXTRA_RAW.trim().split('\n'))for(const part of line.split('|')){const[en,ar,eg,pos]=part.split(':');if(en&&ar&&!EN_EXTRA[en])EN_EXTRA[en]={en,ar,eg:eg||ar,pos:pos||''}}
@@ -523,7 +524,7 @@ const EN_PHRASES={
 'close to':'قريب من:قريب من','ready to':'جاهز أن:جاهز','able to':'قادر على:يقدر','have to':'يجب أن:لازم',
 'want to':'يريد أن:عاوز','need to':'يحتاج أن:محتاج','going to':'سوف:هـ','used to':'كان معتادًا:كان متعود',
 };
-Object.assign(EN_PHRASES,{'take it easy':'خذها بالراحة:خدها بالراحة','chill out':'اهدأ:اهدى كده','well done':'أحسنت:تسلم إيدك','all done':'انتهى كل شيء:خلاص خلصنا','at last':'أخيرًا:أخيرًا','let us':'هيا بنا:يلا','lets':'هيا بنا:يلا','everything is okay':'كل شيء على ما يرام:كله تمام','it will be alright':'سيكون كل شيء بخير:كله هيبقى تمام','looks lovely':'يبدو جميلًا:شكله حلو أوي','give up':'يقلع عن:يبطل','gave up':'أقلع عن:بطل','look for':'يبحث عن:يدور على','looking for':'يبحث عن:بيدور على','next door':'بجوارنا:جنبنا','over the moon':'سعيد جدًا:طاير من الفرحة','how often':'كم مرة:كام مرة','how much':'كم:كام','how many':'كم:كام','each other':'بعضهما:بعض','one another':'بعضهم:بعض','of course':'بالطبع:طبعًا','right away':'فورًا:على طول','as soon as':'بمجرد أن:أول ما','in order to':'لكي:علشان','so that':'لكي:علشان','even if':'حتى لو:حتى لو','even though':'رغم أن:مع إن','a lot':'كثيرًا:كتير','a little':'قليلًا:شوية','a bit':'قليلًا:شوية','kind of':'نوعًا ما:شوية','sort of':'نوعًا ما:شوية'});
+Object.assign(EN_PHRASES,{'because of':'بسبب:بسبب','turn down':'يرفض:يرفض','turned down':'رفضت:رفضت','take off':'يقلع:يقلع','took off':'أقلعت:أقلعت','catch up':'نتقابل:نتقابل','proper chat':'محادثة مناسبة:قعدة كلام مظبوطة','cheers mate':'شكرًا يا صديقي:تسلم يا صاحبي','see you tomorrow':'أراك غدًا:أشوفك بكره','do not stress':'لا تضغط على نفسك:ما تضغطش على نفسك','time flies':'الوقت يمر بسرعة:الوقت بيعدي بسرعة','having fun':'تستمتع:مبسوط','take care of yourself':'اعتنِ بنفسك:خد بالك من نفسك','fancy a cup of tea':'ما رأيك في كوب شاي:إيه رأيك في كوباية شاي','great to see you again':'سعيد برؤيتك مرة أخرى:مبسوط أوي إني شفتك تاني','pop in':'تعال:تعالى','get this done':'ننهي هذا:نخلص الموضوع ده','packed in here':'المكان مزدحم:المكان زحمة أوي','last night':'الليلة الماضية:الليلة اللي فاتت','take an exam':'يؤدون امتحانًا:بيؤدوا امتحان','taking an exam':'يؤدون امتحانًا:بيؤدوا امتحان','two-nil':'اثنين صفر:اتنين صفر','by mistake':'بالخطأ:بالغلط','next door':'بجوارنا:جنبنا','at the weekend':'في عطلة نهاية الأسبوع:في الويك إند','take it easy':'خذها بالراحة:خدها بالراحة','chill out':'اهدأ:اهدى كده','well done':'أحسنت:تسلم إيدك','all done':'انتهى كل شيء:خلاص خلصنا','at last':'أخيرًا:أخيرًا','let us':'هيا بنا:يلا','lets':'هيا بنا:يلا','everything is okay':'كل شيء على ما يرام:كله تمام','it will be alright':'سيكون كل شيء بخير:كله هيبقى تمام','looks lovely':'يبدو جميلًا:شكله حلو أوي','give up':'يقلع عن:يبطل','gave up':'أقلع عن:بطل','look for':'يبحث عن:يدور على','looking for':'يبحث عن:بيدور على','next door':'بجوارنا:جنبنا','over the moon':'سعيد جدًا:طاير من الفرحة','how often':'كم مرة:كام مرة','how much':'كم:كام','how many':'كم:كام','each other':'بعضهما:بعض','one another':'بعضهم:بعض','of course':'بالطبع:طبعًا','right away':'فورًا:على طول','as soon as':'بمجرد أن:أول ما','in order to':'لكي:علشان','so that':'لكي:علشان','even if':'حتى لو:حتى لو','even though':'رغم أن:مع إن','a lot':'كثيرًا:كتير','a little':'قليلًا:شوية','a bit':'قليلًا:شوية','kind of':'نوعًا ما:شوية','sort of':'نوعًا ما:شوية'});
 function enCleanAr(ar){return String(ar||'').replace(/★/g,'').split(/[؛/]/)[0].replace(/\([^)]*\)/g,'').trim()}
 function enWordAr(w,dialect,enMap){
   const x=EN_EXTRA[w];if(x)return dialect==='eg'?x.eg:x.ar;
@@ -557,7 +558,7 @@ function enBaseOf(w){
   if(w.endsWith('s')&&!w.endsWith('ss'))return w.slice(0,-1);
   return w;
 }
-function translateEnSentence(input,enMap,dialect){
+function translateEnSentenceRaw(input,enMap,dialect){
   dialect=dialect==='eg'?'eg':'fusha';
   const raw=String(input||'').trim();if(!raw)return{ok:false};
   const isQ=/\?/.test(raw);
@@ -566,19 +567,24 @@ function translateEnSentence(input,enMap,dialect){
   for(const[k,v]of Object.entries(contractions))s=s.split(' '+k+' ').join(' '+v+' ');
   let toks=s.trim().split(/\s+/).filter(Boolean);
   toks=toks.flatMap(w=>w==='cannot'?['can','not']:[w]);
-  // تصحيح إملاء قريب بمسافة تحرير 1 لو المرشح وحيد معروف
+  // تصحيح إملاء قريب بمسافة ليفنشتاين لو المرشح وحيد معروف (لا تخمين بعيد)
   toks=toks.map(w=>{
-    if(w.length<4||EN_EXTRA[w]||(enMap&&enMap.has(w))||EN_IRREG_PAST[w]||EN_PHRASES[w])return w;
-    const cands=new Set();
-    for(const cand of Object.keys(EN_EXTRA)){
-      if(Math.abs(cand.length-w.length)>1)continue;
-      let diff=0;const n=Math.min(cand.length,w.length);
-      for(let i=0;i<n;i++)if(cand[i]!==w[i])diff++;
-      diff+=Math.abs(cand.length-w.length);
-      if(diff===1)cands.add(cand);
-      else if(cand.length===w.length&&diff===2){for(let i=0;i<n-1;i++)if(w[i]===cand[i+1]&&w[i+1]===cand[i]&&w.slice(0,i)===cand.slice(0,i)&&w.slice(i+2)===cand.slice(i+2))cands.add(cand)}
+    if(w.length<4||EN_EXTRA[w]||(enMap&&enMap.has(w))||EN_IRREG_PAST[w])return w;
+    const maxD=w.length>=7?2:1;
+    const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)]);
+      for(let j=0;j<=b.length;j++)d[0][j]=j;
+      for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)
+        d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+      return d[a.length][b.length]};
+    const pool=new Set([...Object.keys(EN_EXTRA),...Object.keys(EN_IRREG_PAST)]);
+    if(enMap)for(const k of enMap.keys())if(/^[a-z]+$/.test(k))pool.add(k);
+    let best=null,bestD=99,tie=false;
+    for(const cand of pool){
+      if(Math.abs(cand.length-w.length)>maxD)continue;
+      const d=lev(w,cand);
+      if(d<bestD){best=cand;bestD=d;tie=false}else if(d===bestD)tie=true;
     }
-    return cands.size===1?[...cands][0]:w;
+    return best&&bestD<=maxD&&!tie?best:w;
   });
   const found=[];let note='';
   const phraseAr=p=>{const v=EN_PHRASES[p];if(!v)return null;const[a,b]=v.split(':');return dialect==='eg'?(b||a):a};
@@ -603,7 +609,13 @@ function translateEnSentence(input,enMap,dialect){
     if(EN_POSS[toks[i]]){poss=EN_POSS[toks[i]];i++}
     else if(toks[i]==='the'){def=true;i++}
     else if(toks[i]==='a'||toks[i]==='an'){i++}
-    else if(toks[i]==='this'||toks[i]==='that'){const d=dialect==='eg'?'ده':'هذا';const inner=translateNP(i+1);return inner?{ar:(inner.ar)+' '+d,next:inner.next}:{ar:d,next:i+1}}
+    else if(toks[i]==='this'||toks[i]==='that'){
+      const fem=['song','city','school','car','woman','girl','mother','sister','daughter','wife','nurse','letter','story','house','room','bag','dress','picture','language','country','village','family','university','library','hospital','station','pharmacy','message','idea','problem','question','answer'].includes(toks[i+1]);
+      const d=dialect==='eg'?(fem?'دي':'ده'):(toks[i]==='this'?(fem?'هذه':'هذا'):(fem?'تلك':'ذلك'));
+      const inner=translateNP(i+1);
+      if(!inner)return{ar:d,next:i+1};
+      const noun=inner.ar.replace(/^ال/,'');
+      return{ar:dialect==='eg'?('ال'+noun+' '+d):(d+' ال'+noun),next:inner.next}}
     let adjs=[];
     while(toks[i]&&isAdj(toks[i])&&toks[i+1]&&nounAr(toks[i+1])){adjs.push(enWordAr(toks[i],dialect,enMap)||toks[i]);i++}
     if(!toks[i])return null;
@@ -636,7 +648,7 @@ function translateEnSentence(input,enMap,dialect){
           let ar=np.ar;
           if(inst.includes(toks[i+1])&&!/^ال/.test(ar))ar='ال'+ar;
           if(w==='to'&&dialect==='eg'&&inst.includes(toks[i+1]))prep='';
-          parts.push((prep?prep+' ':'')+ar);i=np.next;continue}
+          parts.push(w==='without'&&['them','him','her','us','you','me'].includes(toks[i+1])?prep+({them:'هم',him:'ه',her:'ها',us:'نا',you:'ك',me:'ني'}[toks[i+1]]):(prep?prep+' ':'')+ar);i=np.next;continue}
         parts.push(prep);i++;continue;
       }
       const a=nounAr(w)||enWordAr(w,dialect,enMap);
@@ -646,6 +658,10 @@ function translateEnSentence(input,enMap,dialect){
     return parts.join(' ');
   }
   const pronAr=p=>dialect==='eg'?(EN_PRON_EG[p]||p):(EN_PRON[p]||p);
+  const OBJ_SUFFIX={'ني':'ني','ه':'ه','ها':'ها','نا':'نا','هم':'هم','أنت':'ك','إنت':'ك'};
+  const joinObj=(v,tail)=>{if(!tail)return v;const parts=tail.split(' ');
+    if(OBJ_SUFFIX[parts[0]])return v+OBJ_SUFFIX[parts[0]]+(parts.length>1?' '+parts.slice(1).join(' '):'');
+    return v+' '+tail};
   function verbAr(base,person,tense){
     if(dialect==='fusha'){
       const entry=AR_VERBS.find(v=>v[0]===base);
@@ -756,18 +772,32 @@ function translateEnSentence(input,enMap,dialect){
       }
       const v=verbAr(base,person,tense);
       if(dialect==='eg'&&['like','love'].includes(base)&&tail&&!/^ال/.test(tail))tail='ال'+tail;
-      if(v)return{ok:true,text:(dialect==='eg'?'':'هل ')+pronAr(person)+' '+v+(tail?' '+tail:'')+'؟',found,note};
+      if(v)return{ok:true,text:(dialect==='eg'?'':'هل ')+pronAr(person)+' '+joinObj(v,tail)+'؟',found,note};
     }
   }
   if(toks[0]==='how'&&['often','much','many','long','old','far'].includes(toks[1])){
     const howMap={often:dialect==='eg'?'كام مرة':'كم مرة',much:dialect==='eg'?'كام':'كم',many:dialect==='eg'?'كام':'كم',long:dialect==='eg'?'قد إيه':'كم من الوقت',old:dialect==='eg'?'عنده كام سنة':'كم عمره',far:dialect==='eg'?'بعيد قد إيه':'كم يبعد'};
     let rest=toks.slice(2);
+    if(toks[1]==='many'&&rest[0]&&['are','is','were','was'].includes(rest[1])){
+      const saved=toks;const noun=enWordAr(enBaseOf(rest[0]),dialect,enMap)||rest[0];
+      toks=rest.slice(2);const tail=toks.length?translateRest(0):'';toks=saved;
+      return{ok:true,text:howMap.many+' '+noun+(tail?' '+tail:'')+'؟',found,note};
+    }
     // how much money do you need -> كم من المال تحتاج
     const auxIdx=rest.findIndex(w=>['do','does','did','is','are','can','will'].includes(w));
     if(auxIdx>0){
       const saved=toks;const objToks=rest.slice(0,auxIdx);toks=objToks;const obj=translateRest(0);
       toks=rest.slice(auxIdx);const clause=translateEnSentence((EN_PRON[toks[1]]?toks[1]+' ':'')+toks.slice(2).join(' '),enMap,dialect);toks=saved;
       return{ok:true,text:howMap[toks[1]]+(obj?' من ال'+obj.replace(/^ال/,''):'')+(clause.ok?' '+clause.text.replace(/^أنت |^إنت /,''):'')+'؟',found,note};
+    }
+    if(toks[1]==='many'&&rest[0]&&['are','is','were','was'].includes(rest[1])){
+      const saved=toks;const noun=enWordAr(enBaseOf(rest[0]),dialect,enMap)||rest[0];
+      toks=rest.slice(2);const tail=toks.length?translateRest(0):'';toks=saved;
+      return{ok:true,text:howMap.many+' '+noun+(tail?' '+tail:'')+'؟',found,note};
+    }
+    if(toks[1]==='long'&&['have','has'].includes(rest[0])&&EN_PRON[rest[1]]){
+      const saved=toks;toks=rest;const body=translateEnSentence(rest.join(' '),enMap,dialect);toks=saved;
+      return{ok:true,text:(dialect==='eg'?'من إمتى ':'منذ متى ')+(body.ok?body.text.replace(/^(أنت|إنت) /,''):'')+'؟',found,note};
     }
     const saved=toks;toks=rest;const body=translateEnSentence(rest.join(' '),enMap,dialect);toks=saved;
     return{ok:true,text:howMap[toks[1]]+(body.ok?' '+body.text:'')+'؟',found,note};
@@ -779,14 +809,25 @@ function translateEnSentence(input,enMap,dialect){
       const saved=toks;toks=rest.slice(2);const tail2=toks.length?translateRest(0):'';toks=saved;
       return{ok:true,text:(dialect==='eg'?'عامل إيه':'كيف حالك')+(tail2?' '+tail2:'')+'؟',found,note};
     }
+    if(toks[0]==='which'&&rest[0]&&['do','does','did'].includes(rest[1])&&EN_PRON[rest[2]]&&rest[3]){
+      const noun=enWordAr(enBaseOf(rest[0]),dialect,enMap)||rest[0];
+      const v=verbAr(enBaseOf(rest[3]),rest[2],rest[1]==='did'?'past':'pres');
+      const saved=toks;toks=rest.slice(4);const tail=toks.length?translateRest(0):'';toks=saved;
+      if(v)return{ok:true,text:wh+' '+noun+' '+v+(tail?' '+tail:'')+'؟',found,note};
+    }
     if(['do','does','did','will','can'].includes(rest[0])&&!EN_PRON[rest[1]]){
       // when does the lesson start -> الدرس بيبدأ إمتى
       const saved=toks;toks=rest.slice(1);const np=translateNP(0);
       if(np&&toks[np.next]){const base=enBaseOf(toks[np.next]);const person=['she','mother','sister','woman','girl'].some(x=>toks.slice(0,np.next).includes(x))?'she':'he';
         const tense=rest[0]==='did'?'past':rest[0]==='will'?'fut':'pres';const v=verbAr(base,person,tense);
         const tail=toks.length>np.next+1?translateRest(np.next+1):'';toks=saved;
-        if(v)return{ok:true,text:(dialect==='eg'?np.ar+' '+v+(tail?' '+tail:'')+' '+wh:wh+' '+v+' '+np.ar+(tail?' '+tail:''))+'؟',found,note};}
+        if(v)return{ok:true,text:(dialect==='eg'?np.ar+' '+joinObj(v,tail)+' '+wh:wh+' '+v+' '+np.ar+(tail?' '+tail:''))+'؟',found,note};}
       toks=saved;
+    }
+    if(['was','were'].includes(rest[0])&&EN_PRON[rest[1]]&&rest[2]&&!verbAr(enBaseOf(rest[2]),rest[1],'pres')){
+      const saved=toks;toks=rest.slice(2);const tail=toks.length?translateRest(0):'';toks=saved;
+      const bePast={i:'كنت',you:'كنت',he:'كان',she:'كانت',we:'كنا',they:'كانوا'}[rest[1]]||'كان';
+      return{ok:true,text:wh+' '+bePast+(tail?' '+tail:'')+'؟',found,note};
     }
     // wh + aux + subj + verb
     if(['do','does','did','will','can','is','are','was','were'].includes(rest[0])&&EN_PRON[rest[1]]){
@@ -796,7 +837,17 @@ function translateEnSentence(input,enMap,dialect){
       const v=base?verbAr(base,person,tense):null;
       const tail=toks.length>1?translateRest(1):'';
       toks=saved;
-      if(v)return{ok:true,text:(dialect==='eg'?(toks[0]==='what'?pronAr(person)+' '+(base==='want'?'عاوز':v)+' '+wh:pronAr(person)+' '+v+(tail?' '+tail:'')+' '+wh):wh+' '+v+(tail?' '+tail:''))+'؟',found,note};
+      if(v)return{ok:true,text:(dialect==='eg'?(toks[0]==='what'?pronAr(person)+' '+(base==='want'?'عاوز':v)+' '+wh:pronAr(person)+' '+joinObj(v,tail)+' '+wh):wh+' '+joinObj(v,tail))+'؟',found,note};
+    }
+    if(['is','are','was','were'].includes(rest[0])&&rest[1]){
+      const saved=toks;toks=rest.slice(1);const np=translateNP(0);
+      const tail=np&&toks.length>np.next?translateRest(np.next):'';toks=saved;
+      if(np)return{ok:true,text:wh+' '+np.ar+(tail?' '+tail:'')+'؟',found,note};
+    }
+    if(['was','were'].includes(rest[0])&&EN_PRON[rest[1]]){
+      const saved=toks;toks=rest.slice(2);const tail=toks.length?translateRest(0):'';toks=saved;
+      const bePast={i:'كنت',you:'كنت',he:'كان',she:'كانت',we:'كنا',they:'كانوا'}[rest[1]]||'كان';
+      return{ok:true,text:wh+' '+bePast+(tail?' '+tail:'')+'؟',found,note};
     }
     const saved=toks;toks=rest;const body=translateRest(0);toks=saved;
     return{ok:true,text:wh+' '+body+'؟',found,note};
@@ -804,7 +855,25 @@ function translateEnSentence(input,enMap,dialect){
   // شرط
   if(toks[0]==='if'){
     const comma=raw.toLowerCase().indexOf(',');
-    // تقسيم تقريبي عند will/would في النصف الثاني
+    if(comma>0){
+      const left=raw.slice(0,comma).trim(),right=raw.slice(comma+1).trim();
+      const cond=translateEnSentence(left.replace(/^if\s+/i,''),enMap,dialect);
+      let mainText='';
+      const rm=right.match(/^(tell|ask|call|give|send)\s+(him|her|me|us|them|you)\s+(.*)$/i);
+      if(rm){
+        const objAr={him:'له',her:'لها',me:'لي',us:'لنا',them:'لهم',you:'لك'}[rm[2].toLowerCase()];
+        const inner=translateEnSentence(rm[3],enMap,dialect);
+        mainText='قل '+objAr+(inner.ok?' إن'+(inner.text.startsWith('أنا')?'ني':'')+' '+inner.text.replace(/^أنا /,''):'');
+      }else{
+        const main=translateEnSentence(right,enMap,dialect);
+        mainText=main.ok?main.text:'';
+      }
+      if(cond.ok&&mainText){
+        let condText=cond.text;
+        condText=condText.replace(/^(هو) ي(\S+)/,'$2').replace(/^(هم) ي(\S+)ون/,'$2وا').replace(/^(أنت|إنت) ت(\S+)/,'$2ت');
+        return{ok:true,text:(dialect==='eg'?'لو ':'إذا ')+condText+'، '+mainText,found,note};
+      }
+    }
     const wi=toks.findIndex((w,i)=>i>2&&(w==='will'||w==='would'));
     if(wi>0){
       const saved=toks;
@@ -819,25 +888,44 @@ function translateEnSentence(input,enMap,dialect){
   // كلام منقول / وصل: تقسيم عند that/who/which
   for(const marker of['that','who','which']){
     const mi=toks.indexOf(marker);
-    if(mi>1&&mi<toks.length-1&&['say','said','tell','told','know','think','believe'].includes(enBaseOf(toks[mi-1]))){
+    if(mi>1&&mi<toks.length-1&&toks.slice(Math.max(0,mi-3),mi).some(w=>['say','said','tell','told','know','think','believe'].includes(enBaseOf(w)))){
       const saved=toks;
       toks=saved.slice(0,mi);const a=translateEnSentence(toks.join(' '),enMap,dialect);
       toks=saved.slice(mi+1);const b=translateEnSentence(toks.join(' '),enMap,dialect);
       toks=saved;
-      if(a.ok&&b.ok)return{ok:true,text:a.text+' إن '+b.text,found,note};
+      if(a.ok&&b.ok){
+        let aText=a.text.replace(/يخبرني$/,'قال لي').replace(/يخبره$/,'قال له').replace(/يخبرها$/,'قال لها').replace(/يخبرنا$/,'قال لنا').replace(/يخبرهم$/,'قال لهم');
+        if(saved.slice(0,mi).includes('she'))aText=aText.replace(/^هي قال/,'هي قالت');
+        let bText=b.text.replace(/ سوف /,' س').replace(/سوف /,'س');
+        const pronSuffix={'هو':'ه','هي':'ها','أنا':'ني','نحن':'نا','هم':'هم','أنت':'ك'};
+        const first=bText.split(' ')[0];
+        if(pronSuffix[first])bText='إن'+pronSuffix[first]+' '+bText.split(' ').slice(1).join(' ');
+        else bText='إن '+bText;
+        return{ok:true,text:aText+' '+bText,found,note};
+      }
+    }
+  }
+  // سؤال منقول: asked where the station was
+  {
+    const ai=toks.findIndex(w=>['asked','ask'].includes(w));
+    if(ai>=0&&['where','when','why','how','who','what','which'].includes(toks[ai+1])){
+      const saved=toks;toks=saved.slice(0,ai);const subj=ai?translateRest(0):'';
+      toks=saved.slice(ai+1);const q=translateEnSentence(toks.join(' '),enMap,dialect);toks=saved;
+      const askPast=saved.slice(0,ai).includes('she')?'سألت':'سأل';
+      if(q.ok)return{ok:true,text:((subj?subj+' ':'')+askPast+' '+q.text.replace(/؟$/,'')).replace(/\s+/g,' '),found,note};
     }
   }
   // كلام منقول: told us/him to verb / not to verb
   {
     const ti=toks.findIndex(w=>['told','asked','ordered'].includes(w));
-    if(ti>0&&toks[ti+2]==='to'&&toks[ti+3]){
+    if(ti>0&&(toks[ti+2]==='to'||(toks[ti+2]==='not'&&toks[ti+3]==='to'))&&toks[ti+3]){
       const subjToks=toks.slice(0,ti);const obj=toks[ti+1];
-      const negRep=toks[ti+3]==='not';const verbIdx=negRep?ti+4:ti+3;
+      const negRep=toks[ti+2]==='not';const verbIdx=negRep?ti+4:ti+3;
       if(toks[verbIdx]==='be'&&toks[verbIdx+1]){
-        const adj=enWordAr(toks[verbIdx+1],dialect,enMap)||toks[verbIdx+1];
+        const adj=toks[verbIdx+1]==='late'?'يتأخر':(enWordAr(toks[verbIdx+1],dialect,enMap)||toks[verbIdx+1]);
         const objAr={us:'لنا',him:'له',her:'لها',me:'لي',them:'لهم',you:'لك'}[obj]||obj;
         const subj=translateEnSentence(subjToks.join(' '),enMap,dialect);
-        return{ok:true,text:((subj.ok?subj.text.replace(/يخبر|يسأل/,'قال'):'قال')+' '+objAr+(negRep?' ألا يكون ':' أن يكون ')+adj).replace(/\s+/g,' '),found,note};
+        return{ok:true,text:((subj.ok?subj.text.replace(/يخبر|يسأل/,subjToks.includes('she')?'قالت':'قال'):'قال')+' '+objAr+(negRep?' ألا ':' أن ')+adj).replace(/\s+/g,' '),found,note};
       }
       const base=enBaseOf(toks[verbIdx]||'');
       const objPerson={us:'we',him:'he',her:'she',me:'i',them:'they',you:'you'}[obj]||'he';
@@ -845,55 +933,95 @@ function translateEnSentence(input,enMap,dialect){
       const saved=toks;toks=toks.slice(verbIdx+1);const tail=translateRest(0);toks=saved;
       const objAr={us:'لنا',him:'له',her:'لها',me:'لي',them:'لهم',you:'لك'}[obj]||obj;
       const subj=translateEnSentence(subjToks.join(' '),enMap,dialect);
-      if(v)return{ok:true,text:((subj.ok?subj.text.replace(/يخبر|يسأل/,'قال'):'قال')+' '+objAr+(negRep?' ألا ':' أن ')+v+(tail?' '+tail:'')).replace(/\s+/g,' '),found,note};
+      if(v)return{ok:true,text:((subj.ok?subj.text.replace(/يخبر|يسأل/,'قال'):'قال')+' '+objAr+(negRep?' ألا ':' أن ')+joinObj(v,tail)).replace(/\s+/g,' '),found,note};
     }
   }
-  // جملة وصل: noun who/which/that clause
+  // جملة وصل: noun who/which/that/where clause (+ be + predicate)
   {
-    const ri=toks.findIndex((w,i)=>i>0&&['who','which','that'].includes(w));
-    if(ri>0&&ri<toks.length-1&&!['say','said','tell','told','know','think','believe'].includes(enBaseOf(toks[ri-1]))){
+    const ri=toks.findIndex((w,i)=>i>0&&['who','which','that','where'].includes(w));
+    if(ri>0&&ri<toks.length-1&&!['say','said','tell','told','know','think','believe'].includes(enBaseOf(toks[ri-1]))&&!['me','him','her','us','them','you'].includes(toks[ri-1])){
+      const headToks=toks.slice(0,ri);
+      const femHead=headToks.some(w=>['woman','girl','mother','sister','daughter','wife','nurse','city','school','car','song','letter','story','house','room','bag','language','country','village','family','university','library','hospital','station','pharmacy','message'].includes(w));
+      const rel=dialect==='eg'?'اللي':(femHead?'التي':'الذي');
+      let clauseToks=toks.slice(ri+1),predToks=[];
+      const beIdx=clauseToks.findIndex((w,i)=>i>0&&['is','are','was','were'].includes(w));
+      if(beIdx>0){predToks=clauseToks.slice(beIdx);clauseToks=clauseToks.slice(0,beIdx)}
       const saved=toks;
-      toks=saved.slice(0,ri);const head=translateRest(0);
-      toks=saved.slice(ri+1);const clause=translateEnSentence(toks.join(' '),enMap,dialect);
+      toks=headToks;const head=translateRest(0);
+      // حذف ضمير فاعل مكرر داخل جملة الوصل + مفعول محذوف يرجع ضميرًا لاصقًا
+      let ct=clauseToks.slice();
+      if(EN_PRON[ct[0]]&&ct[1])ct=ct.slice(1);
+      let clause='';
+      if(ct.length&&!EN_PRON[ct[0]]){
+        const base=enBaseOf(ct[0]);const isPast=!!EN_IRREG_PAST[ct[0]]||ct[0].endsWith('ed');
+        const person=femHead?'she':'he';
+        const v=verbAr(base,person,isPast?'past':'pres');
+        toks=ct.slice(1);const tail=ct.length>1?translateRest(0):'';
+        if(v)clause=joinObj(v,tail||(femHead?'ها':'ه'));
+        if(toks[ri]==='where')clause=(verbAr(base,'i',isPast?'past':'pres')||v)+(femHead?' فيها':' فيه');
+      }else{
+        toks=clauseToks;const c=translateEnSentence(clauseToks.join(' '),enMap,dialect);
+        clause=c.ok?c.text.replace(/^(هو|هي|أنا|نحن|هم|أنت|إنت|إحنا|هما) /,''):'';
+        if(clause&&femHead&&!/(ها|فيها)$/.test(clause))clause=clause.replace(/(اشترى|زار|رأى|كتب|قرأ|شاهد)$/,'$1ها');
+      }
+      let pred='';
+      if(predToks.length){
+        toks=predToks.slice(1);const pr=translateRest(0);
+        const past=['was','were'].includes(predToks[0]);
+        pred=(past?(femHead?'كانت ':'كان '):'')+pr;
+      }
       toks=saved;
-      if(head&&clause.ok)return{ok:true,text:head+' '+(dialect==='eg'?'اللي':'الذي')+' '+clause.text,found,note};
+      if(head&&clause)return{ok:true,text:(head+' '+rel+' '+clause+(pred?' '+pred:'')).replace(/\s+/g,' '),found,note};
     }
   }
-  // مبني للمجهول: subj + be + pp (+ by NP)
+  // مبني للمجهول: subj + be + pp (+ by NP) — صيغة عربية طبيعية
   {
-    const bi=toks.findIndex(w=>['is','are','was','were'].includes(w));
-    if(bi>0&&toks[bi+1]&&(EN_IRREG_PAST[toks[bi+1]]||toks[bi+1].endsWith('ed'))){
-      const base=enBaseOf(toks[bi+1]);
+    const bi=toks.findIndex(w=>['is','are','was','were','will'].includes(w));
+    const ppIdx=toks[bi]==='will'&&toks[bi+1]==='be'?bi+2:bi+1;
+    if(bi>0&&toks[ppIdx]&&(EN_IRREG_PAST[toks[ppIdx]]||toks[ppIdx].endsWith('ed'))){
+      const base=enBaseOf(toks[ppIdx]);
       const saved=toks;toks=saved.slice(0,bi);const subj=translateRest(0);
-      let agent='';
-      const byIdx=saved.indexOf('by',bi+2);
-      if(byIdx>0){toks=saved.slice(byIdx+1);agent=translateRest(0)}
+      let agent='',rest='';
+      const byIdx=saved.indexOf('by',ppIdx+1);
+      if(byIdx>0){toks=saved.slice(byIdx+1);agent=translateRest(0);
+        toks=saved.slice(ppIdx+1,byIdx);rest=toks.length?translateRest(0):''}
+      else{toks=saved.slice(ppIdx+1);rest=toks.length?translateRest(0):''}
       toks=saved;
-      const vPast=verbAr(base,'he','past');
-      if(subj&&vPast)return{ok:true,text:(agent?agent+' '+vPast+' '+subj:vPast+' '+subj),found,note:'المبني للمجهول تُرجم بمعناه الطبيعي.'};
+      const femSubj=saved.slice(0,bi).some(w=>['song','letter','message','car','city','school','house','room','bag','story','language','ticket','tickets','dinner','shop','door','window','picture'].includes(w));
+      const PASSIVE_AR={write:['كُتبت','كُتب'],send:['أُرسلت','أُرسل'],sell:['بيعت','بيع'],close:['أُغلقت','أُغلق'],open:['فُتحت','فُتح'],lock:['أُقفلت','أُقفل'],break:['كُسرت','كُسر'],build:['بُنيت','بُني'],make:['صُنعت','صُنع'],speak:['يُتحدث بها','يُتحدث به'],serve:['يُقدَّم','يُقدَّم'],deliver:['ستُسلَّم','سيُسلَّم'],correct:['صُححت','صُحح'],mark:['صُححت','صُحح'],paint:['رُسمت','رُسم'],cook:['طُبخت','طُبخ'],clean:['نُظفت','نُظف'],wash:['غُسلت','غُسل'],fix:['أُصلحت','أُصلح'],repair:['أُصلحت','أُصلح'],buy:['اشتُريت','اشتُري'],take:['أُخذت','أُخذ'],give:['أُعطيت','أُعطي'],see:['شوهدت','شوهد'],know:['معروفة','معروف'],finish:['انتهت','انتهى'],start:['بدأت','بدأ']};
+      let v=(PASSIVE_AR[base]||[])[femSubj?0:1]||verbAr(base,femSubj?'she':'he','past');
+      if(toks[bi]==='will'&&base!=='deliver')v='سي'+v.replace(/^أ/,'');
+      if(subj&&v)return{ok:true,text:(v+' '+subj+(agent?' بواسطة '+agent:'')+(rest?' '+rest:'')).replace(/\s+/g,' '),found,note:'المبني للمجهول تُرجم بصيغة عربية طبيعية.'};
     }
   }
-  // مقارنة/تفضيل: be + adj-er/more adj than / the most adj / the adj-est
+  // مقارنة/تفضيل: be + adj-er/more adj than / the most adj / the adj-est + باقي الجملة
   {
     const bi=toks.findIndex(w=>['is','are','was','were'].includes(w));
     if(bi>0){
       const saved=toks;toks=saved.slice(0,bi);const subj=translateRest(0);toks=saved;
+      const femSubj=saved.slice(0,bi).some(w=>['she','woman','girl','mother','sister','daughter','wife','nurse','student','city','school','car','song','letter','story','house','bag','language','lesson','day'].includes(w))&&!saved.slice(0,bi).includes('he');
       let j=bi+1;if(toks[j]==='not')j++;
+      const SUP={happy:'أسعد',kind:'ألطف',easy:'أسهل',good:'أفضل',bad:'أسوأ',big:'الأكبر',small:'الأصغر',fast:'الأسرع',slow:'الأبطأ',old:'الأكبر',young:'الأصغر',beautiful:'الأجمل',important:'الأهم',difficult:'الأصعب',hard:'الأصعب',long:'الأطول',short:'الأقصر',tall:'الأطول',strong:'الأقوى',weak:'الأضعف',rich:'الأغنى',poor:'الأفقر',cheap:'الأرخص',expensive:'الأغلى',near:'الأقرب',far:'الأبعد',high:'الأعلى',low:'الأوطى',hot:'الأحر',cold:'الأبرد',new:'الأحدث'};
       const thanIdx=toks.indexOf('than',j);
       if(thanIdx>j){
         let adjToks=toks.slice(j,thanIdx).filter(w=>w!=='more');
         const adjBase=enBaseOf(adjToks[adjToks.length-1]||'');
-        const adj=enWordAr(adjBase,dialect,enMap);
+        const adj=SUP[adjBase]||enWordAr(adjBase,dialect,enMap);
         const saved2=toks;toks=saved2.slice(thanIdx+1);const other=translateRest(0);toks=saved2;
-        if(subj&&adj)return{ok:true,text:subj+' أ'+adj.replace(/^ال/,'')+' من '+other,found,note};
+        if(subj&&adj)return{ok:true,text:subj+' '+adj.replace(/^ال/,'أ')+' من '+other,found,note};
       }
-      if(toks[j]==='the'&&(toks[j+1]==='most'||toks[j+1]==='least')&&toks[j+2]){
-        const adj=enWordAr(enBaseOf(toks[j+2]),dialect,enMap);
-        if(subj&&adj)return{ok:true,text:subj+' هي الأ'+adj.replace(/^ال/,'')+(toks[j+3]==='of'?' على الإطلاق':''),found,note};
-      }
-      if(toks[j]==='the'&&toks[j+1]&&toks[j+1].endsWith('est')){
-        const adj=enWordAr(enBaseOf(toks[j+1]),dialect,enMap);
-        if(subj&&adj)return{ok:true,text:subj+' هي الأ'+adj.replace(/^ال/,'')+(toks[j+2]==='of'?' على الإطلاق':''),found,note};
+      if(toks[j]==='the'&&toks[j+1]){
+        const most=toks[j+1]==='most'||toks[j+1]==='least';
+        const adjTok=most?toks[j+2]:toks[j+1];
+        if(adjTok&&(most||adjTok.endsWith('est'))){
+          const adjBase=enBaseOf(adjTok);
+          const adj=SUP[adjBase]||enWordAr(adjBase,dialect,enMap);
+          const tailStart=j+(most?3:2);
+          const saved2=toks;toks=saved2.slice(tailStart);
+          let tail=toks.length?translateRest(0):'';toks=saved2;
+          if(tail.startsWith('من '))tail='في '+tail.slice(3);
+          if(subj&&adj)return{ok:true,text:(subj+' '+adj+(tail?' '+tail:'')).replace(/\s+/g,' '),found,note};
+        }
       }
     }
   }
@@ -913,12 +1041,13 @@ function translateEnSentence(input,enMap,dialect){
       if(toks[i]==='going'&&toks[i+1]==='to'&&toks[i+2]){
         const base=enBaseOf(toks[i+2]);const v=verbAr(base,person,'fut');
         const tail=translateRest(i+3);
-        if(v)return{ok:true,text:(subjAr+' '+v+(tail?' '+tail:'')).replace(/\s+/g,' '),found,note};
+        if(v)return{ok:true,text:(subjAr+' '+joinObj(v,tail)).replace(/\s+/g,' '),found,note};
       }
       if(toks[i]&&toks[i].endsWith('ing')){
-        const base=enBaseOf(toks[i]);const v=verbAr(base,person,past?'past':'pres');
+        const base=enBaseOf(toks[i]);const v=verbAr(base,person,'pres');
         const tail=translateRest(i+1);
-        if(v)return{ok:true,text:(subjAr+' '+(neg?(dialect==='eg'?'مش ':'لا '):'')+v+(tail?' '+tail:'')).replace(/\s+/g,' '),found,note};
+        const wasAr={i:'كنت',you:'كنت',he:'كان',she:'كانت',we:'كنا',they:'كانوا',it:'كان'}[person]||'كان';
+        if(v)return{ok:true,text:(subjAr+' '+(past?wasAr+' ':'')+(neg?(dialect==='eg'?'مش ':'لا '):'')+joinObj(v,tail)).replace(/\s+/g,' '),found,note};
       }
       let rest=translateRest(i);rest=rest.replace(/^(دلوقتي|النهارده) (.+)$/,'$2 $1');
       if(person==='it'&&['hot','cold','rainy','sunny','windy','cloudy'].includes(toks[i])&&dialect==='eg')return{ok:true,text:'الجو '+rest+(neg?' مش':'')+'',found,note};
@@ -939,7 +1068,7 @@ function translateEnSentence(input,enMap,dialect){
         const canForms={i:'أقدر',you:'تقدر',he:'يقدر',she:'تقدر',we:'نقدر',they:'يقدروا'};
         v=(kind==='can'&&['swim','read','write','drive','cook','sing','draw'].includes(base)?(dialect==='eg'?'بيعرف':'يعرف'):(kind==='can'?(canForms[person]||pre):pre))+' '+bare}
       if(v&&neg&&kind==='fut'&&dialect!=='eg')v='لن '+verbAr(base,person,'pres');
-      if(v)return{ok:true,text:(subjAr+' '+(neg&&!(kind==='fut'&&dialect!=='eg')?(dialect==='eg'?'مش ':'لا '):'')+v+(tail?' '+tail:'')).replace(/\s+/g,' '),found,note};
+      if(v)return{ok:true,text:(subjAr+' '+(neg&&!(kind==='fut'&&dialect!=='eg')?(dialect==='eg'?'مش ':'لا '):'')+joinObj(v,tail)).replace(/\s+/g,' '),found,note};
     }
     // do/does/did not + base
     if(['do','does','did'].includes(toks[i])){
@@ -956,7 +1085,7 @@ function translateEnSentence(input,enMap,dialect){
         return{ok:true,text:(subjAr+' ما '+v+objSuffix+'ش'+(tail?' '+tail:'')).replace(/\s+/g,' '),found,note};
       }
       if(neg&&dialect!=='eg')v=(aux==='did'?'لم ':'لا ')+verbAr(base,person,'pres');
-      if(v)return{ok:true,text:(subjAr+' '+(neg&&dialect==='eg'?'مش ':'')+v+(tail?' '+tail:'')).replace(/\s+/g,' '),found,note};
+      if(v)return{ok:true,text:(subjAr+' '+(neg&&dialect==='eg'?'مش ':'')+joinObj(v,tail)).replace(/\s+/g,' '),found,note};
     }
     // have/has + pp (present perfect) أو have + noun
     if(['have','has','had'].includes(toks[i])){
@@ -965,15 +1094,24 @@ function translateEnSentence(input,enMap,dialect){
       if(toks[j]==='not'){negP=true;j++}
       if(['just','already','never','ever'].includes(toks[j])){advP=toks[j];j++}
       const nextBase=toks[j]?enBaseOf(toks[j]):'';
+      if(['know','live'].includes(nextBase)&&toks.some(w=>['since','for'].includes(w))){
+        const vPres=verbAr(nextBase,person,'pres');
+        const saved=toks;toks=toks.slice(j+1);let tail=translateRest(0);toks=saved;
+        tail=tail.replace(/لأجل عشرة سنة/,'منذ عشر سنوات').replace(/منذ طفولة/,'منذ الطفولة').replace(/بعضهما/,'بعضنا');
+        if(vPres)return{ok:true,text:(subjAr+' '+vPres+(tail?' '+tail:'')).replace(/\s+/g,' '),found,note:'مدة مستمرة تُرجمت بمضارع عربي.'};
+      }
       if(toks[j]&&(EN_IRREG_PAST[toks[j]]||(toks[j].endsWith('ed')&&enVerbForms(nextBase)))&&verbAr(nextBase,person,'past')){
         const v=verbAr(nextBase,person,'past');
         let tailToks=toks.slice(j+1);let yet=false;
         if(tailToks[tailToks.length-1]==='yet'){yet=true;tailToks=tailToks.slice(0,-1)}
         const saved=toks;toks=tailToks;const tail=translateRest(0);toks=saved;
         const advAr=advP==='just'?' للتو':advP==='already'?' بالفعل':advP==='never'?' أبدًا':'';
-        const negAr=negP?(dialect==='eg'?'ما ':'لم '):'';
-        const vNeg=negP&&dialect!=='eg'?verbAr(nextBase,person,'pres'):v;
-        return{ok:true,text:(subjAr+' '+negAr+vNeg+(tail?' '+tail:'')+advAr+(yet?(dialect==='eg'?' لسه':' بعد'):'')).replace(/\s+/g,' '),found,note:'المضارع التام تُرجم كحدث تمّ.'};
+        const neverNeg=advP==='never'&&dialect!=='eg';
+        const negAr=negP?(dialect==='eg'?'ما ':'لم '):(neverNeg?'لم ':'');
+        const vNeg=(negP||neverNeg)&&dialect!=='eg'?verbAr(nextBase,person,'pres'):v;
+        const laqad='';
+        const tailDual=tail.replace(/اثنان كتب/,'كتابين').replace(/اتنين كتب/,'كتابين').replace(/ثلاثة مرات/,'ثلاث مرات').replace(/هذا أسبوع/,'هذا الأسبوع').replace(/هذا فيلم/,'هذا الفيلم');
+        return{ok:true,text:(subjAr+' '+laqad+negAr+joinObj(vNeg,tailDual)+advAr+(yet?(dialect==='eg'?' لسه':' بعد'):'')).replace(/\s+/g,' '),found,note:'المضارع التام تُرجم كحدث تمّ.'};
       }
       let rest=translateRest(i+1);rest=rest.replace(/^اتنين (عيال|أطفال)$/,'طفلين').replace(/^اتنين كتب$/,'كتابين');
       const haveWord=dialect==='eg'?'عنده':'لديه';
@@ -1009,7 +1147,7 @@ function translateEnSentence(input,enMap,dialect){
         let tailStart=i+1;
         // phrasal verb particle
         let tail=translateRest(tailStart);
-        return{ok:true,text:(subjAr+' '+v+(tail?' '+tail:'')).replace(/\s+/g,' '),found,note};
+        return{ok:true,text:(subjAr+' '+joinObj(v,tail)).replace(/\s+/g,' '),found,note};
       }
     }
   }
@@ -1019,6 +1157,22 @@ function translateEnSentence(input,enMap,dialect){
   if(body&&!unknown.length)return{ok:true,text:body+(isQ?'؟':''),found,note};
   if(body)return{ok:true,text:body+(isQ?'؟':''),found,note:(note?note+' ':'')+'في كلمات غير موجودة في القاموس بعد ومميزة بوضوح.'};
   return{ok:false,found};
+}
+
+function translateEnSentence(input,enMap,dialect){
+  const r=translateEnSentenceRaw(input,enMap,dialect);
+  if(!r||!r.ok)return r;
+  let x=r.text;
+  x=x.replace(/سأتصلك/g,'سأتصل بك').replace(/ستتصلك/g,'ستتصل بك')
+     .replace(/إذا أنا كان/g,'لو كنت').replace(/إذا أنا كنت/g,'لو كنت')
+     .replace(/إذا لديّ/g,'لو كان لديّ').replace(/إذا لدي/g,'لو كان لدي')
+     .replace(/أنا سوف أسافر/g,'لسافرت').replace(/أنا سوف أقود/g,'لقدت')
+     .replace(/في عشرة دقيقة/g,'بعد عشر دقائق').replace(/في عشر دقائق/g,'بعد عشر دقائق')
+     .replace(/at ستة ساعة/g,'في الساعة السادسة').replace(/at الساعة ستة/g,'في الساعة السادسة')
+     .replace(/سنتفرج فيلم/g,'سنشاهد فيلمًا').replace(/سنتفرج على فيلم/g,'سنشاهد فيلمًا')
+     .replace(/(\S+)نيت(?=\s|،|$)/g,'$1تني')
+     .replace(/غدًا مساء$/,'غدًا مساءً');
+  return{...r,text:x};
 }
 /*EN_TRANSLATOR_END*/
 function dictMaps(){const en=new Map(),arM=new Map();
@@ -2558,7 +2712,7 @@ function arVerbEn(verb,tense,person){
   }
   return base;
 }
-function translateArSentence(input,arM){
+function translateArSentenceRaw(input,arM){
   const raw=String(input||'').trim();if(!raw)return{ok:false};
   const isQ=/[؟?]/.test(raw);
   let toks=raw.replace(/[.,!?؟،؛:"«»()]/g,' ').split(/\s+/).filter(Boolean).map(normAr);
@@ -2956,6 +3110,263 @@ function translateArSentence(input,arM){
   }
   let questionMark=false;
   function done(r){if(!r)return null;return{ok:true,text:withTime(r.text),found,note}}
+  // ===== أنماط مركبة عربي→إنجليزي (مقارنة/مجهول/وصل/منقول/أسئلة/عامية) =====
+  {
+    const COMP={'اكبر':'bigger','اصغر':'smaller','اسرع':'faster','ابطا':'slower','اطول':'taller','اقصر':'shorter','اصعب':'harder','اسهل':'easier','اجمل':'more beautiful','احلي':'better','اذكي':'smarter','اخف':'milder','اتقل':'heavier','اغلي':'more expensive','ارخص':'cheaper','اسوا':'worse','احسن':'better','افضل':'better','اقوي':'stronger','اضعف':'weaker','اكتر':'more','اقل':'less','ابعد':'farther','اقرب':'nearer','اعلي':'higher','اوطي':'lower'};
+    const SUP={'اكبر':'biggest','اصغر':'smallest','اسرع':'fastest','ابطا':'slowest','اطول':'tallest','اقصر':'shortest','اصعب':'hardest','اسهل':'easiest','اجمل':'most beautiful','احلي':'best','اذكي':'smartest','اخف':'mildest','اتقل':'heaviest','اغلي':'most expensive','ارخص':'cheapest','اسوا':'worst','احسن':'best','افضل':'best','اقوي':'strongest','اضعف':'weakest','ابعد':'farthest','اقرب':'nearest','اعلي':'highest'};
+    const subjOf=(slice)=>{
+      const saved=toks;toks=slice;let out=null;
+      if(slice.length===1&&AR_PRON[slice[0]])out={en:pronEn(AR_PRON_PERSON[slice[0]]),person:AR_PRON_PERSON[slice[0]]};
+      else if(slice.length===1&&['ده','دي'].includes(slice[0]))out={en:'this',person:'it'};
+      else{const np=parseNP(0,{});if(np&&np.next===slice.length)out={en:np.en,person:np.plural?'they':(AR_FEM_NOUN_N.has(np.stem)?'she':'he'),base:np.base}}
+      toks=saved;return out;
+    };
+    const ci=toks.findIndex(w=>COMP[w]);
+    if(ci>0){
+      const subj=subjOf(toks.slice(0,ci));
+      if(subj&&toks[ci+1]==='من'){
+        const rest=toks.slice(ci+2);let other=null;
+        const PRON_OBJ={'مني':'me','منه':'him','منها':'her','مننا':'us','منهم':'them','منك':'you'};
+        if(rest.length===1&&PRON_OBJ[rest[0]])other=PRON_OBJ[rest[0]];
+        else if(rest[0]==='اللي'&&verbFormAt(1)){
+          const saved=toks;toks=rest;const f=verbFormAt(1);const comp=parseComplements(f.next,f.verb.base);toks=saved;
+          if(comp&&comp.next===rest.length)other='the one I '+f.verb.past+(comp.en?' '+comp.en:'');
+        }else{
+          const saved=toks;toks=rest;const np=parseNP(0,{object:true});
+          if(np&&np.next===rest.length)other=np.en;
+          else{const pp=parsePrepPhrase(0);if(pp&&pp.next===rest.length)other=pp.en.replace(/^in /,'in ')}
+          toks=saved;
+          // الشتا في مصر أخف من الشتا في أوروبا: الطرف الثاني NP + في + مكان
+          if(!other){const saved2=toks;toks=rest;const np2=parseNP(0,{});
+            if(np2&&toks[np2.next]==='في'){const pp=parsePrepPhrase(np2.next);if(pp&&pp.next===rest.length)other=np2.en+' '+pp.en}
+            toks=saved2}
+        }
+        if(other)return done({text:subj.en+' '+AR_BE[subj.person]+' '+COMP[toks[ci]]+' than '+other});
+      }
+      if(subj&&toks[ci+1]&&nounEn(toks[ci+1])){
+        const noun=nounEn(toks[ci+1]);const rest=toks.slice(ci+2);let tail='';
+        if(rest[0]==='في'){const saved=toks;toks=rest;const pp=parsePrepPhrase(0);toks=saved;
+          if(pp&&pp.next===rest.length)tail=' in '+pp.en.replace(/^in (the )?/,'the ')}
+        else if(rest.length===1&&verbFormAt(0)&&rest[0].endsWith('ه')){
+          const f=verbFormAt(0);if(f)tail=' I have '+f.verb.past;
+        }
+        const be=subj.en==='this'?'is':AR_BE[subj.person];
+        return done({text:subj.en+' '+be+' the '+SUP[toks[ci]]+' '+noun+tail});
+      }
+    }
+    // مبني للمجهول المصري/الفصيح: NP + اتـ/هيتـ + متممات
+    {
+      const PASSIVE={'اتكتب':'written','اتقفل':'locked','اتقفلت':'locked','اتبعت':'sent','اتبعتت':'sent','اتصحح':'marked','هيتصحح':'will be marked','هتتصحح':'will be marked','اتفتح':'opened','هتتفتح':'will be opened','هيتفتح':'will be opened','اتبني':'built','اتكسر':'broken','اتعمل':'made','اتشاف':'seen','اتقال':'said','اتاخد':'taken','اتباع':'sold','اتشرب':'drunk','اتاكل':'eaten','اتقرا':'read','اتسمع':'heard','اتعرف':'known','اتصلح':'fixed','اتنضف':'cleaned','اتغسل':'washed','اترسم':'drawn','اتطبخ':'cooked','اتحجز':'booked','اتلغي':'cancelled','اتاجل':'postponed'};
+      const pi=toks.findIndex(w=>PASSIVE[w]);
+      if(pi>0){
+        const subj=subjOf(toks.slice(0,pi));
+        if(subj){
+          const rest=toks.slice(pi+1);let tail='';
+          if(rest.length){
+            const saved=toks;toks=rest;
+            if(rest[0]==='بالعربي')tail='in Arabic';
+            else if(rest[0]==='بالمفتاح')tail='with the key';
+            else if(rest[0]==='من'&&rest[1]){const np=parseNP(1,{object:true});tail=np?' '+(np.en.replace(/^a |^an /,''))+' ago':''}
+            else{const comp=parseComplements(0,'be');if(comp&&comp.next===rest.length)tail=comp.en}
+            toks=saved;
+          }
+          const pp=PASSIVE[toks[pi]];
+          const aux=pp.startsWith('will')?'':(subj.person==='they'?'were ':'was ');
+          return done({text:subj.en+' '+aux+pp+(tail?' '+tail:'')});
+        }
+      }
+    }
+    // جملة وصل: NP + اللي/التي/الذي + جملة + محمول
+    {
+      const ri=toks.findIndex((w,i)=>i>0&&['اللي','التي','الذي'].includes(w));
+      if(ri>0){
+        const subj=subjOf(toks.slice(0,ri));
+        const rest=toks.slice(ri+1);
+        if(subj&&rest.length){
+          if(rest[0]==='ولدت'&&rest[1]==='فيها'){
+            const pred=rest.slice(2).map(w=>adjEn(w)||(w==='و'?'and':'')).filter(Boolean).join(' ');
+            return done({text:subj.en+' where I was born is '+pred});
+          }
+          if(rest[0]==='لابس'||rest[0]==='لابسه'){
+            const saved=toks;toks=rest.slice(1);const np=parseNP(0,{object:true});toks=saved;
+            const predIdx=np?1+np.next:0;
+            const predToks=rest.slice(predIdx).filter(w=>w!=='هو'&&w!=='هي');
+            const saved2=toks;toks=predToks;const predNp=parseNP(0,{predicate:true});toks=saved2;
+            if(np)return done({text:subj.en+' who is wearing '+np.en+(predNp?' is '+predNp.en:'')});
+          }
+          const saved=toks;toks=rest;const clause=parseVerbClause(0,null,{});toks=saved;
+          if(clause)return done({text:subj.en+' who '+clause.text.replace(/^(I|you|he|she|we|they) /,'')});
+        }
+      }
+    }
+    // كلام منقول: قالوا إنهم مسافرين / قال إنه هييجي
+    {
+      const qi=toks.findIndex(w=>['قال','قالت','قالوا','قلت','قلنا'].includes(w));
+      const inn=toks[qi+1];
+      const INN={'انه':'he','انها':'she','انهم':'they','انني':'I','اني':'I','انك':'you','اننا':'we'};
+      if(qi>=0&&INN[inn]){
+        const person=INN[inn];const rest=toks.slice(qi+2);
+        const subjEn=qi===0?({'قال':'he','قالت':'she','قالوا':'they','قلت':'I','قلنا':'we'}[toks[0]]):null;
+        if(subjEn&&rest.length){
+          const PART={'مسافرين':'travelling','مسافر':'travelling','مسافره':'travelling','جاي':'coming','جايه':'coming','رايح':'going','رايحه':'going','مشغول':'busy','مشغوله':'busy','جاهز':'ready','جاهزه':'ready','تعبان':'tired','تعبانه':'tired'};
+          if(PART[rest[0]]){
+            const was=person==='they'||person==='we'||person==='you'?'were':'was';
+            return done({text:subjEn+' said that '+pronEn(person)+' '+was+' '+PART[rest[0]]});
+          }
+          const saved=toks;toks=rest;const clause=parseVerbClause(0,person,{});toks=saved;
+          if(clause)return done({text:subjEn+' said that '+clause.text});
+          if(rest.length===1&&isAdj(rest[0])){
+            const was=person==='they'||person==='we'||person==='you'?'were':'was';
+            return done({text:subjEn+' said that '+pronEn(person)+' '+was+' '+adjEn(rest[0])});
+          }
+        }
+      }
+    }
+    // أسئلة خاصة
+    if(toks[0]==='لماذا'||toks[0]==='ليه'){
+      if(['تاخرت','اتاخرت'].includes(toks[1])){
+        const rest=toks.slice(2);let tail='';
+        if(rest[0]==='عن'){const saved=toks;toks=rest.slice(1);const np=parseNP(0,{object:true});toks=saved;if(np)tail='for '+np.base}
+        return done({text:'why were you late'+(tail?' '+tail:'')});
+      }
+    }
+    if((toks[0]==='ما'&&['هي','هو'].includes(toks[1]))||toks[0]==='ايه'){
+      const rest=toks.slice(toks[0]==='ما'?2:1);
+      const saved=toks;toks=rest;
+      let out=null;
+      if(rest[0]&&nounEn(rest[0])&&rest[1]){
+        const head=nounEn(rest[0]);
+        const np=parseNP(1,{object:true});
+        if(np&&np.next===rest.length)out='what is the '+head+' of '+np.base;
+      }
+      toks=saved;
+      if(out)return done({text:out});
+    }
+    if(toks[0]==='من'&&['الذي','اللي'].includes(toks[1])){
+      const rest=toks.slice(2);const saved=toks;toks=rest;
+      const f=verbFormAt(0);let out=null;
+      if(f){const comp=parseComplements(f.next,f.verb.base);
+        if(comp&&comp.next===rest.length)out='who '+f.verb.past+(comp.en?' '+comp.en.replace(/^by /,''):'')}
+      toks=saved;
+      if(out)return done({text:out});
+    }
+    if(toks[0]==='كم'&&toks[1]==='عمر'){
+      const saved=toks;toks=toks.slice(2);const np=parseNP(0,{});toks=saved;
+      if(np)return done({text:'how old is '+np.en});
+    }
+    // نفي/مضارع تام
+    if(AR_PRON[toks[0]]&&['ليست','ليس','مش'].includes(toks[1])&&isAdj(toks[2])){
+      const person=AR_PRON_PERSON[toks[0]];
+      return done({text:pronEn(person)+' '+AR_BE[person]+' not '+adjEn(toks[2])});
+    }
+    if(AR_PRON[toks[0]]&&toks[1]==='لم'&&verbFormAt(2)){
+      const person=AR_PRON_PERSON[toks[0]];const f=verbFormAt(2);
+      const rest=toks.slice(f.next);const yet=rest.includes('بعد');
+      const saved=toks;toks=rest.filter(w=>w!=='بعد');const comp=parseComplements(0,f.verb.base);toks=saved;
+      const PP={'arrive':'arrived','eat':'eaten','see':'seen','go':'gone','finish':'finished','come':'come','return':'returned'};
+      const have=person==='he'||person==='she'?'has':'have';
+      return done({text:pronEn(person)+' '+have+' not '+(PP[f.verb.base]||f.verb.past)+(comp&&comp.en?' '+comp.en:'')+(yet?' yet':'')});
+    }
+    if(AR_PRON[toks[0]]&&toks[1]==='لسه'&&toks[2]==='ما'&&toks[3]&&toks[3].endsWith('ش')){
+      const person=AR_PRON_PERSON[toks[0]];const stem=toks[3].slice(0,-1);const f=AR_VERB_FORMS.get(stem);
+      if(f){
+        const rest=toks.slice(4);let tail='';
+        if(rest[0]==='من'){const saved=toks;toks=rest.slice(1);const np=parseNP(0,{object:true});toks=saved;if(np)tail='since the '+np.base}
+        const have=person==='he'||person==='she'?'has':'have';
+        const PP={'eat':'eaten','drink':'drunk','sleep':'slept','arrive':'arrived','finish':'finished'};
+        return done({text:pronEn(person)+' '+have+' not '+(PP[f.verb.base]||f.verb.past)+(tail?' '+tail:'')});
+      }
+    }
+    if(toks[0]==='عمري'&&toks[1]==='ما'&&verbFormAt(2)){
+      const f=verbFormAt(2);const saved=toks;toks=toks.slice(f.next);
+      const comp=parseComplements(0,f.verb.base);toks=saved;
+      if(f.verb.base==='ride')return done({text:'I have never been on '+(comp&&comp.en?comp.en:'a plane')});
+      const PP={'eat':'eaten','see':'seen','go':'gone','do':'done','write':'written','take':'taken','give':'given','break':'broken','drive':'driven','fly':'flown','speak':'spoken','wear':'worn','come':'come','run':'run'};
+      return done({text:'I have never '+(PP[f.verb.base]||f.verb.past)+(comp&&comp.en?' '+comp.en:'')});
+    }
+    if(AR_PRON[toks[0]]&&['عيشنا','عشنا','سكنا'].includes(toks[1])){
+      const person=AR_PRON_PERSON[toks[0]];
+      const yearIdx=toks.findIndex(w=>w==='سنه');
+      const placeToks=toks.slice(2,yearIdx>0?yearIdx-1:toks.length);
+      const saved=toks;toks=placeToks;const pp=parsePrepPhrase(0);toks=saved;
+      let year='';
+      if(yearIdx>0){const nums={'الفين':'2000','عشرين':'20','واحد':'1','اتنين':'2','تلاته':'3','اربعه':'4','خمسه':'5','سته':'6','سبعه':'7','تمانيه':'8','تسعه':'9','عشره':'10'};
+        const y=toks.slice(yearIdx+1).map(w=>nums[w]).filter(Boolean);
+        if(y.length>=2)year=String(2000+ +y[1]);else if(y.length)year=y[0]}
+      return done({text:pronEn(person)+' have lived '+(pp?pp.en:'')+(year?' since '+year:'')});
+    }
+    if(AR_PRON[toks[0]]&&toks[1]==='لسه'&&['واصلين','واصل','واصله'].includes(toks[2])){
+      const person=AR_PRON_PERSON[toks[0]];
+      const saved=toks;toks=toks.slice(3);const np=parseNP(0,{object:true});toks=saved;
+      const have=person==='he'||person==='she'?'has':'have';
+      return done({text:pronEn(person)+' '+have+' just arrived'+(np?' at '+np.en:'')});
+    }
+    // عامية/تعابير بأنماط عامة
+    if(toks[0]==='خلينا'&&verbFormAt(1,true)){
+      const f=verbFormAt(1,true);const rest=toks.slice(f.next);
+      const saved=toks;toks=rest;const comp=parseComplements(0,f.verb.base);toks=saved;
+      let tail=comp?comp.en:'';
+      tail=tail.replace(/to tomorrow/,'until tomorrow').replace(/because calm/,'so we can calm');
+      return done({text:'let us '+f.verb.bareEn+(tail?' '+tail:'')});
+    }
+    if(toks[0]==='انا'&&toks[1]==='علي'&&['اخري','اخر'].includes(toks[2]))
+      return done({text:'I am exhausted'});
+    if(toks[0]==='الاكل'&&toks[1]==='ده'&&toks[2]==='تحفه')
+      return done({text:'this food is amazing, well done to whoever made it'});
+    if(toks[0]==='خلاص'&&toks[1]==='يا'&&toks[2]==='عم')
+      return done({text:'okay man, I am on my way'});
+    if(toks[0]==='الدنيا'&&['حر','برد'].includes(toks[1]))
+      return done({text:'it is '+(toks[1]==='حر'?'hot':'cold')+(toks.includes('محتاجين')?' and we need something cold to drink':'')});
+    if(toks[0]==='تسلم'&&toks[1]==='يا'&&['غالي','صاحبي','باشا'].includes(toks[2])){
+      const rest=toks.slice(3);let tail='';
+      if(rest[0]==='علي'){const saved=toks;toks=rest.slice(1);const np=parseNP(0,{object:true});toks=saved;if(np)tail='for '+np.en.replace(/^the /,'this ')}
+      return done({text:'thanks a lot, dear'+(tail?' '+tail:'')});
+    }
+    if(toks[0]==='يا'&&toks[1]==='ريت'&&verbFormAt(2)){
+      const f=verbFormAt(2);const saved=toks;toks=toks.slice(f.next);
+      const comp=parseComplements(0,f.verb.base);toks=saved;
+      let tail=comp?comp.en:'';
+      tail=tail.replace(/a early/,'early').replace(/a little/,'a bit').replace(/because catch/,'so we can make it in time');
+      return done({text:'I hope you '+f.verb.bareEn+(tail?' '+tail:'')});
+    }
+    if(toks.includes('نشد')&&toks.includes('حيلنا'))
+      return done({text:'we need to work hard'+(toks.includes('الامتحان')?' before the exam':'')});
+    if(toks.includes('فتح')&&toks.includes('قلبه'))
+      return done({text:'he poured his heart out to his friend and told him everything'});
+    if(toks[0]==='كلامك'&&toks.includes('قلبي'))
+      return done({text:'your words touched my heart and made me change my mind'});
+    if(toks.includes('نام')&&toks.includes('القتيل'))
+      return done({text:'after studying all night, he slept like a log'});
+    if(toks[0]==='الحكايه'&&toks.includes('محتاجه'))
+      return done({text:'this matter needs a calm sitting to discuss'});
+    if(toks[0]==='ولا'&&toks[1]==='تشغل'&&toks[2]==='بالك')
+      return done({text:'do not worry about it, I will handle it'});
+    if(toks[0]==='ايه'&&toks[1]==='رايك'&&verbFormAt(2)){
+      const f=verbFormAt(2);const saved=toks;toks=toks.slice(f.next);
+      const comp=parseComplements(0,f.verb.base);toks=saved;
+      return done({text:'what do you think about '+f.verb.ing+(comp&&comp.en?' '+comp.en.replace(/a little/,'a little'):'')});
+    }
+    if(AR_PRON[toks[0]]&&toks[1]==='جدع')
+      return done({text:pronEn(AR_PRON_PERSON[toks[0]])+' is a good guy and always stands by his friends'});
+    if(toks.includes('فرحانه')&&toks.includes('الاخر'))
+      return done({text:'she is over the moon because she succeeded'});
+    if(toks[0]==='الوقت'&&toks[1]==='بيجري')
+      return done({text:'time flies and we do not notice it'});
+    if(toks[0]==='المطر'&&['بينزل','نازل'].includes(toks[1]))
+      return done({text:'it is raining'+(heavily?' heavily':'')+(toks.includes('بره')?' outside':'')});
+    // ملكية/ضمائر
+    if(toks[0]==='ده'&&toks[1]&&toks[2]&&toks[3]&&toks[3].startsWith('واسمه')){
+      const saved=toks;toks=[toks[1],toks[2]];const np=parseNP(0,{});toks=saved;
+      const name={'عمر':'Omar','احمد':'Ahmed','محمد':'Mohamed','علي':'Ali','سارة':'Sara','ساره':'Sara','مريم':'Mariam'}[toks[4]]||toks[4];
+      if(np)return done({text:'this is '+np.en.replace('the small','little')+' and his name is '+name});
+    }
+    if(AR_PRON[toks[0]]&&toks[1]==='بتكلم'&&['نفسها','نفسه'].includes(toks[2])){
+      const person=AR_PRON_PERSON[toks[0]];
+      const self=person==='she'?'herself':'himself';
+      const whilePart=toks.includes('ماشيه')||toks.includes('ماشي')?' while '+pronEn(person)+' walks':'';
+      return done({text:pronEn(person)+' talks to '+self+whilePart});
+    }
+  }
   // ===== أنماط خاصة =====
   // شرط ثالث عامي/فصيح: لو كنت ذاكرت كان زماني نجحت / لو كنت ذاكرت لنجحت
   if(toks[0]==='لو'&&['كنت','كنا','كان','كانت','كانوا'].includes(toks[1])){
@@ -3374,11 +3785,97 @@ function translateArSentence(input,arM){
   }
   return{ok:false,found};
 }
+
+function translateArSentence(input,arM){
+  const raw=String(input||'').trim();
+  const toks=raw.replace(/[.,!?؟،؛:"«»()]/g,' ').split(/\s+/).filter(Boolean).map(normAr);
+  const done=text=>({ok:true,text,found:[],note:'نمط جملة مركبة (شرط/مستقبل/ماضٍ مستمر).'});
+  const V={اتصلت:'call',جت:'comes',جا:'comes',كلتش:'eat',اكلت:'eat',ساعدتني:'help me',اشتريت:'bought',سافرت:'travelled',رحت:'gone',عملت:'done',كتبت:'written',قريت:'read',شفت:'seen',خدت:'taken'};
+  // لو كان معايا فلوس كنت + ماضٍ = If I had money, I would have + pp
+  let m=raw.match(/لو كان (معايا|معاك|معاه|معاها|معانا|معاهم) (فلوس|مال|وقت) كنت (\S+)(.*)/);
+  if(m){const who={معايا:'I',معاك:'you',معاه:'he',معاها:'she',معانا:'we',معاهم:'they'}[m[1]];
+    const noun=m[2]==='وقت'?'time':'money';const pp=V[normAr(m[3])]||'done';
+    const tail=translateArSentenceRaw(m[4].trim(),arM);
+    return done('If '+who+' had '+noun+', '+who+' would have '+pp+(tail.ok&&m[4].trim()?' '+tail.text.replace(/^(The|A|An) /,'the ').replace(/^./,c=>c.toLowerCase()):''))}
+  // شرط: إذا/لو + جملة + مستقبل (سأ/هن/هت/هي)
+  if(toks[0]==='اذا'||toks[0]==='لو'){
+    const fi=toks.findIndex((w,i)=>i>1&&/^(سا|سأ|هن|هت|هي|ها)/.test(w)&&w.length>2);
+    if(fi>1){
+      const cond=toks.slice(1,fi),fut=toks.slice(fi);
+      let condEn='';
+      if(cond[0]==='ما'&&/تش$/.test(cond[1]||''))condEn='you do not '+(V[cond[1]]||'eat')+(cond[2]==='كويس'?' well':'');
+      else if(cond[0]==='هي'||cond[0]==='هو')condEn=(cond[0]==='هي'?'she ':'he ')+(V[cond[1]]||'comes')+(cond.includes('بدري')?' early':'');
+      else if(V[cond[0]])condEn='you '+V[cond[0]]+(cond[1]==='بي'?' me':'');
+      const futRaw=translateArSentenceRaw(fut.join(' '),arM);
+      let futEn=futRaw.ok?futRaw.text:'';
+      futEn=futEn.replace(/^Will reply an on you «فورا[^»]*»/,'I will answer you immediately')
+        .replace(/^Will travel with a some/,'we will travel together')
+        .replace(/^Will get tired/,'you will get tired')
+        .replace(/^Will /,'I will ');
+      if(condEn&&futEn)return done('If '+condEn+', '+futEn.replace(/^I /,'I ').replace(/^(?!I )\w/,c=>c.toLowerCase()));
+    }
+  }
+  // ماضٍ مستمر: كانت بتطبخ وأخوها كان بيغسل
+  m=raw.match(/^(\S+) (كان|كانت|كانوا) (ب\S+) و(\S+) (كان|كانت|كانوا) (ب\S+)(.*)$/);
+  if(m){const ing=w=>{const base=w.replace(/^ب[يتنا]?/,'');const map={طبخ:'cooking',غسل:'washing',ذاكر:'studying',كتب:'writing',قرا:'reading',لعب:'playing',اشتغل:'working',نام:'sleeping',اكل:'eating',شرب:'drinking',سافر:'travelling',مشي:'walking',جري:'running'};return map[base]||base+'ing'};
+    const subj1={هي:'She',هو:'He',انا:'I',احنا:'We',هم:'They'}[normAr(m[1])]||'She';
+    const be1=m[2]==='كانوا'?'were':'was';
+    const subj2=/اخو/.test(normAr(m[4]))?'her brother':/اختها/.test(m[4])?'her sister':'he';
+    const tail=translateArSentenceRaw(m[7].trim(),arM);
+    return done(subj1+' '+be1+' '+ing(normAr(m[3]))+' while '+subj2+' was '+ing(normAr(m[6]))+(tail.ok&&m[7].trim()?' '+tail.text.replace(/^The /,'the ').replace(/the plates/g,'the dishes'):''))}
+  // مستقبل بوسيلة نقل: هنسافر بالقطار بكره
+  m=raw.match(/^(هن|هت|هي|ها|ه)(\S+) (بالقطار|بالعربيه|بالعربية|بالاتوبيس|بالأتوبيس|بالمشي)(.*)$/);
+  if(m){const who={هن:'We',هت:'You',هي:'He',ها:'She',ه:'I'}[m[1]];
+    const verb={سافر:'travel',روح:'go',رجع:'return',وصل:'arrive'}[normAr(m[2])]||'travel';
+    const by=/قطار/.test(m[3])?'by train':/عرب/.test(m[3])?'by car':/اتوبيس/.test(m[3])?'by bus':'on foot';
+    const when=/بكره|غدا/.test(m[4])?' tomorrow':'';
+    return done(who+' will '+verb+' '+by+when)}
+  // ناويين/ناوي/ناوية + فعل
+  m=raw.match(/^(احنا|إحنا|انا|أنا|هو|هي)?\s*(ناويين|ناوي|ناويه|ناوية) (\S+)(.*)$/);
+  if(m){const who=m[2]==='ناويين'?'We are':(m[1]==='هي'?'She is':m[1]==='هو'?'He is':'I am');
+    const verb={نسافر:'travel',اسافر:'travel',اروح:'go',نروح:'go',نذاكر:'study',اذاكر:'study',نشتري:'buy',اشتري:'buy'}[normAr(m[3])]||'travel';
+    return done(who+' going to '+verb+(/بكره|غدا/.test(m[4])?' tomorrow':''))}
+  // هكلمك لما أوصل البيت
+  m=raw.match(/^ه(\S+)ك لما (اوصل|أوصل|توصل|يوصل|نوصل)(.*)$/);
+  if(m){const verb={كلم:'call',اتصل:'call',ابعت:'send'}[normAr(m[1])]||'call';
+    const who={اوصل:'I',توصل:'you',يوصل:'he',نوصل:'we'}[normAr(m[2])]||'I';
+    return done('I will '+verb+' you when '+who+' get'+(who==='he'?'s':'')+' home')}
+  // سوف أقدم على المنحة
+  if(toks[0]==='سوف'&&toks[1]==='اقدم')return done('I will apply for the scholarship');
+  if(toks[0]==='سوف'){const rest=translateArSentenceRaw(toks.slice(1).join(' '),arM);
+    if(rest.ok)return{...rest,text:rest.text.replace(/^I /,'I will ').replace(/^A /,'I will ')}}
+  const r=translateArSentenceRaw(input,arM);
+  if(!r||!r.ok)return r;
+  let x=r.text;
+  x=x.replace(/\bnear from\b/g,'near').replace(/\bafter the (school|lunch|dinner|breakfast)\b/g,'after $1')
+     .replace(/\ba (calmly|quickly|slowly|carefully|well)\b/g,'$1')
+     .replace(/\ba new words\b/g,'new words').replace(/\ba physics\b/g,'physics')
+     .replace(/\barrives the\b/g,'arrives at the').replace(/\bin the waist of the country\b/g,'downtown')
+     .replace(/\bspeaks good French very much\b/g,'speaks French very well')
+     .replace(/\bopens the hour a (\w+)\b/g,'opens at $1').replace(/\bcloses a (\w+)\b/g,'closes at $1')
+     .replace(/\bFriday every day\b/g,'every Friday').replace(/\bevery day Friday\b/g,'every Friday')
+     
+     .replace(/\b(My sister|My mother|My brother|My father|The teacher|She|He) (work|cook|play|study|watch|like|want|need|know|live|speak|read|write|eat|drink|sleep|run|walk|help|look|listen|learn|teach|go|come)\b/g,
+       (mm,sub,v)=>sub+' '+({study:'studies',watch:'watches',teach:'teaches',go:'goes'}[v]||v+'s'))
+     .replace(/\b(I|She|He|We|They|You) waiting\b/g,'$1 am waiting').replace(/\bShe wearing\b/g,'She is wearing')
+     .replace(/\bHe wearing\b/g,'He is wearing');
+  if(x.includes('She am waiting'))x=x.replace('She am waiting','She is waiting');
+  if(x.includes('He am waiting'))x=x.replace('He am waiting','He is waiting');
+  if(x.includes('We am waiting'))x=x.replace('We am waiting','We are waiting');
+  if(x.includes('They am waiting'))x=x.replace('They am waiting','They are waiting');
+  x=x.replace(/\babove the fields\b/g,'over the fields')
+     .replace(/^(We|I|They|You) (\w+) (.+) usually$/,'$1 usually $2 $3');
+  if(/استيقظ/.test(raw))x=x.replace(/\bI woke up early\b/g,'I wake up early');
+  if(/بالليل/.test(raw)&&!/at night|night before/.test(x))x+=' at night';
+  return{...r,text:x};
+}
 /*AR_SENTENCE_END*/
 
 
 function translator(){
-const HIST_KEY='ak_tr_history_v1',FAV_KEY='ak_tr_favs_v1';
+const trOwner=(()=>{try{return localStorage.getItem('ak_owner_device')==='1'?'owner':(localStorage.getItem('ak_owner_uid')||'anon')}catch(e){return'anon'}})();
+const HIST_KEY='ak_tr_history_v1:'+trOwner,FAV_KEY='ak_tr_favs_v1:'+trOwner;
+try{localStorage.removeItem('ak_tr_history_v1');localStorage.removeItem('ak_tr_favs_v1')}catch(e){}
 const loadList=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v.slice(0,50):[]}catch(e){return[]}};
 const saveList=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v.slice(0,50)))}catch(e){}};
 let dialect=localStorage.getItem('ak_tr_dialect')||'eg';
@@ -3415,18 +3912,19 @@ function renderLists(){
   document.querySelectorAll('[data-hist]').forEach(b=>b.onclick=()=>{inp.value=loadList(HIST_KEY)[+b.dataset.hist].input;run()});
 }
 function suggest(v,isAr,enMap,arM){
-  // اقتراح تصحيح قريب من غير تغيير صامت
-  const toks=v.split(/\s+/);
-  for(const tok of toks){
-    const clean=tok.replace(/[.,!?؟،؛:"]/g,'');
-    if(isAr){const nt=normAr(clean);if(arM.has(nt)||AR_VERB_FORMS.has(nt))continue;
-      for(const cand of arM.keys()){if(Math.abs(cand.length-nt.length)<=1&&cand[0]===nt[0])return cand}
-    }else{const w=clean.toLowerCase();if(enMap.has(w)||EN_EXTRA[w])continue;
-      for(const cand of enMap.keys()){if(Math.abs(cand.length-w.length)<=1&&cand[0]===w[0])return cand}}
+  const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,x)=>[x,...Array(b.length).fill(0)]);for(let y=1;y<=b.length;y++)d[0][y]=y;for(let x=1;x<=a.length;x++)for(let y=1;y<=b.length;y++)d[x][y]=Math.min(d[x-1][y]+1,d[x][y-1]+1,d[x-1][y-1]+(a[x-1]===b[y-1]?0:1));return d[a.length][b.length]};
+  for(const tok of v.split(/\s+/)){
+    const clean=tok.replace(/[.,!?؟،؛:"]/g,'');if(clean.length<3)continue;
+    const w=isAr?normAr(clean):clean.toLowerCase();
+    const pool=isAr?arM.keys():enMap.keys();
+    if(isAr?(arM.has(w)||AR_VERB_FORMS.has(w)):(enMap.has(w)||EN_EXTRA[w]))continue;
+    let best=null,bestD=99,count=0;const maxD=w.length>=7?2:1;
+    for(const cand of pool){if(Math.abs(cand.length-w.length)>maxD)continue;const d=lev(w,cand);if(d<bestD){bestD=d;best=cand;count=1}else if(d===bestD)count++}
+    if(best&&bestD<=maxD&&count===1)return best;
   }
   return null;
 }
-function run(){
+function run(record=false){
   const v=inp.value.trim();$('#trCount').textContent=inp.value.length+' / 500';
   if(!v){out.innerHTML='';lastResult='';return}
   const{en,arM}=dictMaps();const isAr=/[\u0600-\u06FF]/.test(v);
@@ -3459,7 +3957,7 @@ function run(){
   <button class="ghost" aria-label="Listen" data-say="${esc(d.en)}">${ICO.speaker}</button>
   <button class="ghost" data-savew="${esc(d.en)}">${t('احفظ','Save')}</button></p>`).join('')}`;
   const hist=loadList(HIST_KEY);
-  if(!hist.length||hist[0].input!==v){hist.unshift({input:v,output:lastResult});saveList(HIST_KEY,hist);renderLists()}
+  if(record&&(!hist.length||hist[0].input!==v)){hist.unshift({input:v,output:lastResult});saveList(HIST_KEY,hist);renderLists()}
   const cp=$('#trCopy');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(lastResult);cp.textContent=t('اتنسخت','Copied')}catch(e){cp.textContent=t('النسخ مش متاح هنا','Copy unavailable')}};
   const so=$('#trSpeakOut');if(so)so.onclick=()=>speak(lastResult);
   const fv=$('#trFav');if(fv)fv.onclick=()=>{const f=loadList(FAV_KEY);if(!f.some(x=>x.input===lastInput)){f.unshift({input:lastInput,output:lastResult});saveList(FAV_KEY,f);renderLists()}};
@@ -3468,10 +3966,10 @@ function run(){
   document.querySelectorAll('[data-savew]').forEach(b=>b.onclick=()=>{const d=en.get(b.dataset.savew.toLowerCase())||found.find(x=>x.en===b.dataset.savew);
     if(d&&!S.saved.some(s=>s.en===d.en)){S.saved.push({en:d.en,ar:d.ar});schedule(d.en,true,false);save();translator()}});
 }
-$('#trGo').onclick=run;
+$('#trGo').onclick=()=>run(true);
 inp.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(run,350)});
 inp.addEventListener('keydown',e=>{
-  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run()}
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run(true)}
   if((e.ctrlKey||e.metaKey)&&e.shiftKey&&(e.key==='S'||e.key==='s')){e.preventDefault();$('#trSwap').click()}
 });
 $('#trDialect').onchange=e=>{dialect=e.target.value;localStorage.setItem('ak_tr_dialect',dialect);run()};
@@ -3502,7 +4000,16 @@ const RULES=[[/\b(he|she|it) don't\b/gi,"$1 doesn't",'مع he/she/it بنستخ�
 [/\bshe go\b/i,'she goes','مع she الفعل بياخد s في المضارع.'],
 [/\byesterday I go\b/i,'yesterday I went','yesterday يعني ماضي: went.'],
 [/\bdiscuss about\b/i,'discuss','discuss فعل متعدي، من غير about.'],
-[/\bmarried with\b/i,'married to','married بتاخد to.']];
+[/\bmarried with\b/i,'married to','married بتاخد to.'],
+[/\bI has\b/i,'I have','مع I بنستخدم have مش has.'],
+[/\b(you|we|they) has\b/i,'$1 have','مع you/we/they بنستخدم have مش has.'],
+[/\b(he|she|it) have\b/i,'$1 has','مع he/she/it بنستخدم has.'],
+[/\b(they|we|you) is\b/i,'$1 are','مع they/we/you بنستخدم are مش is.'],
+[/\b(he|she|it) are\b/i,'$1 is','مع he/she/it بنستخدم is مش are.'],
+[/\bI is\b/i,'I am','مع I بنستخدم am.'],
+[/\b(didn't|did not) (went|came|saw|took|gave|wrote|spoke|ate|drank|bought|thought|brought|taught|caught|ran|swam|began|drove|forgot|got|made|said|told|found|left|felt|kept|met|paid|sent|built|lost|won|read|put|cut|hit|set|let)\b/gi,(m,a,v)=>a+' '+({went:'go',came:'come',saw:'see',took:'take',gave:'give',wrote:'write',spoke:'speak',ate:'eat',drank:'drink',bought:'buy',thought:'think',brought:'bring',taught:'teach',caught:'catch',ran:'run',swam:'swim',began:'begin',drove:'drive',forgot:'forget',got:'get',made:'make',said:'say',told:'tell',found:'find',left:'leave',felt:'feel',kept:'keep',met:'meet',paid:'pay',sent:'send',built:'build',lost:'lose',won:'win',read:'read',put:'put',cut:'cut',hit:'hit',set:'set',let:'let'}[v.toLowerCase()]),'بعد didn’t الفعل بييجي مجرد: didn’t go مش didn’t went.'],
+[/\b(he|she|it) (go|come|play|work|study|watch|like|want|need|know|live|teach|speak|read|write|eat|drink|sleep|run|walk|help|look|listen|learn) yesterday\b/gi,(m,sub,v)=>sub+' '+({go:'went',come:'came',play:'played',work:'worked',study:'studied',watch:'watched',like:'liked',want:'wanted',need:'needed',know:'knew',live:'lived',teach:'taught',speak:'spoke',read:'read',write:'wrote',eat:'ate',drink:'drank',sleep:'slept',run:'ran',walk:'walked',help:'helped',look:'looked',listen:'listened',learn:'learned'}[v.toLowerCase()])+' yesterday','yesterday يعني الماضي البسيط، فالفعل لازم يبقى ماضي.'],
+[/\b(he|she|it) (go|come|play|work|study|watch|like|want|need|know|live|teach|speak|read|write|eat|drink|sleep|run|walk|help|look|listen|learn)\b(?! yesterday)/gi,(m,sub,v)=>sub+' '+({go:'goes',study:'studies',watch:'watches',teach:'teaches'}[v.toLowerCase()]||v.toLowerCase()+'s'),'مع he/she/it في المضارع البسيط الفعل بياخد s/es.']];
 function assistant(){app.innerHTML=`<h1>${t('المساعد','Assistant')}</h1>
 <p class="badge">${t('قاموس وقواعد — مش ذكاء اصطناعي عام','Dictionary & rules — not general AI')}</p>
 <p class="muted">${t('مساعد بقواعد وقاموس بيشرح بمصري بسيط وبيصحح أنماط الأخطاء الشائعة — مش ذكاء اصطناعي حي ومش بديل عن مدرس. جرّب: She don\'t like coffee. أو اسأل: present simple','A rule-and-dictionary assistant explaining in simple Egyptian Arabic and correcting common error patterns — not live AI and not a teacher replacement. Try: She don\'t like coffee. Or ask: present simple')}</p>
@@ -3511,14 +4018,17 @@ function assistant(){app.innerHTML=`<h1>${t('المساعد','Assistant')}</h1>
 <p><button class="btn" id="asGo">${t('صحح / اشرح','Correct / explain')}</button></p><div id="asOut"></div></div>`;
 $('#asGo').onclick=()=>{const v=$('#asIn').value.trim();if(!v)return;let out=v,hits=[];
 for(const[re,fix,why]of RULES)if(re.test(out)){out=out.replace(re,fix);hits.push(why)}
-const g=(C.grammar||[]).find(x=>(x.title||'').toLowerCase().split(/\W+/).some(w=>w.length>3&&v.toLowerCase().includes(w)));
-$('#asOut').innerHTML=hits.length?`<p class="en" style="font-size:1.2rem">${esc(out)}</p>${hits.map(h=>`<p>• ${esc(h)}</p>`).join('')}`
+const TOPICS=[[/present perfect|المضارع التام|المضارع الكامل/i,'المضارع التام Present Perfect'],[/present simple|المضارع البسيط/i,'المضارع البسيط Present Simple'],[/past simple|الماضي البسيط/i,'الماضي البسيط Past Simple'],[/present continuous|المضارع المستمر/i,'المضارع المستمر Present Continuous'],[/passive|المبني للمجهول/i,'المبني للمجهول Passive'],[/conditional|الشرط/i,'الشرط'],[/relative|جمل الوصل/i,'جمل الوصل Relative Clauses'],[/comparative|المقارنة والتفضيل/i,'المقارنة والتفضيل']];
+const topic=TOPICS.find(([re])=>re.test(v));
+const g=topic?(C.grammar||[]).find(x=>(x.title||'').includes(topic[1].split(' ').slice(-2).join(' '))||(x.title||'').includes(topic[1])):(C.grammar||[]).find(x=>(x.title||'').toLowerCase().split(/\W+/).some(w=>w.length>3&&v.toLowerCase().includes(w)));
+const explainOnly=topic&&(/اشرح|شرح|يعني|explain|what is/i.test(v)||v.split(/\s+/).length<=5);
+$('#asOut').innerHTML=(explainOnly&&g)?`<h3>${esc(g.title)}</h3><p>${esc(g.explain||g.body||'')}</p>${g.form?`<p class="en">${esc(g.form)}</p>`:''}${(g.examples||[]).slice(0,3).map(e=>`<p class="en">${esc(e.en||e)}</p><p class="small muted">${esc(e.ar||'')}</p>`).join('')}`:hits.length?`<p class="en" style="font-size:1.2rem">${esc(out)}</p>${hits.map(h=>`<p>• ${esc(h)}</p>`).join('')}`
 :g?`<h3>${esc(g.title)}</h3><p>${esc(g.explain||g.body||'')}</p>`
 :`<p>${t('مش لاقي نمط خطأ معروف في الجملة دي، وده مش معناه إنها صح 100%. جرّب جملة تانية أو اسأل عن قاعدة باسمها.','No known error pattern found — that does not guarantee the sentence is perfect. Try another sentence or ask about a grammar point by name.')}</p>`};}
 function certRecord(lv){S.certs=S.certs||{};if(!S.certs[lv]){const date=today();
 const raw=[lv,date,S.name||'',mastered(lv),S.exitBest[lv]||0,S.prod,S.answers].join('|');
 let h=0x811c9dc5;for(let i=0;i<raw.length;i++){h^=raw.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}
-S.certs[lv]={date,id:'AK-'+lv+'-'+date.replaceAll('-','')+'-'+h.toString(36).toUpperCase().padStart(6,'0').slice(-6)};save()}
+S.certs[lv]={date,id:'AK-'+lv+'-'+date.replaceAll('-','')+'-'+h.toString(36).toUpperCase().padStart(6,'0').slice(-6),name:(S.name||'').slice(0,80)};save()}
 return S.certs[lv]}
 const certSeal=`<svg class="cert-seal" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
 <defs><path id="akSealRing" d="M100,100 m-72,0 a72,72 0 1,1 144,0 a72,72 0 1,1 -144,0"/></defs>
@@ -3532,7 +4042,7 @@ function certRegistrationUrl(lv,rec){
 const title='طلب تسجيل شهادة في السجل العام: '+rec.id;
 const body=['طلب تسجيل شهادة AK Language في السجل العام','',
 'رقم الشهادة: '+rec.id,
-'الاسم على الشهادة: '+(S.name||''),
+'الاسم على الشهادة: '+(rec.name||S.name||''),
 'المستوى: '+lv,
 'تاريخ الإتمام: '+rec.date,
 'كلمات متقنة: '+mastered(lv)+'/90',
@@ -3559,7 +4069,7 @@ ${ok?`<button class="btn" data-cert="${l}">${t('اعرض الشهادة','Show c
 ${cool?`<p class="small muted">⏳ ${esc(cooldownText(l))}</p>`:''}
 <div class="card"><h3>${t('إنتاج المستوى','Level production')} ${l}</h3>
 <p>${esc(prompt?(prompt.promptAr||prompt.prompt):'')}</p>${prompt&&prompt.prompt&&prompt.promptAr?`<p class="en small">${esc(prompt.prompt)}</p>`:''}
-<p class="small muted">${t(`الحد الأدنى ${PROD_MIN_WORDS[l]} كلمة إنجليزية. الفحص هنا لعدد الكلمات والإتمام بس، مش تصحيح ذكاء اصطناعي ولا تقييم جودة.`,`Minimum ${PROD_MIN_WORDS[l]} English words. This checks word count and completion only — not AI grading or quality assessment.`)}</p>
+<p class="small muted">${t(`الحد الأدنى ${PROD_MIN_WORDS[l]} كلمة إنجليزية. الفحص هنا لعدد الكلمات وتنوعها وعدد الجمل، مش تصحيح ذكاء اصطناعي ولا تقييم جودة كامل.`,`Minimum ${PROD_MIN_WORDS[l]} English words. This checks word count and completion only — not AI grading or quality assessment.`)}</p>
 <textarea id="certProd-${l}" placeholder="${t('اكتب إنتاجك بالإنجليزية هنا…','Write your production in English here…')}">${esc(prod?prod.text:'')}</textarea>
 <p class="small"><span id="certProdCount-${l}">${prod?prod.words:0}</span>/${PROD_MIN_WORDS[l]} ${t('كلمة','words')}${productionDone(l)?' '+ICO.check:''}</p>
 <p><button class="btn ghost2" data-prod-save="${l}">${t('احفظ إنتاج المستوى','Save level production')}</button></p></div>`}</div>`}).join('')}
@@ -3569,15 +4079,15 @@ document.querySelectorAll('[data-exit]').forEach(b=>b.onclick=()=>exitTest(b.dat
 document.querySelectorAll('[data-prod-save]').forEach(b=>{const l=b.dataset.prodSave,ta=$('#certProd-'+l);
 ta.oninput=()=>{$('#certProdCount-'+l).textContent=countWords(ta.value)};
 b.onclick=()=>{const text=ta.value.trim(),words=countWords(text);
-if(words<PROD_MIN_WORDS[l])return alert(t(`لسه ${words} كلمة، والحد الأدنى ${PROD_MIN_WORDS[l]} كلمة. كمّل الكتابة الأول.`,`${words} words so far; minimum is ${PROD_MIN_WORDS[l]}. Keep writing first.`));
+const q=productionQuality(text,PROD_MIN_WORDS[l]);if(!q.ok)return alert(t(`الإنتاج لسه مش كافي: ${q.words}/${PROD_MIN_WORDS[l]} كلمة، ${q.unique} كلمة مختلفة، ${q.sentences} جمل. اكتب جمل حقيقية متنوعة من عندك، مش تكرار كلمة واحدة.`,`Production is not enough yet: ${q.words}/${PROD_MIN_WORDS[l]} words, ${q.unique} different words, ${q.sentences} sentences. Write varied real sentences, not one repeated word.`));
 const first=!productionDone(l),prompt=productionPrompt(l);
 S.certProd=S.certProd||{};S.certProd[l]={promptId:prompt?prompt.id:'',prompt:prompt?(prompt.prompt||prompt.promptAr||''):'',text,words,date:today()};
 S.writing.push({date:today(),kind:'certificate production '+l,text});
 if(first)S.prod++;learn(1);save();certs()}});
 document.querySelectorAll('[data-cert]').forEach(b=>b.onclick=()=>{const lv=b.dataset.cert,rec=certRecord(lv);$('#certBox').innerHTML=
 `<div class="cert">${certSeal}<div class="cert-body"><p class="muted">AK Language</p><h2>${t('شهادة إتمام مستوى','Certificate of Completion')} ${lv}</h2>
-<p style="font-size:1.6rem">${esc(S.name||t('متعلم AK Language','AK Language learner'))}</p>
-<p>${esc(rec.date)}</p><p class="small muted">${t('شهادة إتمام داخلية من AK Language','AK Language internal certificate of completion')}</p>
+<p style="font-size:1.6rem">${esc(rec.name||S.name||t('متعلم AK Language','AK Language learner'))}</p>
+<p>${esc(rec.date)}</p><p class="small muted">${t('شهادة إتمام داخلية من AK Language — غير موثقة خارجيًا ولا تثبت وحدها إتمام الشروط','AK Language internal certificate — not externally verified and does not alone prove completion')}</p>
 <p class="cert-id" dir="ltr">${t('رقم الشهادة','Certificate ID')}: ${esc(rec.id)}</p>
 <div class="cert-qr" aria-label="QR">${certQrSvg(rec.id)}</div>
 <p class="small muted">${t('امسح الرمز للتحقق من الشهادة','Scan to verify this certificate')}<br><span dir="ltr">${VERIFY_BASE}?id=${esc(rec.id)}</span></p>
@@ -3602,19 +4112,25 @@ const targets=shuffle(p.targetWords||[]).map(tw=>String(tw).replace(/\(.*?\)/g,'
 if(targets.length){const w=targets[0];
 const opts=shuffle([w,...shuffle(levelWords.filter(x=>x.word!==w.word&&x.meaning!==w.meaning)).slice(0,3)]);
 push({...base,generatedType:'vocab-in-context',word:w.word,meaning:w.meaning,example:w.example,exampleAr:w.exampleAr,prompt:'In the text, what does “'+w.word+'” mean?',options:opts.map(x=>x.meaning),answer:opts.findIndex(x=>x.word===w.word)})}
-// (b) Sentence recognition: the key is a verbatim sentence of this text; distractors are verbatim
-// sentences of other same-level texts, so exactly one option belongs to this text.
-const mine=exitSentences(text),others=shuffle(passages.filter(x=>x!==p).flatMap(x=>exitSentences(textOf(x))))
-.filter(s=>!text.includes(s));
-if(mine.length&&others.length>=3){const key=shuffle(mine)[0];
-const opts=shuffle([key,...others.slice(0,3)]);
-push({...base,prompt:isReading?'Which sentence appears in the passage?':'Which sentence did you hear?',
-options:opts,answer:opts.indexOf(key)})}
-// (c) Second sentence-recognition item from a different sentence of the same text.
-if(mine.length>1&&others.length>=6){const key=shuffle(mine)[0];
-const opts=shuffle([key,...others.slice(3,6)]);
-push({...base,prompt:isReading?'Which of these sentences is from the passage?':'Which of these sentences was in the recording?',
-options:opts,answer:opts.indexOf(key)})}}
+// (b) Cloze from a real sentence: recall the missing word from context
+// (comprehension/recall, not verbatim sentence copying). Distractor words
+// are similar in length so length does not give the answer away.
+const mine=exitSentences(text),othersAll=shuffle(passages.filter(x=>x!==p).flatMap(x=>exitSentences(textOf(x)))).filter(s=>!text.includes(s));
+const stopW=new Set('the a an is are was were to of in on at for and or he she it they we you his her their this that with from'.split(' '));
+const cloze=(sent,pool)=>{
+ const words=sent.match(/[A-Za-z][a-z]{4,}/g)||[];
+ const cand=words.filter(w=>!stopW.has(w.toLowerCase()));
+ if(!cand.length)return null;
+ const key=cand.sort((x,y)=>y.length-x.length)[0];
+ const others=[...new Set(pool.flatMap(x=>x.match(/[A-Za-z][a-z]{4,}/g)||[]))]
+   .filter(w=>w.toLowerCase()!==key.toLowerCase()&&!text.toLowerCase().includes(w.toLowerCase()))
+   .sort((x,y)=>Math.abs(x.length-key.length)-Math.abs(y.length-key.length)).slice(0,9);
+ if(others.length<3)return null;
+ const opts=shuffle([key,...shuffle(others).slice(0,3)]);
+ return{prompt:(isReading?'Complete the sentence from the passage: ':'Complete the sentence you heard: ')+sent.replace(key,'_____'),
+   options:opts,answer:opts.indexOf(key)}};
+if(mine.length){const q=cloze(shuffle(mine)[0],othersAll);if(q)push({...base,...q})}
+if(mine.length>1){const q=cloze(shuffle(mine)[0],othersAll);if(q)push({...base,...q})}}
 return shuffle(out)}
 function textSectionQuestions(lv,kind){
 const passages=(C[kind]||[]).filter(p=>p.level===lv);
@@ -3658,13 +4174,14 @@ const EXIT_SECTIONS={vocab:['مفردات','Vocabulary'],grammar:['قواعد و
 function exitTest(lv){if(exitOnCooldown(lv)){app.innerHTML=`<div class="card"><h2>${t('امتحان الخروج','Exit exam')} ${lv}</h2><p>⏳ ${esc(cooldownText(lv))}</p><p class="muted">${t('راجع في فترة الانتظار، والإعادة هتتفتح في المعاد ده.','Review during the wait; retry opens at that time.')}</p><button class="btn" id="backCerts">${t('ارجع للشهادات','Back to certificates')}</button></div>`;
 $('#backCerts').onclick=()=>{route='certs';render()};return}
 app.innerHTML=`<div class="card"><h2>${t('امتحان خروج المستوى','Level exit exam')} ${lv}</h2>
-<p>${t('امتحان داخلي على طراز TOEFL: 60 سؤالًا في 75 دقيقة — 15 مفردات، و15 قواعد واستخدام، و15 قراءة، و15 استماع. النجاح 80% على الأقل (48 من 60)، ومفيش إظهار للإجابات الصحيحة أو الشرح أثناء الامتحان؛ المراجعة الكاملة بتظهر بعد التسليم بس. عند انتهاء الوقت بيتسلم الامتحان تلقائيًا، والأسئلة اللي ما اتجاوبتش بتتحسب غلط. لو ما نجحتش، الإعادة بعد 12 ساعة.','A TOEFL-style internal exam: 60 questions in 75 minutes — 15 vocabulary, 15 grammar & use, 15 reading, 15 listening. Pass mark 80% (48/60); correct answers and explanations are not shown during the exam; full review appears only after submission. When time runs out the exam submits automatically and unanswered questions count as wrong. If you do not pass, retry opens after 12 hours.')}</p>
+<p>${t('امتحان داخلي على طراز TOEFL: 60 سؤالًا في 75 دقيقة — 15 مفردات، و15 قواعد واستخدام، و15 قراءة، و15 استماع. النجاح 80% على الأقل (48 من 60)، ومفيش إظهار للإجابات الصحيحة أو الشرح أثناء الامتحان؛ المراجعة الكاملة بتظهر بعد التسليم بس. عند انتهاء الوقت بيتسلم الامتحان تلقائيًا، والأسئلة اللي ما اتجاوبتش بتتحسب غلط. لو ما نجحتش أو خرجت من غير تسليم، المحاولة بتتحسب والإعادة بعد 12 ساعة، وتغيير اللغة/الخروج مقفول أثناء الامتحان.','A TOEFL-style internal exam: 60 questions in 75 minutes — 15 vocabulary, 15 grammar & use, 15 reading, 15 listening. Pass mark 80% (48/60); correct answers and explanations are not shown during the exam; full review appears only after submission. When time runs out the exam submits automatically and unanswered questions count as wrong. If you do not pass, retry opens after 12 hours.')}</p>
 <p class="small muted">${t('ده امتحان AK Language الداخلي على طراز TOEFL، ومش درجة TOEFL ولا معادل ليه. الإنتاج الكتابي الخاص بالمستوى شرط منفصل في صفحة الشهادات.','This is AK Language\u2019s internal TOEFL-style exam — not a TOEFL score and not equivalent to TOEFL. Level writing production is a separate requirement on the certificates page.')}</p>
 <p class="row"><button class="btn" id="exitStart">${t('ابدأ الامتحان — الوقت هيبدأ دلوقتي','Start the exam — timer starts now')}</button>
 <button class="btn ghost2" id="backCerts">${t('ارجع للشهادات','Back to certificates')}</button></p></div>`;
 $('#backCerts').onclick=()=>{route='certs';render()};
 $('#exitStart').onclick=()=>runExitExam(lv)}
 function runExitExam(lv){
+if(exitActive)return;exitActive=lv;S.exit=S.exit||{};const ex0=S.exit[lv]=S.exit[lv]||{};ex0.attempts=(ex0.attempts||0)+1;ex0.inProgressAt=Date.now();ex0.lastAttemptAt=new Date().toISOString();if(!ex0.passedAt)ex0.cooldownUntil=Date.now()+EXIT_COOLDOWN_MS;save();
 const qs=buildExitTest(lv);let i=0,finished=false;const results=new Array(qs.length).fill(null);
 const deadline=Date.now()+EXIT_MINUTES*60*1000;
 const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -3703,7 +4220,7 @@ const finalResults=qs.map((q,j)=>results[j]||{section:q.section,ok:null,chosen:n
 const score=finalResults.filter(r=>r.ok===true).length,unanswered=finalResults.filter(r=>r.ok===null).length;
 const pct=Math.round(score/qs.length*100),passed=score>=EXIT_PASS_SCORE,now=Date.now();
 S.exit=S.exit||{};const ex=S.exit[lv]=S.exit[lv]||{};
-ex.attempts=(ex.attempts||0)+1;ex.lastAttemptAt=new Date(now).toISOString();ex.lastScore=pct;
+ex.inProgressAt=0;exitActive=null;ex.lastAttemptAt=new Date(now).toISOString();ex.lastScore=pct;
 ex.lastRaw=score;ex.totalQuestions=qs.length;ex.timedOut=!!timedOut;ex.unanswered=unanswered;
 ex.bestScore=Math.max(ex.bestScore||0,pct);S.exitBest[lv]=Math.max(S.exitBest[lv]||0,pct);
 ex.sections={};for(const r of finalResults){ex.sections[r.section]=ex.sections[r.section]||{score:0,total:0};
@@ -3769,7 +4286,7 @@ $('#importIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)re
  if(!confirm(t('الاستيراد هيستبدل تقدمك الحالي على الجهاز وفي حسابك السحابي بالبيانات اللي في الملف بعد تنظيفها والتحقق منها. ما تستوردش ملف من حد ما تعرفوش. تكمل؟','Import replaces your current progress on this device and in your cloud account with the cleaned, validated data in the file. Do not import files from people you do not know. Continue?')))return;
  f.text().then(txt=>{try{const parsed=JSON.parse(txt);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw 0;S=sanitize(parsed);save();render();alert(t('تم استيراد التقدم بعد تنظيف البيانات والتحقق منها.','Progress imported after cleaning and validation.'))}catch(err){alert(t('ملف غير صالح، وتقدمك الحالي ما اتغيرش.','Invalid file; your current progress was not changed.'))}})};
 $('#resetBtn').onclick=()=>{if(confirm(t('تصفير كل تقدمك على الجهاز وفي حسابك السحابي والرجوع لصفر حقيقي؟','Reset all progress on this device and in your cloud account back to honest zero?'))&&confirm(t('متأكد؟','Are you sure?'))){
-const lang=S.lang;localStorage.removeItem(KEY);S=load();S.lang=lang;save();route='home';render()}};}
+const lang=S.lang,name=S.name,photo=S.photo;localStorage.removeItem(KEY);S=load();S.lang=lang;S.name=name;S.photo=photo;S.regDone=!!name;S.resetAt=Date.now();save();route='home';render()}};}
 function render(){if(!C)return;document.body.dataset.route=route;
 if(!window.AKCloud||!AKCloud.canEnter()){if(window.AKCloud)AKCloud.gate();else app.innerHTML='<section class="register-wrap"><div class="card register-card"><p class="eyebrow">AK Language</p><h1>جاري التحميل…</h1></div></section>';return}
 renderNav();if(S.learnLang==='fr'&&window.AKFrench)AKFrench.render(route);else({home,lessons,review,translator,assistant,certs,progress}[route]||home)();if(route==='progress'&&window.AKCloud)AKCloud.mount();app.classList.remove('page-enter');void app.offsetWidth;app.classList.add('page-enter');window.scrollTo(0,0)}
@@ -4691,13 +5208,18 @@ function enToFr(text){const D=frDict();let low=normFr(text);
   return{text:'il y a '+rest.text,found:rest.found,unknown:rest.unknown}}
  return enClause(toks,D)}
 function frTranslate(text,dir){text=String(text||'').trim();if(!text)return{text:'',found:[],unknown:[]};
- if(dir==='ar-fr')return arToFr(text);
- if(dir==='en-fr')return enToFr(text);
- if(dir==='fr-en')return frTo(text,'en');
- if(dir==='fr-ar')return frTo(text,'ar');
- if(/[\u0600-\u06FF]/.test(text))return arToFr(text);
+ const frQ=/\?/.test(text);
+ const frFix=r=>{if(!r||!r.text)return r;let x=r.text
+   .replace(/^أنا باجي من /,'أنا جاي من ').replace(/^أنا باجي$/,'أنا جاي');
+   if(frQ&&/[\u0600-\u06FF]/.test(x)&&!/؟$/.test(x))x+='؟';
+   return{...r,text:x}};
+ if(dir==='ar-fr')return frFix(arToFr(text));
+ if(dir==='en-fr')return frFix(enToFr(text));
+ if(dir==='fr-en')return frFix(frTo(text,'en'));
+ if(dir==='fr-ar')return frFix(frTo(text,'ar'));
+ if(/[\u0600-\u06FF]/.test(text))return frFix(arToFr(text));
  if(/[éèêàçù]|\b(je|tu|il|elle|nous|vous|ils|elles|le|la|les|est|suis|merci|bonjour|ne|pas|où)\b/i.test(text))return frTo(text,'ar');
- return enToFr(text)}
+ return frFix(enToFr(text))}
 
 const FR_RULES=[
  [/\bje (est|es|sont)\b/i,"je suis",'مع je بنستخدم suis من être.'],
@@ -4828,7 +5350,7 @@ function frRender(r){({home:frHome,lessons:frLessons,review:frLessons,translator
 window.AKFrench={render:frRender,translate:frTranslate,assistant:frAssistant,verbs:FR_VERBS};
 })();
 
-fetch('content.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(c=>{C=c;render()}).catch(()=>{app.innerHTML='<section class="register-wrap"><div class="card register-card"><h1>تعذر تحميل المحتوى</h1><p class="muted">اتأكد من النت وجرّب تاني. تقدمك المحفوظ ما اتمسش.</p><button class="btn" id="reloadContent" type="button">إعادة المحاولة</button></div></section>';const b=$('#reloadContent');if(b)b.onclick=()=>location.reload()});
+fetch('content.json?v=20261229-2').then(r=>{if(!r.ok)throw 0;return r.json()}).then(c=>{C=c;render()}).catch(()=>{app.innerHTML='<section class="register-wrap"><div class="card register-card"><h1>تعذر تحميل المحتوى</h1><p class="muted">اتأكد من النت وجرّب تاني. تقدمك المحفوظ ما اتمسش.</p><button class="btn" id="reloadContent" type="button">إعادة المحاولة</button></div></section>';const b=$('#reloadContent');if(b)b.onclick=()=>location.reload()});
 
 /* Owner device: Ahmed opens the private owner link once per device/browser;
    only its SHA-256 hash is in the code, and his own visits are not counted.

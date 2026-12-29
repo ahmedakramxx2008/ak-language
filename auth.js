@@ -17,6 +17,7 @@ const t=(a,e)=>ar()?a:e;
 let fb=null,user=null,profile=null,ready=false,loadError=false,syncTimer=null,syncing=false,pendingSync=false,hydratedUid=null;
 const ownerMarked=()=>{try{return localStorage.getItem('ak_owner_device')==='1'}catch(e){return false}};
 let ownerMode=ownerMarked(),firebaseStarted=false;
+if(ownerMode)try{localStorage.setItem(OWNER_KEY,'__owner_device__')}catch(e){} // owner local progress must never upload to the next account
 let myMemberships=[],myClasses=[],classMembers={};
 const PENDING_ROLE_KEY='ak_pending_role_v1';
 let authEpoch=0,hydratePromise=null,hydrateUid=null;
@@ -39,7 +40,7 @@ function savePendingRole(email,name,role){
 }
 function pendingRoleFor(u){
   try{const x=JSON.parse(localStorage.getItem(PENDING_ROLE_KEY)||'null');
-    if(x&&u&&x.email===String(u.email||'').trim().toLowerCase()
+    if(x&&u&&Date.now()-(+x.createdAt||0)<7*24*60*60*1000&&x.email===String(u.email||'').trim().toLowerCase()
       &&['student','teacher'].includes(x.role))return x;
   }catch(e){}
   return null;
@@ -70,25 +71,70 @@ function cloudState(S){
 function mergeState(local,cloud,sanitize){
   if(!cloud)return sanitize(local);
   if(!local)return sanitize(cloud);
-  const a=sanitize(local),b=sanitize(cloud),r=sanitize(b);
+  const a=sanitize(local),b=sanitize(cloud);
+  const LEVELS=['A1','A2','B1','B2','C1','C2'];
+  // A reset newer than the other side's last update wins outright, so an old
+  // device cannot resurrect progress the user deliberately cleared.
+  const resetSide=(a.resetAt>b.resetAt&&a.resetAt>b.updatedAt)?a:((b.resetAt>a.resetAt&&b.resetAt>a.updatedAt)?b:null);
+  if(resetSide){const r=sanitize(resetSide);r.name=b.name||a.name;r.photo=a.photo||'';r.regDone=true;return sanitize(r)}
+  const newer=a.updatedAt>=b.updatedAt?a:b,older=newer===a?b:a;
+  const r=sanitize(newer);
+  r.updatedAt=Math.max(a.updatedAt,b.updatedAt);r.resetAt=Math.max(a.resetAt,b.resetAt);
   r.answers=Math.max(a.answers,b.answers);r.prod=Math.max(a.prod,b.prod);
-  r.level=a.level||b.level;
+  r.level=newer.level||older.level;
+  if(!a.updatedAt&&!b.updatedAt)r.level=LEVELS[Math.max(LEVELS.indexOf(a.level),LEVELS.indexOf(b.level))]||null;
   r.name=b.name||a.name;r.photo=a.photo||'';r.regDone=true;
+  r.lang=newer.lang;r.settings=newer.settings;r.reminder=newer.reminder;r.learnLang=newer.learnLang;
   r.days={...b.days};for(const[k,v]of Object.entries(a.days))r.days[k]=Math.max(+v||0,+r.days[k]||0);
-  r.words={...b.words};
-  for(const[k,v]of Object.entries(a.words)){const w=r.words[k];
-    if(!w)r.words[k]=v;
-    else r.words[k]={...w,...v,mastered:!!(w.mastered||v.mastered),
-      box:Math.max(+w.box||0,+v.box||0),due:[w.due,v.due].filter(Boolean).sort().pop()||w.due||v.due}}
+  r.words={};
+  for(const k of new Set([...Object.keys(a.words),...Object.keys(b.words)])){
+    const x=a.words[k],y=b.words[k];if(!x||!y){r.words[k]=x||y;continue}
+    const prodDays=[...new Set([...(x.prodDays||[]),...(y.prodDays||[])])].sort();
+    const stage=Math.max(x.stage||0,y.stage||0);
+    r.words[k]={stage,box:Math.max(x.box||0,y.box||0),
+      due:[x.due,y.due].filter(Boolean).sort().pop()||'',
+      lastDay:[x.lastDay,y.lastDay].filter(Boolean).sort().pop()||'',
+      prodDays,mastered:stage>=3&&prodDays.length>=2};
+  }
   const union=(x,y,key)=>{const m=new Map();[...(y||[]),...(x||[])].forEach(i=>m.set(key(i),i));return[...m.values()]};
   r.favs=union(a.favs,b.favs,x=>String(x));r.saved=union(a.saved,b.saved,x=>String(x));
   r.unitsDone=union(a.unitsDone,b.unitsDone,x=>String(x));
   r.errors=union(a.errors,b.errors,x=>JSON.stringify(x)).slice(-100);
   r.writing=union(a.writing,b.writing,x=>JSON.stringify(x)).slice(-50);
-  for(const f of['exitBest','exit','certProd','prodPrompt','certs','daily','speaking'])
-    r[f]={...(b[f]||{}),...(a[f]||{})};
-  for(const lv of Object.keys(r.exitBest))r.exitBest[lv]=Math.max(+a.exitBest[lv]||0,+b.exitBest[lv]||0);
-  r.lang=a.lang||b.lang;r.settings=a.settings;r.reminder=a.reminder;
+  r.daily={...(older.daily||{}),...(newer.daily||{})};
+  r.speaking={...(older.speaking||{}),...(newer.speaking||{})};
+  r.prodPrompt={...(older.prodPrompt||{}),...(newer.prodPrompt||{})};
+  r.exitBest={};r.exit={};r.certs={};r.certProd={};
+  for(const lv of LEVELS){
+    r.exitBest[lv]=Math.max(+a.exitBest[lv]||0,+b.exitBest[lv]||0);
+    const x=a.exit[lv],y=b.exit[lv];
+    if(x||y){const last=(x&&y)?((x.lastAttemptAt||'')>=(y.lastAttemptAt||'')?x:y):(x||y);
+      r.exit[lv]={...last,attempts:Math.max(x?.attempts||0,y?.attempts||0),
+        bestScore:Math.max(x?.bestScore||0,y?.bestScore||0,r.exitBest[lv]),
+        cooldownUntil:Math.max(x?.cooldownUntil||0,y?.cooldownUntil||0),
+        inProgressAt:Math.max(x?.inProgressAt||0,y?.inProgressAt||0),
+        passedAt:[x?.passedAt,y?.passedAt].filter(Boolean).sort()[0]||undefined};}
+    const cx=a.certs[lv],cy=b.certs[lv];
+    if(cx||cy)r.certs[lv]=(cx&&cy)?(cx.date<=cy.date?cx:cy):(cx||cy);
+    const px=a.certProd[lv],py=b.certProd[lv];
+    if(px||py)r.certProd[lv]=(px&&py)?((px.words||0)>=(py.words||0)?px:py):(px||py);
+  }
+  // French progress merges too (it used to be dropped entirely).
+  const fa=a.fr||{},fb=b.fr||{},fNew=newer===a?fa:fb,fOld=newer===a?fb:fa;
+  r.fr={level:fNew.level||fOld.level||null,answers:Math.max(fa.answers||0,fb.answers||0),
+    placementDone:!!(fa.placementDone||fb.placementDone),words:{},
+    unitsDone:union(fa.unitsDone,fb.unitsDone,x=>String(x)),exitBest:{},certs:{},prod:{}};
+  if(!a.updatedAt&&!b.updatedAt)r.fr.level=LEVELS[Math.max(LEVELS.indexOf(fa.level),LEVELS.indexOf(fb.level))]||null;
+  for(const k of new Set([...Object.keys(fa.words||{}),...Object.keys(fb.words||{})])){
+    const x=(fa.words||{})[k],y=(fb.words||{})[k];
+    r.fr.words[k]=(!x||!y)?(x||y):{stage:Math.max(x.stage||0,y.stage||0),mastered:!!(x.mastered||y.mastered)};}
+  for(const lv of LEVELS){
+    r.fr.exitBest[lv]=Math.max(+fa.exitBest?.[lv]||0,+fb.exitBest?.[lv]||0);
+    const cx=fa.certs?.[lv],cy=fb.certs?.[lv];
+    if(cx||cy)r.fr.certs[lv]=(cx&&cy)?(cx.date<=cy.date?cx:cy):(cx||cy);
+    const px=fa.prod?.[lv],py=fb.prod?.[lv];
+    if(px||py)r.fr.prod[lv]=(px&&py)?((px.words||0)>=(py.words||0)?px:py):(px||py);
+  }
   return sanitize(r);
 }
 function authErrorAr(code){
@@ -161,7 +207,7 @@ function authScreen(app){
   <form id="authForm" role="tabpanel" novalidate>
     <div id="signupFields" hidden>
       <label for="auName">${t('اسمك','Your name')}</label>
-      <input id="auName" maxlength="80" autocomplete="name" value="${esc(S.name||'')}">
+      <input id="auName" maxlength="80" autocomplete="name" value="">
       <label for="auRole">${t('نوع الحساب','Account type')}</label>
       <select id="auRole"><option value="student">${t('طالب','Student')}</option><option value="teacher">${t('معلم (طلب يحتاج اعتماد الإدارة)','Teacher (request needs admin approval)')}</option></select>
       <p class="muted small">${t('اختيار «معلم» بيسجل طلب اعتماد بس، وحسابك بيشتغل كطالب لحد ما إدارة AK Language تعتمدك. ما حدش بيمنح نفسه صلاحية معلم.','Choosing “Teacher” only records an approval request; your account works as a student until AK Language admin approves you. Nobody grants themselves teacher access.')}</p>
@@ -198,9 +244,9 @@ function authScreen(app){
         savePendingRole(email,name,role);
         const cred=await fb.A.createUserWithEmailAndPassword(fb.auth,email,pass);
         await fb.A.updateProfile(cred.user,{displayName:name}).catch(()=>{});
-        await saveProfileDoc(cred.user,name,role);
-        clearPendingRole(cred.user);
         await fb.A.sendEmailVerification(cred.user);
+        try{await saveProfileDoc(cred.user,name,role);clearPendingRole(cred.user)}
+        catch(e){/* pending role stays; hydrate retries profile creation after verification */}
         msg('authMsg',t('بعتنالك إيميل تفعيل. افتحه ودوس لينك التفعيل، وبعدين ارجع هنا.','We sent a verification email. Open it, tap the link, then come back.'),true);
       }else{
         await fb.A.signInWithEmailAndPassword(fb.auth,email,pass);
@@ -291,7 +337,7 @@ async function hydrateOnce(uid,epoch){
   merged.regDone=true;
   b.set(merged);b.saveLocal();
   // Confirm cloud save before tagging the cache as this account's.
-  await setDoc(ref,{name:merged.name,email:user.email||profile.email||'',
+  await setDoc(ref,{name:merged.name,
     summary:summaryOf(merged),stateJson:cloudState(merged),
     stateUpdatedAt:serverTimestamp(),updatedAt:serverTimestamp()},{merge:true});
   if(!stillCurrent())return;
@@ -319,7 +365,8 @@ async function syncNow(){
     for(const m of myMemberships){
       await updateDoc(doc(fb.db,'memberships',m.id),
         {studentName:(S.name||m.studentName||'').slice(0,80),summary,updatedAt:serverTimestamp()})
-        .catch(()=>{membershipFailed=true});
+        .catch(e=>{if(e&&(e.code==='not-found'||/no document/i.test(e.message||'')))
+          myMemberships=myMemberships.filter(x=>x.id!==m.id);else membershipFailed=true});
     }
     if(membershipFailed)throw new Error('membership-sync-failed');
     setSyncState('ok');
@@ -450,14 +497,21 @@ function mount(){
     if(waitJoin){msg('cloudMsg',t(`استنى ${waitJoin} ثانية قبل محاولة انضمام تانية.`,`Wait ${waitJoin} seconds before another join attempt.`));return}
     joinBtn.disabled=true;
     try{
-      const {doc,getDoc,setDoc,serverTimestamp}=fb.F;
+      const {doc,getDoc,setDoc,updateDoc,serverTimestamp}=fb.F;
       const codeSnap=await getDoc(doc(fb.db,'classCodes',code));
       if(!codeSnap.exists()||codeSnap.data().active!==true)
         throw{code:'class-not-found'};
       const cd=codeSnap.data();
       const mid=cd.classId+'_'+user.uid;
       const existing=await getDoc(doc(fb.db,'memberships',mid));
-      if(existing.exists()){msg('cloudMsg',t('انت طلبت الانضمام للفصل ده قبل كده، وحالتك: ','You already requested this class. Status: ')+statusAr(existing.data().status),true);return}
+      if(existing.exists()){
+        if(existing.data().status==='rejected'){
+          const S3=bridge().get();
+          await updateDoc(doc(fb.db,'memberships',mid),{status:'pending',
+            studentName:S3.name||profile.name||'',summary:summaryOf(S3),updatedAt:serverTimestamp()});
+          await refreshMemberships();mount();
+          msg('cloudMsg',t('اتبعت طلب انضمام جديد. استنى موافقة المعلم.','A new join request was sent. Wait for teacher approval.'),true);return}
+        msg('cloudMsg',t('انت طلبت الانضمام للفصل ده قبل كده، وحالتك: ','You already requested this class. Status: ')+statusAr(existing.data().status),true);return}
       const S2=bridge().get();
       await setDoc(doc(fb.db,'memberships',mid),{
         classId:cd.classId,className:cd.className||'',code,teacherUid:cd.teacherUid,

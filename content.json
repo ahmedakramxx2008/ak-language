@@ -12078,8 +12078,8 @@
      "q": "What does Omar do at school?",
      "options": [
       "He reads his book and writes new words.",
-      "He eats bread and drinks water.",
-      "He sits at home with his family."
+      "He eats bread and drinks water in the text.",
+      "He sits at home with his family as described here."
      ],
      "answer": 0,
      "explain": "الأكل والشرب يحدثان في البيت صباحًا، أما في المدرسة فيقرأ كتابه ويكتب كلمات جديدة."
@@ -12088,7 +12088,7 @@
      "q": "When is Omar happy?",
      "options": [
       "When he rides the bus",
-      "When he eats bread",
+      "When he eats bread in the text.",
       "When he learns something new"
      ],
      "answer": 2,
@@ -12124,8 +12124,8 @@
     {
      "q": "What does Sara do when she has a question?",
      "options": [
-      "She closes her book.",
-      "She writes five sentences.",
+      "She closes her book in this case.",
+      "She writes five sentences as described here.",
       "She asks her teacher the next day."
      ],
      "answer": 2,
@@ -12136,7 +12136,7 @@
      "options": [
       "She likes practice, even though the language is not easy.",
       "She thinks English is very easy and never practices.",
-      "She does not want to study English."
+      "She does not want to study English according to the passage."
      ],
      "answer": 0,
      "explain": "النص يقول إن اللغة ليست سهلة، لكنها تحب التدريب، لذلك فهي تستمتع بالمذاكرة رغم الصعوبة."
@@ -12173,8 +12173,8 @@
      "q": "What did the guide do?",
      "options": [
       "He told stories about the city's history.",
-      "He wrote notes for Lina.",
-      "He took the family to school."
+      "He wrote notes for Lina as described here.",
+      "He took the family to school as described here."
      ],
      "answer": 0,
      "explain": "المرشد اللطيف حكى قصصًا عن تاريخ المدينة أثناء المشي في الشوارع القديمة."
@@ -12184,7 +12184,7 @@
      "options": [
       "Travel is only about seeing new places.",
       "Travel also helps people understand a different culture.",
-      "It is better to stay at school in summer."
+      "It is better to stay at school in summer as described here."
      ],
      "answer": 1,
      "explain": "تعلمت لينا أن السفر ليس للأماكن الجديدة فقط، بل يساعد أيضًا على فهم ثقافة مختلفة واحترام الآراء المختلفة."
@@ -12210,9 +12210,9 @@
     {
      "q": "What advice did Karim's teacher give him?",
      "options": [
-      "Study only before exams.",
+      "Study only before exams according to the passage.",
       "Make a simple plan and prepare for twenty minutes every day.",
-      "Stop speaking until he is perfect."
+      "Stop speaking until he is perfect in the situation described here."
      ],
      "answer": 1,
      "explain": "نصيحة المعلم كانت خطة بسيطة والاستعداد عشرين دقيقة كل يوم."
@@ -12221,8 +12221,8 @@
      "q": "Why did Karim feel less tired?",
      "options": [
       "He slept early and ate healthy food.",
-      "He stopped walking.",
-      "He wrote short messages."
+      "He stopped walking as described here.",
+      "He wrote short messages as described here."
      ],
      "answer": 0,
      "explain": "النص يربط شعوره بتعب أقل بنومه المبكر وأكله طعامًا صحيًا."
@@ -12231,7 +12231,7 @@
      "q": "What is the main lesson Karim learned?",
      "options": [
       "Big goals need one very long day of study.",
-      "Mistakes mean a person should stop.",
+      "Mistakes mean a person should stop as described here.",
       "Small daily steps can help a person achieve a big goal."
      ],
      "answer": 2,
@@ -12258,9 +12258,9 @@
     {
      "q": "According to the passage, what does the brain do during sleep?",
      "options": [
-      "It forgets older knowledge.",
+      "It forgets older knowledge based on the details given.",
       "It organizes new information and connects it with older knowledge.",
-      "It stops working completely."
+      "It stops working completely according to the information given here."
      ],
      "answer": 1,
      "explain": "النص يقول إن الدماغ أثناء النوم ينظم المعلومات الجديدة ويربطها بالمعرفة الأقدم."
@@ -12269,8 +12269,8 @@
      "q": "Why can studying very late be a problem?",
      "options": [
       "It can reduce attention and increase errors.",
-      "It makes homework deadlines earlier.",
-      "It replaces the need for effort."
+      "It makes homework deadlines earlier in the text.",
+      "It replaces the need for effort according to the passage."
      ],
      "answer": 0,
      "explain": "رغم أن المذاكرة المتأخرة قد تبدو مفيدة، فإنها تقلل الانتباه وتزيد الأخطاء."
@@ -12279,7 +12279,7 @@
      "q": "What is the writer's main point?",
      "options": [
       "Sleep is a reward students earn after learning.",
-      "Effort is not needed if students sleep well.",
+      "Effort is not needed if students sleep well according to the passage.",
       "Rest is a necessary part of learning, not just a reward after it."
      ],
      "answer": 2,
@@ -12306,8 +12306,8 @@
     {
      "q": "Which of these can a student do in a public library, according to the passage?",
      "options": [
-      "Decide the town's funding",
-      "Buy a computer at a low price",
+      "Decide the town's funding in this case.",
+      "Buy a computer at a low price in the way described here.",
       "Borrow books and find a quiet space to concentrate"
      ],
      "answer": 2,
@@ -12316,9 +12316,9 @@
     {
      "q": "What problems do some libraries face?",
      "options": [
-      "Too many staff and new computers",
+      "Too many staff and new computers as described here.",
       "Limited opening hours, old computers, or too few staff",
-      "Programs for children and older people"
+      "Programs for children and older people based on the details given."
      ],
      "answer": 1,
      "explain": "هذه هي التحديات المذكورة، وتزداد إذا قلّلت المدينة التمويل."
@@ -12327,8 +12327,8 @@
      "q": "Why does the writer call a library \"more than a room of books\"?",
      "options": [
       "Because it protects access to knowledge and helps society develop skills.",
-      "Because its rooms are very large.",
-      "Because income decides who can learn there."
+      "Because its rooms are very large as described here.",
+      "Because income decides who can learn there in the situation described here."
      ],
      "answer": 0,
      "explain": "المكتبة تحمي الوصول إلى المعرفة وتساعد المجتمع كله على تطوير مهارات للعمل والحياة اليومية، والدخل لا يقرر من يتعلم."
@@ -12354,9 +12354,9 @@
     {
      "q": "Why is online education a major benefit for a student with a job?",
      "options": [
-      "It requires travel at a fixed hour.",
+      "It requires travel at a fixed hour in the text.",
       "It allows study at different times, such as at night.",
-      "It removes the need for assessment."
+      "It removes the need for assessment according to the passage."
      ],
      "answer": 1,
      "explain": "الطالب الموظف يستطيع مشاهدة درس مسجل ليلًا، بينما دورة الفصل تتطلب السفر في ساعة ثابتة."
@@ -12365,8 +12365,8 @@
      "q": "What risk does the writer see in online learning without regular assessment?",
      "options": [
       "Students may not identify what they have not understood.",
-      "Teachers will be replaced immediately.",
-      "Adults will stop working."
+      "Teachers will be replaced immediately as described here.",
+      "Adults will stop working according to the information given here."
      ],
      "answer": 0,
      "explain": "مشاهدة دروس كثيرة دون تقييم منتظم قد تخفي ما لم يفهمه الطالب فعلًا."
@@ -12375,7 +12375,7 @@
      "q": "What approach does the writer recommend?",
      "options": [
       "Online material only, with no live sessions",
-      "Classroom teaching only, with no technology",
+      "Classroom teaching only, with no technology as described here.",
       "A blended, comprehensive design serving clear learning goals"
      ],
      "answer": 2,
@@ -12403,8 +12403,8 @@
      "q": "Why do some neighborhoods remain hotter at night?",
      "options": [
       "Concrete streets and dark roofs release absorbed sunlight slowly.",
-      "Young trees require too much water.",
-      "Bus stops are shaded."
+      "Young trees require too much water as described here.",
+      "Bus stops are shaded according to the information given here in the text."
      ],
      "answer": 0,
      "explain": "الشوارع الخرسانية والأسطح الداكنة تمتص ضوء الشمس نهارًا وتطلقه ببطء ليلًا."
@@ -12412,9 +12412,9 @@
     {
      "q": "Why is the percentage of green space more than an environmental factor?",
      "options": [
-      "It affects only the color of streets.",
+      "It affects only the color of streets as described here.",
       "It also affects health, energy bills, and the local economy.",
-      "It makes change impossible."
+      "It makes change impossible according to the information given here."
      ],
      "answer": 1,
      "explain": "النص يربط المساحة الخضراء بالصحة وفواتير الطاقة والاقتصاد المحلي، لا بالبيئة فقط."
@@ -12422,8 +12422,8 @@
     {
      "q": "What does the final sentence imply about city spending?",
      "options": [
-      "Every district should receive exactly the same treatment.",
-      "Cities should stop planting trees.",
+      "Every district should receive exactly the same treatment in this case.",
+      "Cities should stop planting trees according to the information given here according to the passage.",
       "Investment should go where heat is greatest, because equal spending may not give equal protection."
      ],
      "answer": 2,
@@ -12451,8 +12451,8 @@
      "q": "Why can questionnaire answers mislead researchers?",
      "options": [
       "Students may answer to please a teacher, and ambiguous wording can produce different responses from students with the same attitude.",
-      "Questionnaires can never be tested before a survey.",
-      "Motivation can be observed directly in every classroom."
+      "Questionnaires can never be tested before a survey according to the information given here as described here.",
+      "Motivation can be observed directly in every classroom according to the information given here according to the information given here in the text."
      ],
      "answer": 0,
      "explain": "الإجابة لإرضاء المعلم ليست مساوية للاهتمام الحقيقي، والصياغة الغامضة قد تشوّه الظاهرة بدل وصفها."
@@ -12460,9 +12460,9 @@
     {
      "q": "Why does the writer value behavioral evidence such as voluntary practice?",
      "options": [
-      "It removes every possible bias from a study.",
+      "It removes every possible bias from a study in the text.",
       "It provides empirical evidence beyond self-report alone.",
-      "It proves that one method caused motivation."
+      "It proves that one method caused motivation according to the passage."
      ],
      "answer": 1,
      "explain": "الممارسة الطوعية والمثابرة بعد الفشل دليل قائم على السلوك، لكن التحيز يظل ممكنًا ولا يثبتان السببية وحدهما."
@@ -12471,7 +12471,7 @@
      "q": "What makes research \"most useful,\" according to the passage?",
      "options": [
       "Eliminating uncertainty completely",
-      "Producing the highest possible score",
+      "Producing the highest possible score as described here.",
       "Making its uncertainty visible enough for others to judge"
      ],
      "answer": 2,
@@ -12499,8 +12499,8 @@
      "q": "How can a simple \"use less, pay less\" policy become unfair?",
      "options": [
       "A large family may already use water carefully, while a wealthy household can reduce garden use with little discomfort.",
-      "Renters always use more water than owners.",
-      "Repairing leaks always increases consumption."
+      "Renters always use more water than owners according to the information given here in this case.",
+      "Repairing leaks always increases consumption according to the information given here according to the information given here in the text."
      ],
      "answer": 0,
      "explain": "تجاهل هذا الفرق قد يجعل إجراءً مقصودًا لمكافأة التوفير يضعف الثقة بدل تعزيزها."
@@ -12509,8 +12509,8 @@
      "q": "Why does the writer recommend repairing leaks as well as giving information?",
      "options": [
       "Information alone rarely improves behavior when the physical problem, such as old pipes, remains.",
-      "Leaks are the only cause of water shortages.",
-      "Households do not need a basic allowance."
+      "Leaks are the only cause of water shortages according to the information given here in the text.",
+      "Households do not need a basic allowance according to the information given here according to the information given here."
      ],
      "answer": 0,
      "explain": "المساعدة العملية تعالج سببًا لا تستطيع المعلومات وحدها تغييره، مثل الأنابيب القديمة."
@@ -12520,7 +12520,7 @@
      "options": [
       "It should reduce consumption this year at any social cost.",
       "It should be both efficient and defensible to residents over time.",
-      "It should apply only to homeowners with gardens."
+      "It should apply only to homeowners with gardens as described here."
      ],
      "answer": 1,
      "explain": "الأولوية ليست خفض الاستهلاك هذا العام فقط، بل الحفاظ على عادات عادلة بقواعد قابلة للتنفيذ للمستأجرين والملاك معًا."
@@ -12546,9 +12546,9 @@
     {
      "q": "Why might routine notes be missing from an archive?",
      "options": [
-      "They were always written in a secret code.",
+      "They were always written in a secret code in the text.",
       "They seemed too ordinary to matter, so they were discarded.",
-      "Historians are forbidden to read them."
+      "Historians are forbidden to read them based on the details given."
      ],
      "answer": 1,
      "explain": "الرسائل بقيت لأن أحدًا رأى أنها تستحق الحفظ، أما الملاحظات الروتينية فتُركت لأنها بدت عادية جدًا."
@@ -12556,8 +12556,8 @@
     {
      "q": "What does a sudden silence about a talkative official prove by itself?",
      "options": [
-      "It proves a political crisis occurred.",
-      "It proves the official stopped working.",
+      "It proves a political crisis occurred according to the information given here as described here.",
+      "It proves the official stopped working according to the information given here according to the information given here.",
       "It proves nothing alone; it could reflect a crisis, a lost box, a new secretary, or destroyed papers."
      ],
      "answer": 2,
@@ -12566,9 +12566,9 @@
     {
      "q": "How does the writer define nuance in historical work?",
      "options": [
-      "As decoration added by eloquent prose",
+      "As decoration added by eloquent prose according to the passage.",
       "As the difference between knowing, suspecting, and merely wishing the evidence said more",
-      "As a reason to treat archives as transparent windows"
+      "As a reason to treat archives as transparent windows in the situation described here."
      ],
      "answer": 1,
      "explain": "الفارق الدقيق ليس زخرفة، بل هو ما يميز المعرفة عن الاشتباه وعن تمنّي أن تتكلم الأدلة الناقصة بوضوح أكبر مما تستطيع."
@@ -12595,8 +12595,8 @@
      "q": "Why does the writer call \"we merely reflect preference\" a fallacy?",
      "options": [
       "Because ranking some options prominently and burying others shapes the choices the systems claim only to observe.",
-      "Because digital platforms contain too few songs and articles.",
-      "Because students in small towns cannot use lectures or archives."
+      "Because digital platforms contain too few songs and articles in the situation described here.",
+      "Because students in small towns cannot use lectures or archives according to the information given here as described here."
      ],
      "answer": 0,
      "explain": "ترتيب بعض الخيارات في المقدمة ودفن أخرى يشكّل الاختيارات نفسها، والتعرض المتكرر قد يفاقم الميل إلى المألوف."
@@ -12605,8 +12605,8 @@
      "q": "Why does the writer reject an exhaustive prohibition of the technology?",
      "options": [
       "It would hinder precisely those with the fewest alternatives.",
-      "It would make recommendation systems more honest.",
-      "Abundance is inherently harmful in every case."
+      "It would make recommendation systems more honest in the text.",
+      "Abundance is inherently harmful in every case based on the details given."
      ],
      "answer": 0,
      "explain": "الوفرة ليست ضارة بطبيعتها؛ فهي تمنح طالبًا في مدينة صغيرة وصولًا ذا أثر عميق، والحظر الشامل يعيق من لديهم بدائل أقل."
@@ -12614,9 +12614,9 @@
     {
      "q": "What is the paradox at the center of the passage?",
      "options": [
-      "Access is scarce, so judgment no longer matters.",
+      "Access is scarce, so judgment no longer matters based on the details given.",
       "The infrastructure that widens the world can undermine the patience and comparison needed to explore it well.",
-      "Convenience is the only value users should consider."
+      "Convenience is the only value users should consider according to the information given here as described here."
      ],
      "answer": 1,
      "explain": "الحل ليس رفض التكنولوجيا، بل تصميم إعدادات تكافئ الفضول وتنمية وعي مثابر بأن الراحة قيمة، لكنها ليست القيمة الوحيدة. --- Flags and notes - on target words repeats debatable level placements already flagged in the source lists (A2 *achieve*; B1 *evidence, contribute*; B2 *nevertheless, comprehensive, substantial, inevitable*; C1 *relevant, fundamental, priority*). They are taught at/near that level in the existing lists, so they are used here, but they should not be treated as sole proof of level in placement. - Word counts count the passage text only (not the title, target list, or questions); hyphenated compounds (e.g., *low-income*, *self-report*) count as one word. - No passage claims a learner level, streak, or progress; all starting-state language remains honest-zero. ---"
@@ -12741,8 +12741,8 @@
     {
      "q": "Why did Omar choose the oranges?",
      "options": [
-      "They were cheap.",
-      "They were big.",
+      "They were cheap in the text.",
+      "They were big as described here.",
       "They looked fresh and sweet."
      ],
      "answer": 2,
@@ -12752,8 +12752,8 @@
      "q": "Why was their mother pleased?",
      "options": [
       "They remembered everything on her list.",
-      "They came home early.",
-      "They bought extra fruit."
+      "They came home early in the text.",
+      "They bought extra fruit as described here."
      ],
      "answer": 0,
      "explain": "كانت الأم مسرورة لأنهما تذكّرا كل شيء في قائمتها."
@@ -12789,7 +12789,7 @@
      "options": [
       "Twenty minutes",
       "Ten minutes",
-      "One hour"
+      "One hour in the text."
      ],
      "answer": 0,
      "explain": "انتظرت نور عشرين دقيقة ولم تفتح القدر."
@@ -12869,8 +12869,8 @@
     {
      "q": "What were early maps drawn on?",
      "options": [
-      "Paper and glass",
-      "Computer screens",
+      "Paper and glass in the text.",
+      "Computer screens in this case.",
       "Clay, wood, and animal skin"
      ],
      "answer": 2,
@@ -12881,7 +12881,7 @@
      "options": [
       "They photograph the Earth from space.",
       "They draw paths between villages.",
-      "They carry sailors across seas."
+      "They carry sailors across seas in this case."
      ],
      "answer": 0,
      "explain": "تصوّر الأقمار الصناعية الأرض من الفضاء فتُحدَّث الخرائط بسرعة."
@@ -12917,7 +12917,7 @@
      "options": [
       "Improve children's concentration",
       "Disturb sleep and raise stress",
-      "Make roads safer at night"
+      "Make roads safer at night in the text."
      ],
      "answer": 1,
      "explain": "ضوضاء المرور المستمرة قد تزعج النوم وترفع التوتر."
@@ -12926,8 +12926,8 @@
      "q": "What is the purpose of quieter road surfaces?",
      "options": [
       "To absorb part of the sound from tires",
-      "To slow down heavy trucks",
-      "To replace trees near homes"
+      "To slow down heavy trucks in the text.",
+      "To replace trees near homes as described here."
      ],
      "answer": 0,
      "explain": "الأسطح الهادئة للطرق تمتص جزءًا من صوت الإطارات."
@@ -12936,7 +12936,7 @@
      "q": "What conclusion does the writer reach?",
      "options": [
       "Electric buses alone solve the problem.",
-      "Trees are the only useful measure.",
+      "Trees are the only useful measure in this case.",
       "Combined changes work better than one measure."
      ],
      "answer": 2,
@@ -12962,8 +12962,8 @@
      "q": "What do local reporters do, according to the passage?",
      "options": [
       "They attend council meetings and follow school decisions.",
-      "They write only national headlines.",
-      "They repair local roads."
+      "They write only national headlines in the text.",
+      "They repair local roads according to the information given here."
      ],
      "answer": 0,
      "explain": "يحضر الصحفيون المحليون اجتماعات المجلس ويتابعون قرارات المدارس."
@@ -12983,7 +12983,7 @@
      "options": [
       "Make national news more exciting",
       "Keep public institutions answerable",
-      "Replace school decisions"
+      "Replace school decisions in the text."
      ],
      "answer": 1,
      "explain": "الفكرة الرئيسة هي أن الصحافة المحلية تُبقي المؤسسات العامة خاضعة للمساءلة."
@@ -13008,8 +13008,8 @@
      "q": "Why did manufacturers seal batteries inside devices, according to the passage?",
      "options": [
       "As part of a design approach that favored replacement over repair",
-      "To make repair easier for local shops",
-      "To meet government rules on spare parts"
+      "To make repair easier for local shops in this case.",
+      "To meet government rules on spare parts in the situation described here."
      ],
      "answer": 0,
      "explain": "كان إغلاق البطاريات داخل الأجهزة جزءًا من تصميم يشجّع الاستبدال بدل الإصلاح."
@@ -13017,9 +13017,9 @@
     {
      "q": "What do recent policies require some companies to provide?",
      "options": [
-      "Free replacement devices",
+      "Free replacement devices in the situation described here.",
       "Parts, manuals, and software updates for a minimum period",
-      "Lower production costs"
+      "Lower production costs according to the information given here in the text."
      ],
      "answer": 1,
      "explain": "تُلزم السياسات الحديثة بعض الشركات بتوفير قطع الغيار والأدلة والتحديثات مدة دنيا."
@@ -13028,7 +13028,7 @@
      "q": "What is the writer's final question about?",
      "options": [
       "Whether repair is always cheaper immediately",
-      "Whether small producers should make devices",
+      "Whether small producers should make devices in the text.",
       "Who bears the long-term cost when products fail early"
      ],
      "answer": 2,
@@ -13053,8 +13053,8 @@
     {
      "q": "What example does the passage give of a language effect?",
      "options": [
-      "Laboratory tests remove language habits.",
-      "Speakers indoors cannot use direction words.",
+      "Laboratory tests remove language habits in the text.",
+      "Speakers indoors cannot use direction words based on the details given.",
       "Speakers with many words for blue may distinguish shades faster."
      ],
      "answer": 2,
@@ -13110,8 +13110,8 @@
      "q": "Why does the writer reject calling the result only a failure of self-control?",
      "options": [
       "Because systems are designed to capture attention",
-      "Because adults never choose what to open",
-      "Because advertisers do not buy engagement"
+      "Because adults never choose what to open in the text.",
+      "Because advertisers do not buy engagement as described here."
      ],
      "answer": 0,
      "explain": "لا يصح اختزال الأمر في ضعف ضبط النفس لأن الأنظمة مصممة لجذب الانتباه."
@@ -13120,7 +13120,7 @@
      "q": "What does the writer say a fair system would do?",
      "options": [
       "Reward outrage because it spreads quickly",
-      "Treat users as children",
+      "Treat users as children based on the details given.",
       "Make stopping easy and explain why content is shown"
      ],
      "answer": 2,
@@ -13146,8 +13146,8 @@
      "q": "How does the writer define a scientific model?",
      "options": [
       "A deliberate simplification of reality",
-      "An exact copy of reality",
-      "A prediction without uncertainty"
+      "An exact copy of reality in the text.",
+      "A prediction without uncertainty in the text."
      ],
      "answer": 0,
      "explain": "النموذج العلمي تبسيط مقصود للواقع وليس نسخة مطابقة له."
@@ -13155,9 +13155,9 @@
     {
      "q": "By what standard should a good model be judged?",
      "options": [
-      "By whether it includes everything",
+      "By whether it includes everything in the text.",
       "By whether its simplifications fit the question",
-      "By how much computing power it uses"
+      "By how much computing power it uses as described here."
      ],
      "answer": 1,
      "explain": "يُحكم على النموذج بمدى ملاءمة تبسيطاته للسؤال المطروح."
@@ -13198,7 +13198,7 @@
      "options": [
       "At half past five.",
       "At half past six.",
-      "At seven."
+      "At seven in the text."
      ],
      "answer": 1,
      "explain": "قال عمر إنه يستيقظ في السادسة والنصف، وهي عبارة half past six."
@@ -13217,7 +13217,7 @@
      "q": "What does Omar do in the evening?",
      "options": [
       "He plays football.",
-      "He cooks dinner.",
+      "He cooks dinner as described here.",
       "He reads and studies new words."
      ],
      "answer": 2,
@@ -13297,7 +13297,7 @@
      "options": [
       "A notebook and a pen.",
       "A book and a bag.",
-      "A phone and a pen."
+      "A phone and a pen in the text."
      ],
      "answer": 0,
      "explain": "طلب الإعلان إحضار دفتر وقلم لكتابة خمس جمل عن الكتاب."
@@ -13305,9 +13305,9 @@
     {
      "q": "What will happen if the weather is bad?",
      "options": [
-      "The bus will leave earlier.",
+      "The bus will leave earlier in the text.",
       "The class will stay in the classroom and read.",
-      "The students will go home."
+      "The students will go home as described here."
      ],
      "answer": 1,
      "explain": "إذا كان الطقس سيئًا، سيبقى الفصل في حجرة الدراسة ويقرأ معًا بدلًا من الذهاب إلى المكتبة."
@@ -13334,7 +13334,7 @@
      "options": [
       "It is faster than the train.",
       "It is cheaper than the train.",
-      "It leaves after class."
+      "It leaves after class in the text."
      ],
      "answer": 1,
      "explain": "الحافلة أرخص من القطار، لكن رحلتها أطول، فهي ليست أسرع."
@@ -13382,7 +13382,7 @@
      "options": [
       "Sleep helps students remember what they learn.",
       "Students should study late at night.",
-      "Twenty words are enough for every student."
+      "Twenty words are enough for every student in the text."
      ],
      "answer": 0,
      "explain": "الفكرة الرئيسية أن النوم الجيد يساعد الدماغ على تنظيم المعلومات وتذكّرها."
@@ -13390,8 +13390,8 @@
     {
      "q": "In the example, how are the two groups different?",
      "options": [
-      "They learn different words.",
-      "They study for different numbers of minutes.",
+      "They learn different words in this case.",
+      "They study for different numbers of minutes in the text.",
       "They sleep for different numbers of hours."
      ],
      "answer": 2,
@@ -13426,8 +13426,8 @@
     {
      "q": "What is the group's problem?",
      "options": [
-      "The slides are not finished.",
-      "The library is closed on Tuesday.",
+      "The slides are not finished according to the information given here.",
+      "The library is closed on Tuesday according to the information given here as described here.",
       "Two students travel before the presentation, and the group still needs to practice."
      ],
      "answer": 2,
@@ -13438,7 +13438,7 @@
      "options": [
       "Practicing online on Wednesday evening.",
       "Moving the presentation to Thursday.",
-      "Sending the slides without practicing."
+      "Sending the slides without practicing in the text."
      ],
      "answer": 0,
      "explain": "الاقتراح الأول هو التدرب عبر الإنترنت مساء الأربعاء، لكن اتصال أحد الطلاب ضعيف."
@@ -13476,7 +13476,7 @@
      "options": [
       "They were three degrees warmer in the afternoon.",
       "They were three degrees cooler in the afternoon.",
-      "They used eighteen percent more electricity."
+      "They used eighteen percent more electricity in the text."
      ],
      "answer": 1,
      "explain": "كانت درجات الحرارة بعد الظهر أقل بثلاث درجات في الشوارع ذات الأشجار الناضجة."
@@ -13484,8 +13484,8 @@
     {
      "q": "According to the lecture, how do leaves cool the air?",
      "options": [
-      "They store heat and release it slowly.",
-      "They block all traffic and sunlight.",
+      "They store heat and release it slowly in the text.",
+      "They block all traffic and sunlight according to the passage.",
       "They cool the surrounding air through evaporation."
      ],
      "answer": 2,
@@ -13496,7 +13496,7 @@
      "options": [
       "Young trees need water, space, care, and time to grow.",
       "Trees have no effect during the hottest weeks.",
-      "Residents do not use electricity for cooling."
+      "Residents do not use electricity for cooling in the text."
      ],
      "answer": 0,
      "explain": "الأشجار الصغيرة تحتاج إلى الماء والمساحة والعناية المنتظمة، وفوائدها تزداد تدريجيًا."
@@ -13521,7 +13521,7 @@
      "q": "What did approximately sixty two percent of the students say?",
      "options": [
       "Recorded lectures were too difficult to review.",
-      "Direct feedback was not important.",
+      "Direct feedback was not important according to the passage.",
       "Recorded lectures helped them review difficult ideas."
      ],
      "answer": 2,
@@ -13532,7 +13532,7 @@
      "options": [
       "Younger students valued flexibility most, while older students valued direct feedback more.",
       "Younger students followed weekly plans, while older students studied before examinations.",
-      "Younger students wanted short quizzes, while older students wanted recorded lectures."
+      "Younger students wanted short quizzes, while older students wanted recorded lectures according to the passage."
      ],
      "answer": 0,
      "explain": "فضّل الطلاب الأصغر سنًا المرونة، بينما أعطى الأكبر سنًا أهمية أكبر للتغذية الراجعة المباشرة."
@@ -13542,7 +13542,7 @@
      "options": [
       "Placing every lecture online without deadlines.",
       "Designing online courses with deadlines, quizzes, and discussion.",
-      "Replacing teachers with recorded lectures."
+      "Replacing teachers with recorded lectures according to the passage."
      ],
      "answer": 1,
      "explain": "التوصية هي تصميم الدورات بمواعيد منتظمة واختبارات قصيرة وفرص للنقاش، لا مجرد وضع المحاضرات على الإنترنت."
@@ -13566,7 +13566,7 @@
      "options": [
       "Trying to recall material usually strengthens later memory more than rereading it.",
       "Rereading is always more comfortable and more effective than testing.",
-      "Feedback is unnecessary when students test themselves."
+      "Feedback is unnecessary when students test themselves according to the information given here."
      ],
      "answer": 0,
      "explain": "الادعاء الرئيسي أن محاولة استرجاع المعلومة من الذاكرة تقوّي التذكر اللاحق أكثر من إعادة القراءة."
@@ -13574,9 +13574,9 @@
     {
      "q": "In the typical experiment described, what happened after one week?",
      "options": [
-      "Both groups remembered exactly the same amount.",
+      "Both groups remembered exactly the same amount as described here.",
       "The question answering group remembered about thirty percent more.",
-      "The note reviewing group remembered about thirty percent more."
+      "The note reviewing group remembered about thirty percent more as described here."
      ],
      "answer": 1,
      "explain": "تذكّرت مجموعة الأسئلة القصيرة نحو ثلاثين في المئة أكثر من المادة بعد أسبوع."
@@ -13584,8 +13584,8 @@
     {
      "q": "What limitation of retrieval practice does the lecturer mention?",
      "options": [
-      "It works only after a lecture.",
-      "It makes every explanation clear.",
+      "It works only after a lecture according to the passage.",
+      "It makes every explanation clear according to the information given here.",
       "It cannot replace understanding when the original explanation was unclear."
      ],
      "answer": 2,
@@ -13612,7 +13612,7 @@
      "options": [
       "Spelling is more important than argument quality.",
       "Immediate feedback is not necessarily accurate feedback.",
-      "Teachers should comment on every draft."
+      "Teachers should comment on every draft according to the passage."
      ],
      "answer": 1,
      "explain": "التمييز الأساسي أن سرعة التغذية الراجعة لا تضمن دقتها."
@@ -13621,8 +13621,8 @@
      "q": "What risk does Speaker one identify?",
      "options": [
       "Students may write to satisfy the program instead of developing sound judgment.",
-      "Students may stop using uncommon vocabulary.",
-      "Teachers may evaluate evidence and structure."
+      "Students may stop using uncommon vocabulary in the situation described here.",
+      "Teachers may evaluate evidence and structure according to the information given here in the text."
      ],
      "answer": 0,
      "explain": "الخطر أن يكيّف الطلاب كتابتهم لإرضاء البرنامج، حتى لو كان الاستدلال ضعيفًا."
@@ -13630,8 +13630,8 @@
     {
      "q": "What division of responsibilities is proposed?",
      "options": [
-      "The system judges originality, and teachers correct spelling.",
-      "Students reject all suggestions, and teachers accept all suggestions.",
+      "The system judges originality, and teachers correct spelling in the text.",
+      "Students reject all suggestions, and teachers accept all suggestions in the situation described here.",
       "The system identifies surface patterns, while teachers evaluate evidence, structure, and originality."
      ],
      "answer": 2,
@@ -13658,8 +13658,8 @@
     {
      "q": "What is the lecturer's main argument?",
      "options": [
-      "Translation is impossible whenever irony is present.",
-      "A literal translation is always the most faithful translation.",
+      "Translation is impossible whenever irony is present in the situation described here.",
+      "A literal translation is always the most faithful translation according to the information given here in this case.",
       "Faithful translation requires interpreting context, implication, and register, not merely matching words."
      ],
      "answer": 2,
@@ -13669,8 +13669,8 @@
      "q": "What does the equivocal answer example show?",
      "options": [
       "A literal translation can accidentally make an uncertain speaker sound decisive.",
-      "Public interviews should never be translated.",
-      "An equivocal answer has only one possible interpretation."
+      "Public interviews should never be translated in the situation described here.",
+      "An equivocal answer has only one possible interpretation according to the information given here."
      ],
      "answer": 0,
      "explain": "قد تحافظ الترجمة الحرفية على القضايا المذكورة، لكنها تجعل المتحدث الغامض يبدو حاسمًا دون قصد."
@@ -13678,9 +13678,9 @@
     {
      "q": "How does the lecturer define fidelity in translation?",
      "options": [
-      "As mechanical sameness between two texts.",
+      "As mechanical sameness between two texts in the text.",
       "As disciplined interpretation that respects the voice being represented.",
-      "As preserving every proposition while ignoring emotional register."
+      "As preserving every proposition while ignoring emotional register in the text."
      ],
      "answer": 1,
      "explain": "الأمانة هنا تفسير منضبط يحترم صوت المتحدث، وليست تطابقًا آليًا بين النصين."
@@ -13706,9 +13706,9 @@
     {
      "q": "What paradox does the speaker describe?",
      "options": [
-      "Texts are scarce, yet attention is easy to sustain.",
+      "Texts are scarce, yet attention is easy to sustain in the text.",
       "Texts have never been more available, yet sustained attention seems elusive.",
-      "Digital media cannot disseminate knowledge."
+      "Digital media cannot disseminate knowledge according to the information given here."
      ],
      "answer": 1,
      "explain": "المفارقة أن النصوص متاحة أكثر من أي وقت مضى، بينما يبدو الانتباه المستمر صعب المنال."
@@ -13717,8 +13717,8 @@
      "q": "According to the speaker, what rewards immediacy over reflection?",
      "options": [
       "The incentive structure surrounding modern information.",
-      "A shortage of demanding texts.",
-      "The practice of rereading difficult arguments."
+      "A shortage of demanding texts according to the passage.",
+      "The practice of rereading difficult arguments as described here."
      ],
      "answer": 0,
      "explain": "يرى المتحدث أن بنية الحوافز تكافئ الفورية ورد الفعل أكثر مما تكافئ التأمل والفهم."
@@ -13726,8 +13726,8 @@
     {
      "q": "What is the speaker's position on digital media?",
      "options": [
-      "It should be rejected in favor of an earlier age.",
-      "It makes judgment impossible in every case.",
+      "It should be rejected in favor of an earlier age in the text.",
+      "It makes judgment impossible in every case according to the information given here.",
       "Its power to spread knowledge is clear, but readers still need protected attention."
      ],
      "answer": 2,
@@ -13753,7 +13753,7 @@
      "options": [
       "To the city center",
       "To school",
-      "To the market"
+      "To the market in the text."
      ],
      "answer": 0,
      "explain": "يريد المتحدث الأول الذهاب إلى وسط المدينة."
@@ -13821,7 +13821,7 @@
      "options": [
       "It is his favorite color.",
       "It is a heavy color.",
-      "It is a new color."
+      "It is a new color in the text."
      ],
      "answer": 0,
      "explain": "يقول المتحدث الثاني إن الأزرق لونه المفضل."
@@ -14001,7 +14001,7 @@
     {
      "q": "When does Hassan start work?",
      "options": [
-      "At sunrise",
+      "At sunrise in the text.",
       "At three in the morning",
       "At seven in the morning"
      ],
@@ -14049,9 +14049,9 @@
     {
      "q": "What problem can straight channels create?",
      "options": [
-      "Slower water everywhere",
+      "Slower water everywhere in the text.",
       "Stronger floods further downstream",
-      "More fertile ground in cities"
+      "More fertile ground in cities in the text."
      ],
      "answer": 1,
      "explain": "قد تسبب القنوات المستقيمة فيضانات أقوى في اتجاه مجرى النهر."
@@ -14061,7 +14061,7 @@
      "options": [
       "Store water and filter pollution",
       "Cover riverbanks with concrete",
-      "Stop all heavy rain"
+      "Stop all heavy rain in this case."
      ],
      "answer": 0,
      "explain": "الأراضي الرطبة تخزّن الماء وترشّح التلوث."
@@ -14087,9 +14087,9 @@
     {
      "q": "What was the biggest problem in the project?",
      "options": [
-      "The work was too difficult.",
+      "The work was too difficult in the text.",
       "Nobody knew who was responsible for each part.",
-      "There were too few meetings."
+      "There were too few meetings according to the passage."
      ],
      "answer": 1,
      "explain": "كانت المشكلة الكبرى أن أحدًا لم يعرف مسؤولية كل جزء."
@@ -14098,8 +14098,8 @@
      "q": "What does speaker two criticize about their meetings?",
      "options": [
       "They talked too much and decided too little.",
-      "They were too short.",
-      "They had no deadline."
+      "They were too short according to the passage.",
+      "They had no deadline in the situation described here."
      ],
      "answer": 0,
      "explain": "ينتقد المتحدث الثاني كثرة الكلام وقلة القرارات في الاجتماعات."
@@ -14137,7 +14137,7 @@
      "options": [
       "When a single study appears in the news",
       "When independent teams reach similar conclusions",
-      "When scientists hide their methods"
+      "When scientists hide their methods as described here."
      ],
      "answer": 1,
      "explain": "تنمو الثقة عندما تصل فرق مستقلة إلى استنتاجات متشابهة."
@@ -14147,7 +14147,7 @@
      "options": [
       "It shows evidence matters more than pride.",
       "It proves earlier claims were right.",
-      "It stops the public asking questions."
+      "It stops the public asking questions in this case."
      ],
      "answer": 0,
      "explain": "تصحيح الأخطاء يبيّن أن الدليل أهم من الكبرياء."
@@ -14155,8 +14155,8 @@
     {
      "q": "How does the speaker describe healthy trust?",
      "options": [
-      "Blind faith",
-      "Automatic suspicion",
+      "Blind faith according to the passage.",
+      "Automatic suspicion in the situation described here.",
       "A careful judgment revised with stronger evidence"
      ],
      "answer": 2,
@@ -14205,7 +14205,7 @@
      "options": [
       "Tall buildings and wide roads",
       "Trees, benches, lighting, and clear paths",
-      "Drinking fountains only"
+      "Drinking fountains only as described here."
      ],
      "answer": 1,
      "explain": "الأشجار والمقاعد والإضاءة والممرات الواضحة تدعو الناس للبقاء."
@@ -14232,8 +14232,8 @@
      "q": "What mistake does the speaker identify at the start?",
      "options": [
       "Treating finishing quickly as the same as understanding deeply",
-      "Reading difficult arguments twice",
-      "Hearing poems at a natural pace"
+      "Reading difficult arguments twice as described here.",
+      "Hearing poems at a natural pace according to the information given here."
      ],
      "answer": 0,
      "explain": "الخطأ هو اعتبار سرعة الإنهاء مساوية للفهم العميق."
@@ -14241,9 +14241,9 @@
     {
      "q": "How does the speaker define slow reading?",
      "options": [
-      "Inefficient reading",
+      "Inefficient reading according to the information given here.",
       "A deliberate choice to give attention where complexity demands it",
-      "Skimming material we already know"
+      "Skimming material we already know according to the information given here."
      ],
      "answer": 1,
      "explain": "القراءة البطيئة اختيار مقصود لمنح الانتباه حيث يتطلب التعقيد ذلك."
@@ -14279,8 +14279,8 @@
     {
      "q": "What risk does speaker one see in entry fees?",
      "options": [
-      "Giving students free access",
-      "Making preservation too cheap",
+      "Giving students free access in the way described here.",
+      "Making preservation too cheap according to the information given here.",
       "Turning shared heritage into a product for those who can afford it"
      ],
      "answer": 2,
@@ -14289,9 +14289,9 @@
     {
      "q": "Why does speaker two defend some fees?",
      "options": [
-      "Museums do not need staff.",
+      "Museums do not need staff according to the information given here.",
       "Preservation is expensive and some museums might close without fees.",
-      "Free days are always usable."
+      "Free days are always usable according to the information given here in this case."
      ],
      "answer": 1,
      "explain": "يدافع المتحدث الثاني عن بعض الرسوم لأن الحفظ مكلف وقد تُغلق بعض المتاحف بدونها."
@@ -14299,8 +14299,8 @@
     {
      "q": "What compromise does speaker two propose?",
      "options": [
-      "Fees every day for everyone",
-      "Closing museums on certain days",
+      "Fees every day for everyone as described here.",
+      "Closing museums on certain days in the situation described here.",
       "Free entry on certain days and free access always for students"
      ],
      "answer": 2,

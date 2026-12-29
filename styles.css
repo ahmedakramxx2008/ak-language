@@ -191,3 +191,10 @@ input,textarea,select{min-height:44px}
   .class-table th,.class-table td{padding:.55rem .45rem}
 }
 .learn-lang{display:inline-flex;gap:4px;margin-inline-end:8px}.learn-lang button{border:1px solid var(--border,#d8d2c4);background:transparent;border-radius:999px;padding:6px 12px;cursor:pointer;font:inherit}.learn-lang button.active{background:#7d8f69;color:#fff;border-color:#7d8f69}
+
+/* Mobile nav scroll cue 2026-12-29: fade edge + visible thin scrollbar */
+@media(max-width:640px){
+  nav{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 28px);mask-image:linear-gradient(to left,transparent 0,#000 28px);scrollbar-width:thin;padding-bottom:2px}
+  nav::-webkit-scrollbar{display:block;height:3px}
+  nav::-webkit-scrollbar-thumb{background:var(--sage);border-radius:99px}
+}
