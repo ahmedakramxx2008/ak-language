@@ -1507,7 +1507,7 @@ for(const[alias,canon]of Object.entries(NAME_ALIASES.en)){const n=EN_NAME_MAP.ge
 for(const[alias,canon]of Object.entries(NAME_ALIASES.fr)){const n=FR_NAME_MAP.get(normLatinName(canon));if(n&&!FR_NAME_MAP.has(alias))FR_NAME_MAP.set(alias,n)}
 for(const[alias,canon]of Object.entries(NAME_ALIASES.ar)){const n=AR_NAME_MAP.get(normAr(canon));if(n&&!AR_NAME_MAP.has(normAr(alias)))AR_NAME_MAP.set(normAr(alias),n)}
 const AR_PROPER_PLACEHOLDERS=new Set();
-const AR_AMBIGUOUS_NAMES=new Set(['عمر','نور','أمل','إيمان','إسلام','سلام','حسن','علي','كريم','سعيد','جميل','حبيب','فريد','وحيد','أمين','صادق','عادل','رشيد','حكيم','لطيف','شريف','عزيز','غالي','بدر','قمر','شمس','نجم','بحر','ورد','زهرة','ريم','غزال','أسد','صقر','فارس','سلطان','ملك','أمير','أميرة','ملكة','حياة','دنيا','فرح','سرور','بشرى','هدى','تقوى','صبر','رضا','توفيق','نصر','فتح','خالد','سالم','سليم','حليم','عليم','فهيم','زكي','ذكي','أكرم','أشرف','أنور','أيمن','باسم','حاتم','حازم','رامي','سامي','شادي','فادي','هادي','نادر','وائل','ياسر','تامر','سامر','ماهر','طاهر','زاهر','ظاهر','كامل','جمال','كمال','جلال','هلال','بلال','طلال','فيصل','نبيل','جميلة','حبيبة','كريمة','سعيدة','لطيفة','شريفة','عزيزة','أمينة','صادقة','عادلة','رشيدة','حكيمة','فريدة','وحيدة','سليمة','حليمة','زكية','ذكية','نورا','هديل','رنا','دينا','منى','هنا','رشا','صفا','وفا','علا','سما','دعاء','رجاء','هناء','سناء','صفاء','وفاء','علاء','ضياء','بهاء','ثناء','دعاء','إحسان','إحسان','جهاد','وسام','رفعت','حشمت','تيسير','إقبال','إكرام','إنعام','إلهام','أحلام','آمال','أنوار','أزهار','أشجان','ألحان','أوتار','بيان','جنان','حنان','رنين','سجود','شروق','غروب','فجر','ليل','نهار','ربيع','خريف','شتاء','صيف','مطر','ثلج','رعد','برق','سحاب','غيوم','نسيم','عبير','عطر','مسك','عنبر','ياقوت','مرجان','لؤلؤ','ذهب','فضة','حديد','نحاس','جمعة','رجب','شعبان','رمضان','خميس','ميلاد','عيد','سيد','شيخ','حاج','مؤمن','مسلم','رائد','ناصر','منصور','مختار','منير','سمير','بشير','منذر','مهند','نبيلة','كاملة','فاضلة','صالحة','طاهرة','عفيفة','غالية','عالية','سامية','راقية','هادية','نادية','راوية','حافظة'].map(normAr));
+const AR_AMBIGUOUS_NAMES=new Set(['طالب','عمر','نور','أمل','إيمان','إسلام','سلام','حسن','علي','كريم','سعيد','جميل','حبيب','فريد','وحيد','أمين','صادق','عادل','رشيد','حكيم','لطيف','شريف','عزيز','غالي','بدر','قمر','شمس','نجم','بحر','ورد','زهرة','ريم','غزال','أسد','صقر','فارس','سلطان','ملك','أمير','أميرة','ملكة','حياة','دنيا','فرح','سرور','بشرى','هدى','تقوى','صبر','رضا','توفيق','نصر','فتح','خالد','سالم','سليم','حليم','عليم','فهيم','زكي','ذكي','أكرم','أشرف','أنور','أيمن','باسم','حاتم','حازم','رامي','سامي','شادي','فادي','هادي','نادر','وائل','ياسر','تامر','سامر','ماهر','طاهر','زاهر','ظاهر','كامل','جمال','كمال','جلال','هلال','بلال','طلال','فيصل','نبيل','جميلة','حبيبة','كريمة','سعيدة','لطيفة','شريفة','عزيزة','أمينة','صادقة','عادلة','رشيدة','حكيمة','فريدة','وحيدة','سليمة','حليمة','زكية','ذكية','نورا','هديل','رنا','دينا','منى','هنا','رشا','صفا','وفا','علا','سما','دعاء','رجاء','هناء','سناء','صفاء','وفاء','علاء','ضياء','بهاء','ثناء','دعاء','إحسان','إحسان','جهاد','وسام','رفعت','حشمت','تيسير','إقبال','إكرام','إنعام','إلهام','أحلام','آمال','أنوار','أزهار','أشجان','ألحان','أوتار','بيان','جنان','حنان','رنين','سجود','شروق','غروب','فجر','ليل','نهار','ربيع','خريف','شتاء','صيف','مطر','ثلج','رعد','برق','سحاب','غيوم','نسيم','عبير','عطر','مسك','عنبر','ياقوت','مرجان','لؤلؤ','ذهب','فضة','حديد','نحاس','جمعة','رجب','شعبان','رمضان','خميس','ميلاد','عيد','سيد','شيخ','حاج','مؤمن','مسلم','رائد','ناصر','منصور','مختار','منير','سمير','بشير','منذر','مهند','نبيلة','كاملة','فاضلة','صالحة','طاهرة','عفيفة','غالية','عالية','سامية','راقية','هادية','نادية','راوية','حافظة'].map(normAr));
 const EN_AMBIGUOUS_NAMES=new Set(['ali','nour','noor','amal','iman','islam','salam','hassan','karim','said','jamil','habib','farid','wahid','amin','sadiq','adel','rashid','hakim','latif','sharif','aziz','ghali','badr','qamar','shams','najm','bahr','ward','zahra','reem','ghazal','asad','saqr','fares','sultan','malak','amir','amira','malika','hayat','donia','farah','surour','bushra','huda','taqwa','sabr','reda','tawfik','nasr','fath','khaled','salem','salim','halim','alim','fahim','zaki','dhaki','akram','ashraf','anwar','ayman','basem','hatem','hazem','rami','sami','shadi','fadi','hadi','nader','wael','yasser','tamer','samer','maher','taher','zaher','kamel','gamal','kamal','galal','helal','bilal','talal','faisal','nabil','grace','hope','faith','joy','rose','lily','dawn','sky','star','moon','sun','sea','river','stone','king','prince','princess','queen','angel','victory','peace','light','beauty']);
 const FR_AMBIGUOUS_NAMES=new Set([...EN_AMBIGUOUS_NAMES,'aïcha','leïla','yasmine','salma','hana','rana','dina','mona','rania']);
 function arNameAt(toks,i){
@@ -1535,14 +1535,15 @@ function knownArabicWord(w){
   try{if(typeof AR_BARE_FORMS!=='undefined'&&AR_BARE_FORMS.has(w))return true}catch(e){}
   return false;
 }
-const AR_ADJECTIVE_NAMES=new Set(['زكي','ذكي','سعيد','جميل','كريم','حسن','حكيم','شريف','عزيز','فريد','وحيد','أمين','صادق','عادل','رشيد','لطيف','غالي','سالم','سليم','حليم','خالد','أنور','أيمن','باسم','حاتم','حازم','نادر','ماهر','طاهر','زاهر','ظاهر','كامل','نبيل','جميلة','حبيبة','كريمة','سعيدة','لطيفة','شريفة','عزيزة','أمينة','صادقة','عادلة','رشيدة','حكيمة','فريدة','وحيدة','سليمة','حليمة','زكية','ذكية','نبيلة','كاملة','فاضلة','صالحة','طاهرة','عفيفة','غالية','عالية','سامية'].map(normAr));
+const AR_ADJECTIVE_NAMES=new Set(['طالب','زكي','ذكي','سعيد','جميل','كريم','حسن','حكيم','شريف','عزيز','فريد','وحيد','أمين','صادق','عادل','رشيد','لطيف','غالي','سالم','سليم','حليم','خالد','أنور','أيمن','باسم','حاتم','حازم','نادر','ماهر','طاهر','زاهر','ظاهر','كامل','نبيل','جميلة','حبيبة','كريمة','سعيدة','لطيفة','شريفة','عزيزة','أمينة','صادقة','عادلة','رشيدة','حكيمة','فريدة','وحيدة','سليمة','حليمة','زكية','ذكية','نبيلة','كاملة','فاضلة','صالحة','طاهرة','عفيفة','غالية','عالية','سامية'].map(normAr));
 function arNameContextIndexes(toks){
   const out=new Set();
   const before=new Set(['اسمي','اسمك','اسمه','اسمها','اسمنا','يا','مع','قابلت','قابل','قابلنا','شفت','شاف','شافت','كلمت','كلم','ساعدت','ساعد','عرفت','يعرف','تعرف','بحب','بيحب','بتحب','عند','من','الي','إلى','ل','عن','بعد','قبل','جنب','قدام','ورا','اخويا','اختي','صاحبي','صاحبتي','ابني','بنتي','جوزي','مراتي','استاذ','استاذه','دكتور','دكتوره','مهندس','مهندسه']);
   const pronouns=new Set(['انا','هو','هي','احنا']);
   for(let i=0;i<toks.length;i++){
     const hit=arNameAt(toks,i);
-    const unknownCandidate=!hit&&toks[i].length>1&&!/^(ال|و|ف|ب|ل)/.test(toks[i])&&!knownArabicWord(toks[i]);
+    const comparative=new Set(['اكبر','اصغر','اسرع','ابطا','اطول','اقصر','اصعب','اسهل','اجمل','احلي','اذكي','اخف','اتقل','اغلي','ارخص','اسوا','احسن','افضل','اقوي','اضعف','اكتر','اقل','ابعد','اقرب','اعلي','اوطي']);
+    const unknownCandidate=!hit&&toks[i].length>1&&!/^(ال|و|ف|ب|ل)/.test(toks[i])&&!knownArabicWord(toks[i])&&!comparative.has(toks[i]);
     if(!hit&&!unknownCandidate)continue;
     const end=hit?hit.next:i+1;
     const prev=toks[i-1],next=toks[end];
@@ -5027,7 +5028,7 @@ function translateArSentenceRaw(input,arM){
 function translateArSentence(input,arM){
   const rawInput=String(input||'').trim();
   {
-    const toks0=rawInput.replace(/[.,!?؟،؛:"«»()]/g,' ').split(/\s+/).filter(Boolean).map(normAr);
+    const toks0=rawInput.replace(/[.,!?؟،؛:"«»()]/g,' ').split(/\s+/).filter(Boolean).map(w=>normAr(w).replace(/(.)\1{2,}/g,'$1'));
     const single=arNameAt(toks0,0);
     if(single&&single.next===toks0.length){
       const amb=AR_AMBIGUOUS_NAMES.has(normAr(single.phrase));
@@ -5058,7 +5059,7 @@ function translateArSentence(input,arM){
     }
   }
   const raw=rawInput;
-  const toks=raw.replace(/[.,!?؟،؛:"«»()]/g,' ').split(/\s+/).filter(Boolean).map(normAr);
+  const toks=raw.replace(/[.,!?؟،؛:"«»()]/g,' ').split(/\s+/).filter(Boolean).map(w=>normAr(w).replace(/(.)\1{2,}/g,'$1'));
   const done=text=>({ok:true,text,found:[],note:'نمط جملة مركبة (شرط/مستقبل/ماضٍ مستمر).'});
   const V={اتصلت:'call',جت:'comes',جا:'comes',كلتش:'eat',اكلت:'eat',ساعدتني:'help me',اشتريت:'bought',سافرت:'travelled',رحت:'gone',عملت:'done',كتبت:'written',قريت:'read',شفت:'seen',خدت:'taken'};
   // لو كان معايا فلوس كنت + ماضٍ = If I had money, I would have + pp
@@ -5121,7 +5122,8 @@ function translateArSentence(input,arM){
   const r=translateArSentenceRaw(input,arM);
   if(!r||!r.ok)return r;
   let x=r.text;
-  x=x.replace(/\bnear from\b/g,'near').replace(/\bafter the (school|lunch|dinner|breakfast)\b/g,'after $1')
+  x=x.replace(/\bthe Friday's day\b/g,'on Friday').replace(/^I tired\b/,'I am tired').replace(/«يا غير موجودة في القاموس بعد» my male friend/g,'hey my friend')
+     .replace(/\bnear from\b/g,'near').replace(/\bafter the (school|lunch|dinner|breakfast)\b/g,'after $1')
      .replace(/\ba (calmly|quickly|slowly|carefully|well)\b/g,'$1')
      .replace(/\ba new words\b/g,'new words').replace(/\ba physics\b/g,'physics')
      .replace(/\barrives the\b/g,'arrives at the').replace(/\bin the waist of the country\b/g,'downtown')
@@ -6880,7 +6882,7 @@ function frRender(r){({home:frHome,lessons:frLessons,review:frLessons,translator
 window.AKFrench={render:frRender,translate:frTranslate,assistant:frAssistant,verbs:FR_VERBS};
 })();
 
-fetch('content.json?v=20261229-5').then(r=>{if(!r.ok)throw 0;return r.json()}).then(c=>{C=c;render()}).catch(()=>{app.innerHTML='<section class="register-wrap"><div class="card register-card"><h1>تعذر تحميل المحتوى</h1><p class="muted">اتأكد من النت وجرّب تاني. تقدمك المحفوظ ما اتمسش.</p><button class="btn" id="reloadContent" type="button">إعادة المحاولة</button></div></section>';const b=$('#reloadContent');if(b)b.onclick=()=>location.reload()});
+fetch('content.json?v=20261230-1').then(r=>{if(!r.ok)throw 0;return r.json()}).then(c=>{C=c;render()}).catch(()=>{app.innerHTML='<section class="register-wrap"><div class="card register-card"><h1>تعذر تحميل المحتوى</h1><p class="muted">اتأكد من النت وجرّب تاني. تقدمك المحفوظ ما اتمسش.</p><button class="btn" id="reloadContent" type="button">إعادة المحاولة</button></div></section>';const b=$('#reloadContent');if(b)b.onclick=()=>location.reload()});
 
 /* Owner device: Ahmed opens the private owner link once per device/browser;
    only its SHA-256 hash is in the code, and his own visits are not counted.

@@ -24,7 +24,7 @@
    "units": 36,
    "expressions": 120,
    "irregular": 72,
-   "grammar": 48,
+   "grammar": 102,
    "exercises": 72,
    "reading": 24,
    "listening": 24,
@@ -33,8 +33,8 @@
    "conversation": 36,
    "frames": 66,
    "pronunciation": 60,
-   "miniexams": 4,
-   "dictionary": 999,
+   "miniexams": 6,
+   "dictionary": 998,
    "errorNotes": 20,
    "assistantRules": 40
   }
